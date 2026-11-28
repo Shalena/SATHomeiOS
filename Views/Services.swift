@@ -140,7 +140,7 @@ private enum CharacteristicAction: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .read: "Read"
         case .write: "Write"
@@ -222,7 +222,13 @@ private struct ReadCharacteristicView: View {
                     .font(.subheadline)
             }
 
-            Text(bluetoothManager.value(for: characteristic, on: peripheral) ?? "No value read yet.")
+            Group {
+                if let value = bluetoothManager.value(for: characteristic, on: peripheral) {
+                    Text(value)
+                } else {
+                    Text("No value read yet.")
+                }
+            }
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -374,10 +380,10 @@ private struct SubscriptionCharacteristicView: View {
                 .font(.caption.monospaced())
                 .foregroundStyle(.secondary)
             Text(action == .notify
-                 ? "Listen for notifications from this characteristic."
-                 : "Listen for indications from this characteristic.")
+                 ? LocalizedStringResource("Listen for notifications from this characteristic.")
+                 : LocalizedStringResource("Listen for indications from this characteristic."))
 
-            Button(characteristic.isNotifying ? "Stop listening" : "Start listening") {
+            Button(characteristic.isNotifying ? LocalizedStringResource("Stop listening") : LocalizedStringResource("Start listening")) {
                 bluetoothManager.setNotifications(
                     enabled: !characteristic.isNotifying,
                     for: characteristic,
@@ -405,7 +411,7 @@ private struct SubscriptionCharacteristicView: View {
     }
 }
 
-private func serviceName(for service: CBService) -> String {
+private func serviceName(for service: CBService) -> LocalizedStringResource {
     switch service.uuid.uuidString.uppercased() {
     case "180A": "Device Information"
     default: "Service"

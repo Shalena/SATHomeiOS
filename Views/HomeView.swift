@@ -20,7 +20,11 @@ struct HomeView: View {
 
             List(bluetoothManager.discoveredDevices) { device in
                 HStack {
-                    Text(device.name ?? "Unknown Device")
+                    if let name = device.name {
+                        Text(name)
+                    } else {
+                        Text("Unknown Device")
+                    }
                     Spacer()
                     Text(device.id.uuidString)
                         .font(.footnote)

@@ -21,7 +21,17 @@ struct DeviceDetailsScreen: View {
                     bluetoothManager.connect(device.peripheral)
                 }
             } label: {
-                Text("\(isConnected ? "Disconnect" : "Connect") \(device.name ?? "device")")
+                if let name = device.name {
+                    if isConnected {
+                        Text("Disconnect \(name)", comment: "Button to disconnect; the variable is the device name.")
+                    } else {
+                        Text("Connect \(name)", comment: "Button to connect; the variable is the device name.")
+                    }
+                } else if isConnected {
+                    Text("Disconnect device")
+                } else {
+                    Text("Connect device")
+                }
             }
             .buttonStyle(TapAnimationStyle())
             if isConnected {

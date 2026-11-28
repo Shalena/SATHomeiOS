@@ -29,15 +29,15 @@ struct BluetoothMessage: Identifiable {
 
 class BluetoothManager: NSObject, ObservableObject {
     var centralManager: CBCentralManager!
-    @Published var statusMessage = "Ожидание включения Bluetooth..."
+    @Published var statusMessage: LocalizedStringResource = "Waiting for Bluetooth…"
     @Published var discoveredDevices: [DiscoveredDevice] = []
     @Published private(set) var connectedPeripheralIDs = Set<UUID>()
     @Published private(set) var servicesByPeripheralID: [UUID: [CBService]] = [:]
     @Published private(set) var characteristicsByPeripheralID:
         [UUID: [String: [CBCharacteristic]]] = [:]
-    @Published private(set) var discoveryErrorsByPeripheralID: [UUID: [String]] = [:]
+    @Published private(set) var discoveryErrorsByPeripheralID: [UUID: [LocalizedStringResource]] = [:]
     @Published private var characteristicValues: [CharacteristicIdentifier: String] = [:]
-    @Published private var characteristicStatuses: [CharacteristicIdentifier: String] = [:]
+    @Published private var characteristicStatuses: [CharacteristicIdentifier: LocalizedStringResource] = [:]
     @Published private var deviceMessages: [UUID: [BluetoothMessage]] = [:]
     private var responseListeningPeripheralIDs = Set<UUID>()
 
@@ -96,8 +96,8 @@ class BluetoothManager: NSObject, ObservableObject {
 
         let identifier = identifier(for: characteristic, on: peripheral)
         characteristicStatuses[identifier] = type == .withResponse
-            ? "Writing…"
-            : "Sent without response; delivery is not confirmed."
+            ? BluetoothStatusText.writing
+            : BluetoothStatusText.sentWithoutResponse
         peripheral.writeValue(data, for: characteristic, type: type)
         return true
     }
@@ -119,7 +119,7 @@ class BluetoothManager: NSObject, ObservableObject {
         }
 
         characteristicStatuses[identifier(for: characteristic, on: peripheral)] =
-            enabled ? "Enabling subscription…" : "Disabling subscription…"
+            enabled ? BluetoothStatusText.enablingSubscription : BluetoothStatusText.disablingSubscription
         peripheral.setNotifyValue(enabled, for: characteristic)
     }
 
@@ -127,7 +127,7 @@ class BluetoothManager: NSObject, ObservableObject {
         characteristicValues[identifier(for: characteristic, on: peripheral)]
     }
 
-    func status(for characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> String? {
+    func status(for characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> LocalizedStringResource? {
         characteristicStatuses[identifier(for: characteristic, on: peripheral)]
     }
 
@@ -190,19 +190,19 @@ extension BluetoothManager: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
-            statusMessage = "Bluetooth включен — можно сканировать"
+            statusMessage = "Bluetooth is on — ready to scan"
         case .poweredOff:
-            statusMessage = "Bluetooth выключен — включите Bluetooth"
+            statusMessage = "Bluetooth is off — turn on Bluetooth"
         case .unsupported:
-            statusMessage = "Устройство не поддерживает Bluetooth"
+            statusMessage = "This device does not support Bluetooth"
         case .unauthorized:
-            statusMessage = "Нет разрешения на использование Bluetooth"
+            statusMessage = "Bluetooth access is not authorized"
         case .resetting:
-            statusMessage = "Сброс состояния Bluetooth, подождите..."
+            statusMessage = "Bluetooth is resetting — please wait…"
         case .unknown:
             fallthrough
         @unknown default:
-            statusMessage = "Неизвестное состояние Bluetooth"
+            statusMessage = "Unknown Bluetooth state"
         }
     }
 
@@ -322,8 +322,17 @@ extension BluetoothManager: CBPeripheralDelegate {
                 "Subscription failed: \(error.localizedDescription)"
         } else {
             characteristicStatuses[identifier] = characteristic.isNotifying
-                ? "Subscribed. Waiting for device messages."
-                : "Subscription disabled."
+                ? BluetoothStatusText.subscribed
+                : BluetoothStatusText.subscriptionDisabled
         }
     }
+}
+
+private enum BluetoothStatusText {
+    static let writing: LocalizedStringResource = "Writing…"
+    static let sentWithoutResponse: LocalizedStringResource = "Sent without response; delivery is not confirmed."
+    static let enablingSubscription: LocalizedStringResource = "Enabling subscription…"
+    static let disablingSubscription: LocalizedStringResource = "Disabling subscription…"
+    static let subscribed: LocalizedStringResource = "Subscribed. Waiting for device messages."
+    static let subscriptionDisabled: LocalizedStringResource = "Subscription disabled."
 }
