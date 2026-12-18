@@ -1,28 +1,25 @@
-//
-//  RootView.swift
-//  SATHomeiOS
-//
-//  Created by Olena Ostrozhynska on 06.10.2026.
-//
-
 import SwiftUI
 
-enum Route: Hashable {
-    case deviceDetails(DiscoveredDevice)
-}
-
 struct RootView: View {
-    @StateObject var coordinator = Coordinator()
+    @State private var coordinator = Coordinator()
 
     var body: some View {
         NavigationStack(path: $coordinator.path) {
-            HomeView(coordinator: coordinator, bluetoothManager: coordinator.bluetoothManager)
+            HomeView(coordinator: coordinator)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
+                    case .addDevice:
+                        AddDeviceScreen(coordinator: coordinator)
                     case .deviceDetails(let device):
-                        DeviceDetailsScreen(bluetoothManager: coordinator.bluetoothManager, device: device)
+                        DeviceDetailsScreen(coordinator: coordinator, device: device)
+                    case .exchange(let device):
+                        DataExchangeScreen(bluetoothManager: coordinator.bluetoothManager, device: device)
                     }
                 }
         }
+        .tint(SATStyle.ink)
+        .foregroundStyle(SATStyle.ink)
+        .font(SATStyle.font(15))
+        .preferredColorScheme(.light)
     }
 }

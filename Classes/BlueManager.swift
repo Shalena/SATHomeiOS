@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreBluetooth
+import Observation
 
 private struct CharacteristicIdentifier: Hashable {
     let peripheralID: UUID
@@ -14,146 +15,178 @@ private struct CharacteristicIdentifier: Hashable {
 }
 
 struct BluetoothMessage: Identifiable {
-    let id: UUID
+    let id = UUID()
     let characteristicUUID: String
     let value: String
-    let receivedAt: Date
+    let receivedAt = Date()
+}
 
-    init(characteristicUUID: String, value: String) {
-        id = UUID()
-        self.characteristicUUID = characteristicUUID
-        self.value = value
-        receivedAt = Date()
+struct ExchangeMessage: Identifiable {
+    enum Direction { case outgoing, incoming }
+    enum Delivery { case sending, acknowledged, failed, unknown }
+    let id = UUID()
+    let data: Data
+    let direction: Direction
+    let date = Date()
+    var delivery: Delivery
+
+    var value: String {
+        String(data: data, encoding: .utf8)
+            ?? data.map { String(format: "%02X", $0) }.joined(separator: " ")
     }
 }
 
-class BluetoothManager: NSObject, ObservableObject {
-    var centralManager: CBCentralManager!
-    @Published var statusMessage: LocalizedStringResource = "Waiting for Bluetooth…"
-    @Published var discoveredDevices: [DiscoveredDevice] = []
-    @Published private(set) var connectedPeripheralIDs = Set<UUID>()
-    @Published private(set) var servicesByPeripheralID: [UUID: [CBService]] = [:]
-    @Published private(set) var characteristicsByPeripheralID:
-        [UUID: [String: [CBCharacteristic]]] = [:]
-    @Published private(set) var discoveryErrorsByPeripheralID: [UUID: [LocalizedStringResource]] = [:]
-    @Published private var characteristicValues: [CharacteristicIdentifier: String] = [:]
-    @Published private var characteristicStatuses: [CharacteristicIdentifier: LocalizedStringResource] = [:]
-    @Published private var deviceMessages: [UUID: [BluetoothMessage]] = [:]
+enum SATConnectionPhase {
+    case disconnected, connecting, preparing, ready, failed
+}
+
+enum SATReplyPhase {
+    case idle, waiting, received, noResponse, unknown
+}
+
+@MainActor
+@Observable
+final class BluetoothManager: NSObject {
+    private var centralManager: CBCentralManager?
+    private(set) var statusMessage: LocalizedStringResource = "Waiting for Bluetooth…"
+    private(set) var bluetoothAvailable = false
+    private(set) var isScanning = false
+    private(set) var discoveredDevices: [DiscoveredDevice] = []
+    private(set) var identityConflicts = Set<UUID>()
+    private(set) var connectedPeripheralIDs = Set<UUID>()
+    private(set) var servicesByPeripheralID: [UUID: [CBService]] = [:]
+    private(set) var characteristicsByPeripheralID: [UUID: [String: [CBCharacteristic]]] = [:]
+    private(set) var discoveryErrorsByPeripheralID: [UUID: [LocalizedStringResource]] = [:]
+    private(set) var connectionPhases: [UUID: SATConnectionPhase] = [:]
+    private(set) var connectionErrors: [UUID: LocalizedStringResource] = [:]
+    private(set) var exchangeMessages: [UUID: [ExchangeMessage]] = [:]
+    private(set) var replyPhases: [UUID: SATReplyPhase] = [:]
+
+    private var characteristicValues: [CharacteristicIdentifier: String] = [:]
+    private var characteristicStatuses: [CharacteristicIdentifier: LocalizedStringResource] = [:]
+    private var deviceMessages: [UUID: [BluetoothMessage]] = [:]
     private var satTransfers: [UUID: SATPendingWrite] = [:]
     private var satAssemblies: [UUID: SATMessageAssembly] = [:]
-    private var satReadyPeripheralIDs = Set<UUID>()
     private var responseListeningPeripheralIDs = Set<UUID>()
+    private var scanRequested = false
+    @ObservationIgnored private var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var connectionTasks: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var writeTasks: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var replyTasks: [UUID: Task<Void, Never>] = [:]
 
     override init() {
         super.init()
         centralManager = CBCentralManager(delegate: self, queue: nil)
     }
 
+    func startScan() {
+        stopScan()
+        discoveredDevices = []
+        identityConflicts = []
+        scanRequested = true
+        beginScanIfPossible()
+    }
+
+    private func beginScanIfPossible() {
+        guard scanRequested, centralManager?.state == .poweredOn else { return }
+        isScanning = true
+        centralManager?.scanForPeripherals(
+            withServices: [SATTransport.service],
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
+        )
+        scanTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(12)) } catch { return }
+            self?.stopScan()
+        }
+    }
+
+    func stopScan() {
+        scanRequested = false
+        scanTask?.cancel()
+        scanTask = nil
+        centralManager?.stopScan()
+        isScanning = false
+    }
+
+    func savedPeripheral(_ saved: SavedSATDevice) -> DiscoveredDevice? {
+        guard let peripheral = centralManager?.retrievePeripherals(
+            withIdentifiers: [saved.peripheralID]
+        ).first else { return nil }
+        var device = DiscoveredDevice(peripheral: peripheral)
+        // Cached identity is only for SC-001's local membership stub, not authentication.
+        device.metadata = SATDiscoveryData(
+            productID: saved.productID, serialNumber: saved.serialNumber
+        )
+        return device
+    }
+
+    func phase(on peripheral: CBPeripheral) -> SATConnectionPhase {
+        connectionPhases[peripheral.identifier] ?? .disconnected
+    }
+
     func connect(_ peripheral: CBPeripheral) {
-        guard centralManager.state == .poweredOn,
-              peripheral.state == .disconnected else { return }
-        centralManager.connect(peripheral, options: nil)
+        guard centralManager?.state == .poweredOn else {
+            failConnection(peripheral, message: statusMessage)
+            return
+        }
+        guard peripheral.state == .disconnected else { return }
+        stopScan()
+        clearChannel(peripheral)
+        connectionErrors[peripheral.identifier] = nil
+        connectionPhases[peripheral.identifier] = .connecting
+        peripheral.delegate = self
+        centralManager?.connect(peripheral)
+        connectionTasks[peripheral.identifier]?.cancel()
+        connectionTasks[peripheral.identifier] = Task { [weak self, weak peripheral] in
+            do { try await Task.sleep(for: .seconds(20)) } catch { return }
+            guard let self, let peripheral, self.phase(on: peripheral) != .ready else { return }
+            self.failConnection(peripheral, message: "Connection timed out. Try again.")
+        }
     }
 
     func disconnect(_ peripheral: CBPeripheral) {
-        guard peripheral.state == .connected else { return }
-        centralManager.cancelPeripheralConnection(peripheral)
-    }
-
-    func startScan() {
-        if centralManager.state == .poweredOn {
-            discoveredDevices.removeAll()
-            centralManager.scanForPeripherals(withServices: nil, options: nil)
-            print("Начато сканирование")
-        } else {
-            print("State raw value: \(centralManager.state.rawValue)")
-            print("State description: \(centralManager.state)")
-            print("Bluetooth не готов к сканированию")
+        connectionTasks[peripheral.identifier]?.cancel()
+        clearChannel(peripheral)
+        connectionPhases[peripheral.identifier] = .disconnected
+        // A pending connection also needs cancelling when leaving device details.
+        if peripheral.state == .connected || peripheral.state == .connecting {
+            centralManager?.cancelPeripheralConnection(peripheral)
         }
     }
 
-    func readValue(for characteristic: CBCharacteristic, from peripheral: CBPeripheral) {
-        guard canUse(characteristic, on: peripheral, requiring: .read) else { return }
-        let identifier = identifier(for: characteristic, on: peripheral)
-        characteristicValues[identifier] = nil
-        characteristicStatuses[identifier] = "Reading…"
-        peripheral.readValue(for: characteristic)
-    }
-
-    @discardableResult
-    func writeValue(
-        _ value: String,
-        to characteristic: CBCharacteristic,
-        on peripheral: CBPeripheral,
-        type: CBCharacteristicWriteType
-    ) -> Bool {
-        let property: CBCharacteristicProperties = type == .withResponse ? .write : .writeWithoutResponse
-        guard canUse(characteristic, on: peripheral, requiring: property) else { return false }
-
-        let data = Data(value.utf8)
-        if isSATRX(characteristic) {
-            return sendSAT(data, to: characteristic, on: peripheral)
+    private func failConnection(_ peripheral: CBPeripheral, message: LocalizedStringResource) {
+        connectionTasks[peripheral.identifier]?.cancel()
+        clearChannel(peripheral)
+        connectionErrors[peripheral.identifier] = message
+        connectionPhases[peripheral.identifier] = .failed
+        if peripheral.state == .connected || peripheral.state == .connecting {
+            centralManager?.cancelPeripheralConnection(peripheral)
         }
-        guard data.count <= peripheral.maximumWriteValueLength(for: type) else {
-            characteristicStatuses[identifier(for: characteristic, on: peripheral)] =
-                "Message is too long for this characteristic."
-            return false
+    }
+
+    private func clearChannel(_ peripheral: CBPeripheral) {
+        let id = peripheral.identifier
+        if let transfer = satTransfers[id] {
+            updateDelivery(transfer.messageID, on: id, to: .unknown)
+            replyPhases[id] = .unknown
+        } else if replyPhases[id] == .waiting {
+            replyPhases[id] = .unknown
         }
-
-        let identifier = identifier(for: characteristic, on: peripheral)
-        characteristicStatuses[identifier] = type == .withResponse
-            ? BluetoothStatusText.writing
-            : BluetoothStatusText.sentWithoutResponse
-        peripheral.writeValue(data, for: characteristic, type: type)
-        return true
+        satTransfers[id] = nil
+        satAssemblies[id] = nil
+        writeTasks[id]?.cancel()
+        writeTasks[id] = nil
+        replyTasks[id]?.cancel()
+        replyTasks[id] = nil
+        characteristicValues = characteristicValues.filter { $0.key.peripheralID != id }
+        characteristicsByPeripheralID[id] = nil
+        servicesByPeripheralID[id] = nil
+        responseListeningPeripheralIDs.remove(id)
     }
 
-    func setNotifications(
-        enabled: Bool,
-        for characteristic: CBCharacteristic,
-        on peripheral: CBPeripheral
-    ) {
-        let supportsNotifications = characteristic.properties.contains(.notify)
-            || characteristic.properties.contains(.indicate)
-        guard supportsNotifications,
-              canUse(characteristic, on: peripheral, requiring: nil) else {
-            if !supportsNotifications {
-                characteristicStatuses[identifier(for: characteristic, on: peripheral)] =
-                    "This characteristic does not support notifications or indications."
-            }
-            return
-        }
-
-        characteristicStatuses[identifier(for: characteristic, on: peripheral)] =
-            enabled ? BluetoothStatusText.enablingSubscription : BluetoothStatusText.disablingSubscription
-        peripheral.setNotifyValue(enabled, for: characteristic)
-    }
-
-    func value(for characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> String? {
-        characteristicValues[identifier(for: characteristic, on: peripheral)]
-    }
-
-    func status(for characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> LocalizedStringResource? {
-        characteristicStatuses[identifier(for: characteristic, on: peripheral)]
-    }
-
-    func incomingMessages(on peripheral: CBPeripheral) -> [BluetoothMessage] {
-        deviceMessages[peripheral.identifier] ?? []
-    }
-
-    func responseCharacteristics(on peripheral: CBPeripheral) -> [CBCharacteristic] {
-        (characteristicsByPeripheralID[peripheral.identifier] ?? [:])
-            .values
-            .flatMap { $0 }
-            .filter { $0.properties.contains(.notify) || $0.properties.contains(.indicate) }
-            .sorted { $0.uuid.uuidString < $1.uuid.uuidString }
-    }
-
-    func subscribeToResponseCharacteristics(on peripheral: CBPeripheral) {
-        responseListeningPeripheralIDs.insert(peripheral.identifier)
-        for characteristic in responseCharacteristics(on: peripheral) where !characteristic.isNotifying {
-            setNotifications(enabled: true, for: characteristic, on: peripheral)
-        }
+    func satRX(on peripheral: CBPeripheral) -> CBCharacteristic? {
+        characteristicsByPeripheralID[peripheral.identifier]?[SATTransport.service.uuidString]?
+            .first(where: isSATRX)
     }
 
     func isSATRX(_ characteristic: CBCharacteristic) -> Bool {
@@ -165,290 +198,301 @@ class BluetoothManager: NSObject, ObservableObject {
     }
 
     func canSend(to characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> Bool {
-        guard connectedPeripheralIDs.contains(peripheral.identifier) else { return false }
-        guard isSATRX(characteristic) else { return true }
-        return satReadyPeripheralIDs.contains(peripheral.identifier) && satTransfers[peripheral.identifier] == nil
+        guard peripheral.state == .connected else { return false }
+        return !isSATRX(characteristic)
+            || (phase(on: peripheral) == .ready && satTransfers[peripheral.identifier] == nil)
     }
 
-    private func sendSAT(_ data: Data, to characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> Bool {
-        let key = identifier(for: characteristic, on: peripheral)
+    @discardableResult
+    func sendMessage(_ data: Data, on peripheral: CBPeripheral) -> Bool {
+        guard let rx = satRX(on: peripheral) else { return false }
+        return sendSAT(data, to: rx, on: peripheral)
+    }
+
+    private func sendSAT(_ data: Data, to rx: CBCharacteristic, on peripheral: CBPeripheral) -> Bool {
+        let id = peripheral.identifier
+        let key = CharacteristicIdentifier(peripheral: peripheral, characteristic: rx)
         guard (1...1024).contains(data.count) else {
-            characteristicStatuses[key] = "SAT messages must contain 1–1024 UTF-8 bytes."
+            characteristicStatuses[key] = "Messages must contain 1–1024 bytes."
             return false
         }
-        guard canSend(to: characteristic, on: peripheral) else {
-            characteristicStatuses[key] = "Wait for the TX subscription and the current send to finish."
-            return false
+        guard canSend(to: rx, on: peripheral) else { return false }
+        replyTasks[id]?.cancel()
+        replyPhases[id] = .idle
+        let message = ExchangeMessage(data: data, direction: .outgoing, delivery: .sending)
+        appendMessage(message, on: id)
+        satTransfers[id] = SATPendingWrite(message: data, messageID: message.id)
+        sendNextFragment(to: rx, on: peripheral)
+        writeTasks[id] = Task { [weak self, weak peripheral] in
+            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            guard let self, let peripheral,
+                  self.satTransfers[id]?.messageID == message.id else { return }
+            self.characteristicStatuses[key] = "Delivery could not be confirmed. Message not retried."
+            self.failConnection(peripheral, message: "Delivery could not be confirmed. Reconnect to continue.")
         }
-        satTransfers[peripheral.identifier] = SATPendingWrite(message: data)
-        sendNextSATFragment(to: characteristic, on: peripheral)
         return true
     }
 
-    private func sendNextSATFragment(to characteristic: CBCharacteristic, on peripheral: CBPeripheral) {
-        guard var transfer = satTransfers[peripheral.identifier] else { return }
-        // Keep initial experiments within the default ATT value size, avoiding long writes.
-        let valueLimit = min(20, peripheral.maximumWriteValueLength(for: .withResponse))
-        guard valueLimit > 2 else {
-            satTransfers[peripheral.identifier] = nil
-            characteristicStatuses[identifier(for: characteristic, on: peripheral)] = "The BLE write limit is too small."
+    private func sendNextFragment(to rx: CBCharacteristic, on peripheral: CBPeripheral) {
+        let id = peripheral.identifier
+        guard var transfer = satTransfers[id] else { return }
+        // 20 bytes including header avoids long writes regardless of negotiated MTU.
+        let limit = min(20, peripheral.maximumWriteValueLength(for: .withResponse))
+        guard limit > 2 else {
+            failConnection(peripheral, message: "The Bluetooth write limit is too small.")
             return
         }
-        let end = min(transfer.offset + valueLimit - 2, transfer.message.count)
-        let fragment = SATMessageAssembly.fragment(
-            message: transfer.message, offset: transfer.offset, end: end
-        )
+        let end = min(transfer.offset + limit - 2, transfer.message.count)
+        let fragment = SATMessageAssembly.fragment(message: transfer.message, offset: transfer.offset, end: end)
         transfer.offset = end
-        satTransfers[peripheral.identifier] = transfer
-        characteristicStatuses[identifier(for: characteristic, on: peripheral)] = "Writing SAT message…"
-        peripheral.writeValue(fragment, for: characteristic, type: .withResponse)
+        satTransfers[id] = transfer
+        characteristicStatuses[CharacteristicIdentifier(peripheral: peripheral, characteristic: rx)] = "Sending…"
+        peripheral.writeValue(fragment, for: rx, type: .withResponse)
     }
 
-    private func resetSAT(on peripheral: CBPeripheral) {
-        satTransfers[peripheral.identifier] = nil
-        satAssemblies[peripheral.identifier] = nil
-        satReadyPeripheralIDs.remove(peripheral.identifier)
-        for characteristic in responseCharacteristics(on: peripheral) where isSATTX(characteristic) {
-            characteristicValues[identifier(for: characteristic, on: peripheral)] = nil
-        }
-        let rx = (characteristicsByPeripheralID[peripheral.identifier] ?? [:]).values
-            .flatMap { $0 }.first(where: isSATRX)
-        if let rx {
-            characteristicStatuses[identifier(for: rx, on: peripheral)] =
-                "SAT channel closed. Any unfinished send has an unknown result."
+    private func appendMessage(_ message: ExchangeMessage, on id: UUID) {
+        exchangeMessages[id] = Array(((exchangeMessages[id] ?? []) + [message]).suffix(50))
+    }
+
+    private func updateDelivery(_ messageID: UUID, on id: UUID, to delivery: ExchangeMessage.Delivery) {
+        guard var messages = exchangeMessages[id],
+              let index = messages.firstIndex(where: { $0.id == messageID }) else { return }
+        messages[index].delivery = delivery
+        exchangeMessages[id] = messages
+    }
+
+    func incomingMessages(on peripheral: CBPeripheral) -> [BluetoothMessage] {
+        deviceMessages[peripheral.identifier] ?? []
+    }
+
+    func value(for characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> String? {
+        characteristicValues[CharacteristicIdentifier(peripheral: peripheral, characteristic: characteristic)]
+    }
+
+    func status(for characteristic: CBCharacteristic, on peripheral: CBPeripheral) -> LocalizedStringResource? {
+        characteristicStatuses[CharacteristicIdentifier(peripheral: peripheral, characteristic: characteristic)]
+    }
+
+    func responseCharacteristics(on peripheral: CBPeripheral) -> [CBCharacteristic] {
+        (characteristicsByPeripheralID[peripheral.identifier] ?? [:]).values.flatMap { $0 }
+            .filter { $0.properties.contains(.notify) || $0.properties.contains(.indicate) }
+            .sorted { $0.uuid.uuidString < $1.uuid.uuidString }
+    }
+
+    func subscribeToResponseCharacteristics(on peripheral: CBPeripheral) {
+        responseListeningPeripheralIDs.insert(peripheral.identifier)
+        for characteristic in responseCharacteristics(on: peripheral) where !characteristic.isNotifying {
+            setNotifications(enabled: true, for: characteristic, on: peripheral)
         }
     }
 
-    private func identifier(
-        for characteristic: CBCharacteristic,
-        on peripheral: CBPeripheral
-    ) -> CharacteristicIdentifier {
-        CharacteristicIdentifier(peripheral: peripheral, characteristic: characteristic)
+    func readValue(for characteristic: CBCharacteristic, from peripheral: CBPeripheral) {
+        guard peripheral.state == .connected, characteristic.properties.contains(.read) else { return }
+        peripheral.readValue(for: characteristic)
     }
 
-    private func canUse(
-        _ characteristic: CBCharacteristic,
-        on peripheral: CBPeripheral,
-        requiring property: CBCharacteristicProperties?
-    ) -> Bool {
-        let identifier = identifier(for: characteristic, on: peripheral)
-        guard peripheral.state == .connected else {
-            characteristicStatuses[identifier] = "Connect to the device before using this characteristic."
-            return false
+    @discardableResult
+    func writeValue(_ value: String, to characteristic: CBCharacteristic, on peripheral: CBPeripheral,
+                    type: CBCharacteristicWriteType) -> Bool {
+        if isSATRX(characteristic) {
+            return sendSAT(Data(value.utf8), to: characteristic, on: peripheral)
         }
-
-        guard let service = characteristic.service,
-              let discoveredCharacteristic = peripheral.services?
-            .first(where: { $0.uuid == service.uuid })?
-            .characteristics?
-            .first(where: { $0.uuid == characteristic.uuid }) else {
-            characteristicStatuses[identifier] = "This characteristic is no longer available."
-            return false
-        }
-
-        if let property, !discoveredCharacteristic.properties.contains(property) {
-            characteristicStatuses[identifier] = "This characteristic does not support this action."
-            return false
-        }
+        let property: CBCharacteristicProperties = type == .withResponse ? .write : .writeWithoutResponse
+        guard peripheral.state == .connected, characteristic.properties.contains(property),
+              value.utf8.count <= peripheral.maximumWriteValueLength(for: type) else { return false }
+        peripheral.writeValue(Data(value.utf8), for: characteristic, type: type)
         return true
+    }
+
+    func setNotifications(enabled: Bool, for characteristic: CBCharacteristic, on peripheral: CBPeripheral) {
+        guard peripheral.state == .connected,
+              characteristic.properties.contains(.indicate) || characteristic.properties.contains(.notify) else { return }
+        peripheral.setNotifyValue(enabled, for: characteristic)
     }
 }
 
-// MARK: - CBCentralManagerDelegate
-extension BluetoothManager: CBCentralManagerDelegate {
+extension BluetoothManager: @preconcurrency CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        bluetoothAvailable = central.state == .poweredOn
         switch central.state {
-        case .poweredOn:
-            statusMessage = "Bluetooth is on — ready to scan"
-        case .poweredOff:
-            statusMessage = "Bluetooth is off — turn on Bluetooth"
-        case .unsupported:
-            statusMessage = "This device does not support Bluetooth"
-        case .unauthorized:
-            statusMessage = "Bluetooth access is not authorized"
-        case .resetting:
-            statusMessage = "Bluetooth is resetting — please wait…"
-        case .unknown:
-            fallthrough
-        @unknown default:
-            statusMessage = "Unknown Bluetooth state"
+        case .poweredOn: statusMessage = "Bluetooth is ready."
+        case .poweredOff: statusMessage = "Turn on Bluetooth to find devices."
+        case .unauthorized: statusMessage = "Allow Bluetooth access in Settings."
+        case .unsupported: statusMessage = "Bluetooth is not available on this device."
+        case .resetting: statusMessage = "Bluetooth is restarting…"
+        default: statusMessage = "Waiting for Bluetooth…"
+        }
+        if bluetoothAvailable {
+            beginScanIfPossible()
+        } else {
+            central.stopScan()
+            isScanning = false
+            scanTask?.cancel()
+            for id in Array(connectionPhases.keys) {
+                if let peripheral = central.retrievePeripherals(withIdentifiers: [id]).first {
+                    clearChannel(peripheral)
+                }
+                connectionPhases[id] = .disconnected
+                connectionTasks[id]?.cancel()
+            }
+            connectedPeripheralIDs = []
         }
     }
 
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
-                        advertisementData: [String : Any], rssi RSSI: NSNumber) {
-        DispatchQueue.main.async {
-            if !self.discoveredDevices.contains(where: { $0.id == peripheral.identifier }) {
-                self.discoveredDevices.append(DiscoveredDevice(peripheral: peripheral))
-                print("Найдено устройство: \(peripheral.name ?? "Без имени")")
-            }
+                        advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        guard isScanning else { return }
+        let old = discoveredDevices.first(where: { $0.id == peripheral.identifier })
+        let payload = (advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data])?[SATTransport.service]
+            ?? old?.serviceData
+        let device = DiscoveredDevice(
+            peripheral: peripheral, serviceData: payload,
+            isConnectable: (advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber)?.boolValue
+                ?? old?.isConnectable ?? true,
+            rssi: RSSI.intValue
+        )
+        if let index = discoveredDevices.firstIndex(where: { $0.id == device.id }) {
+            discoveredDevices[index] = device
+        } else {
+            discoveredDevices.append(device)
         }
+        // Keep conflicting transport candidates separate; never silently merge their identities.
+        let groups = Dictionary(grouping: discoveredDevices.filter { $0.metadata?.isValid == true }) {
+            $0.metadata?.serialNumber
+        }
+        identityConflicts = Set(groups.values.filter { $0.count > 1 }.flatMap { $0.map(\.id) })
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        resetSAT(on: peripheral)
-        peripheral.delegate = self
-        peripheral.discoverServices(nil)  // Запрос всех сервисов
+        guard phase(on: peripheral) == .connecting else {
+            central.cancelPeripheralConnection(peripheral)
+            return
+        }
         connectedPeripheralIDs.insert(peripheral.identifier)
+        connectionPhases[peripheral.identifier] = .preparing
+        peripheral.discoverServices([SATTransport.service])
     }
 
-    func centralManager(
-        _ central: CBCentralManager,
-        didDisconnectPeripheral peripheral: CBPeripheral,
-        error: Error?
-    ) {
-        resetSAT(on: peripheral)
-        connectedPeripheralIDs.remove(peripheral.identifier)
-        responseListeningPeripheralIDs.remove(peripheral.identifier)
-    }
-    
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        print("Не удалось подключиться к устройству \(peripheral.name ?? ""): \(error?.localizedDescription ?? "нет ошибки")")
+        failConnection(peripheral, message: "Could not connect. Check the device and try again.")
+    }
+
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        let failed = phase(on: peripheral) == .failed
+        clearChannel(peripheral)
+        connectedPeripheralIDs.remove(peripheral.identifier)
+        connectionTasks[peripheral.identifier]?.cancel()
+        if !failed { connectionPhases[peripheral.identifier] = .disconnected }
     }
 }
 
-// MARK: - CBPeripheralDelegate
-extension BluetoothManager: CBPeripheralDelegate {
+extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        if let error {
-            discoveryErrorsByPeripheralID[peripheral.identifier] = [
-                "Service discovery failed: \(error.localizedDescription)"
-            ]
-            print("Service discovery failed: \(error.localizedDescription)")
+        guard phase(on: peripheral) == .preparing else { return }
+        guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == SATTransport.service }) else {
+            failConnection(peripheral, message: "The SAT service is unavailable.")
             return
         }
-        discoveryErrorsByPeripheralID[peripheral.identifier] = []
-        let services = peripheral.services ?? []
-        servicesByPeripheralID[peripheral.identifier] = services
-        characteristicsByPeripheralID[peripheral.identifier] = [:]
-        for service in services {
-            peripheral.discoverCharacteristics(nil, for: service)
-        }
+        servicesByPeripheralID[peripheral.identifier] = [service]
+        peripheral.discoverCharacteristics([SATTransport.rx, SATTransport.tx], for: service)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        servicesByPeripheralID[peripheral.identifier] = peripheral.services ?? []
-        if let error {
-            var errors = discoveryErrorsByPeripheralID[peripheral.identifier] ?? []
-            errors.append(
-                "Characteristic discovery failed for \(service.uuid.uuidString): \(error.localizedDescription)"
-            )
-            discoveryErrorsByPeripheralID[peripheral.identifier] = errors
+        guard phase(on: peripheral) == .preparing else { return }
+        guard error == nil,
+              let rx = service.characteristics?.first(where: isSATRX),
+              let tx = service.characteristics?.first(where: isSATTX),
+              rx.properties.contains(.write), tx.properties.contains(.indicate) else {
+            failConnection(peripheral, message: "The device does not provide the required data channel.")
             return
         }
+        characteristicsByPeripheralID[peripheral.identifier] = [service.uuid.uuidString: [rx, tx]]
+        peripheral.setNotifyValue(true, for: tx)
+    }
 
-        var discovered = characteristicsByPeripheralID[peripheral.identifier] ?? [:]
-        discovered[service.uuid.uuidString] = service.characteristics ?? []
-        characteristicsByPeripheralID[peripheral.identifier] = discovered
-        if service.uuid == SATTransport.service,
-           let tx = service.characteristics?.first(where: { isSATTX($0) }),
-           tx.properties.contains(.indicate), !tx.isNotifying {
-            setNotifications(enabled: true, for: tx, on: peripheral)
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        let key = CharacteristicIdentifier(peripheral: peripheral, characteristic: characteristic)
+        guard isSATTX(characteristic) else { return }
+        guard error == nil, characteristic.isNotifying else {
+            failConnection(peripheral, message: "The data channel closed. Reconnect to continue.")
+            return
         }
-        if responseListeningPeripheralIDs.contains(peripheral.identifier), service.uuid != SATTransport.service {
-            subscribeToResponseCharacteristics(on: peripheral)
+        guard phase(on: peripheral) == .preparing else { return }
+        connectionTasks[peripheral.identifier]?.cancel()
+        connectionPhases[peripheral.identifier] = .ready
+        characteristicStatuses[key] = "Ready to receive messages."
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        let id = peripheral.identifier
+        let key = CharacteristicIdentifier(peripheral: peripheral, characteristic: characteristic)
+        guard isSATRX(characteristic), let transfer = satTransfers[id] else { return }
+        if let error {
+            writeTasks[id]?.cancel()
+            satTransfers[id] = nil
+            updateDelivery(transfer.messageID, on: id, to: .unknown)
+            replyPhases[id] = .unknown
+            let code = (error as NSError).code
+            switch code {
+            case 0x80: characteristicStatuses[key] = "The device is busy. Message not retried."
+            case 0xFD: characteristicStatuses[key] = "The data channel is not ready. Reconnect to continue."
+            case 0x81: characteristicStatuses[key] = "The device rejected a message fragment."
+            case 0x82: characteristicStatuses[key] = "The device rejected the message length."
+            default: characteristicStatuses[key] = "Sending failed: \(error.localizedDescription)"
+            }
+            // Reset the logical channel before another attempt; never continue an uncertain assembly.
+            failConnection(peripheral, message: characteristicStatuses[key] ?? "Sending failed.")
+            return
+        }
+        if transfer.offset < transfer.message.count {
+            sendNextFragment(to: characteristic, on: peripheral)
+        } else {
+            satTransfers[id] = nil
+            writeTasks[id]?.cancel()
+            updateDelivery(transfer.messageID, on: id, to: .acknowledged)
+            characteristicStatuses[key] = "All fragments received. This does not confirm a device response."
+            let messages = exchangeMessages[id] ?? []
+            let outgoingIndex = messages.firstIndex(where: { $0.id == transfer.messageID })
+            let alreadyReceived = outgoingIndex.map { index in
+                messages.dropFirst(index + 1).contains { $0.direction == .incoming }
+            } ?? false
+            replyPhases[id] = alreadyReceived ? .received : .waiting
+            guard !alreadyReceived else { return }
+            replyTasks[id] = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+                if self?.replyPhases[id] == .waiting { self?.replyPhases[id] = .noResponse }
+            }
         }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        let identifier = identifier(for: characteristic, on: peripheral)
-        if let error {
-            if isSATTX(characteristic) { satAssemblies[peripheral.identifier] = nil }
-            characteristicStatuses[identifier] =
-                "Value update failed: \(error.localizedDescription)"
+        let id = peripheral.identifier
+        let key = CharacteristicIdentifier(peripheral: peripheral, characteristic: characteristic)
+        guard isSATTX(characteristic), phase(on: peripheral) == .ready else { return }
+        guard error == nil, let data = characteristic.value else {
+            satAssemblies[id] = nil
+            characteristicStatuses[key] = "Could not receive a message."
             return
         }
-
-        guard let data = characteristic.value else {
-            characteristicStatuses[identifier] = "No value was returned."
-            return
-        }
-
-        var messageData = data
-        if isSATTX(characteristic) {
-            var assembly = satAssemblies[peripheral.identifier] ?? SATMessageAssembly()
-            do {
-                let complete = try assembly.accept(data)
-                satAssemblies[peripheral.identifier] = assembly
-                guard let complete else { return }
-                messageData = complete
-            } catch {
-                satAssemblies[peripheral.identifier] = nil
-                characteristicStatuses[identifier] = "Invalid SAT fragment. Waiting for a new message."
-                return
-            }
-        }
-        let value = String(data: messageData, encoding: .utf8) ?? messageData.map { String(format: "%02X", $0) }.joined(separator: " ")
-        characteristicValues[identifier] = value
-        if characteristic.isNotifying {
-            var messages = deviceMessages[peripheral.identifier] ?? []
-            messages.append(
-                BluetoothMessage(
-                    characteristicUUID: characteristic.uuid.uuidString,
-                    value: value
-                )
-            )
-            deviceMessages[peripheral.identifier] = Array(messages.suffix(50))
-        }
-    }
-
-    func peripheral(
-        _ peripheral: CBPeripheral,
-        didWriteValueFor characteristic: CBCharacteristic,
-        error: Error?
-    ) {
-        let identifier = identifier(for: characteristic, on: peripheral)
-        if isSATRX(characteristic), let transfer = satTransfers[peripheral.identifier] {
-            if let error {
-                satTransfers[peripheral.identifier] = nil
-                let code = (error as NSError).code
-                characteristicStatuses[identifier] = "SAT write failed (code \(code)): \(error.localizedDescription). Message not retried."
-            } else if transfer.offset < transfer.message.count {
-                sendNextSATFragment(to: characteristic, on: peripheral)
-            } else {
-                satTransfers[peripheral.identifier] = nil
-                characteristicStatuses[identifier] = "All SAT fragments acknowledged. This does not confirm a device response."
-            }
-            return
-        }
-        if let error {
-            characteristicStatuses[identifier] = "Write failed: \(error.localizedDescription)"
-        } else {
-            characteristicStatuses[identifier] =
-                "BLE write acknowledged by the peripheral (transport only)."
-        }
-    }
-
-    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
-        if isSATTX(characteristic) {
-            if error == nil && characteristic.isNotifying {
-                satReadyPeripheralIDs.insert(peripheral.identifier)
-            } else {
-                resetSAT(on: peripheral)
-            }
-        }
-        let identifier = identifier(for: characteristic, on: peripheral)
-        if let error {
-            characteristicStatuses[identifier] =
-                "Subscription failed: \(error.localizedDescription)"
-        } else {
-            characteristicStatuses[identifier] = characteristic.isNotifying
-                ? BluetoothStatusText.subscribed
-                : BluetoothStatusText.subscriptionDisabled
+        var assembly = satAssemblies[id] ?? SATMessageAssembly()
+        do {
+            let message = try assembly.accept(data)
+            satAssemblies[id] = assembly
+            guard let message else { return }
+            let incoming = ExchangeMessage(data: message, direction: .incoming, delivery: .acknowledged)
+            appendMessage(incoming, on: id)
+            characteristicValues[key] = incoming.value
+            replyTasks[id]?.cancel()
+            replyPhases[id] = .received
+            let entry = BluetoothMessage(characteristicUUID: characteristic.uuid.uuidString, value: incoming.value)
+            deviceMessages[id] = Array(((deviceMessages[id] ?? []) + [entry]).suffix(50))
+        } catch {
+            satAssemblies[id] = nil
+            characteristicStatuses[key] = "Invalid message fragment. Waiting for a new message."
         }
     }
 }
 
-private enum BluetoothStatusText {
-    static let writing: LocalizedStringResource = "Writing…"
-    static let sentWithoutResponse: LocalizedStringResource = "Sent without response; delivery is not confirmed."
-    static let enablingSubscription: LocalizedStringResource = "Enabling subscription…"
-    static let disablingSubscription: LocalizedStringResource = "Disabling subscription…"
-    static let subscribed: LocalizedStringResource = "Subscribed. Waiting for device messages."
-    static let subscriptionDisabled: LocalizedStringResource = "Subscription disabled."
-}
-
-// SAT GATT framing is independent of the application payload and BLE connection.
 enum SATTransport {
     static let service = CBUUID(string: "aeb0b7b8-a70d-4e4e-a309-978294303e12")
     static let rx = CBUUID(string: "aeb0b7b9-a70d-4e4e-a309-978294303e12")
@@ -457,6 +501,7 @@ enum SATTransport {
 
 private struct SATPendingWrite {
     let message: Data
+    let messageID: UUID
     var offset = 0
 }
 
@@ -470,7 +515,6 @@ struct SATMessageAssembly {
 
     private var expectedLength = 0
     private var bytes = Data()
-
     enum FragmentError: Error { case invalid }
 
     mutating func accept(_ fragment: Data) throws -> Data? {

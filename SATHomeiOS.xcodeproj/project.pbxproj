@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8108DEF830D5BE4700ADE9E0 /* SATComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DEF730D5BE4700ADE9E0 /* SATComponents.swift */; };
+		8108DEFA30D5BE4800ADE9E0 /* AddDeviceScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DEF930D5BE4800ADE9E0 /* AddDeviceScreen.swift */; };
+		8108DEFC30D5BE8B00ADE9E0 /* DataExchangeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DEFB30D5BE8B00ADE9E0 /* DataExchangeScreen.swift */; };
 		81444ED630BB461D000C83F8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 81444ED530BB461D000C83F8 /* Localizable.xcstrings */; };
 		81444ED730BB461D000C83F8 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 81444ED430BB461D000C83F8 /* InfoPlist.xcstrings */; };
 		81FCA966307530BA0067BBE6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 81FCA963307530BA0067BBE6 /* Assets.xcassets */; };
@@ -40,6 +43,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		8108DEF730D5BE4700ADE9E0 /* SATComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATComponents.swift; sourceTree = "<group>"; };
+		8108DEF930D5BE4800ADE9E0 /* AddDeviceScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceScreen.swift; sourceTree = "<group>"; };
+		8108DEFB30D5BE8B00ADE9E0 /* DataExchangeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataExchangeScreen.swift; sourceTree = "<group>"; };
 		81444ED430BB461D000C83F8 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		81444ED530BB461D000C83F8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8194B91F30738940002DCE88 /* SATHomeiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SATHomeiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -174,6 +180,9 @@
 				81FCA95E307530BA0067BBE6 /* DeviceDetailsScreen.swift */,
 				81FCA95F307530BA0067BBE6 /* HomeView.swift */,
 				81FCA960307530BA0067BBE6 /* RootView.swift */,
+				8108DEF730D5BE4700ADE9E0 /* SATComponents.swift */,
+				8108DEF930D5BE4800ADE9E0 /* AddDeviceScreen.swift */,
+				8108DEFB30D5BE8B00ADE9E0 /* DataExchangeScreen.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -346,10 +355,13 @@
 				81FCA969307530BA0067BBE6 /* DeviceDetailsScreen.swift in Sources */,
 				81FCA96A307530BA0067BBE6 /* HomeView.swift in Sources */,
 				81FCA96B307530BA0067BBE6 /* RootView.swift in Sources */,
+				8108DEFC30D5BE8B00ADE9E0 /* DataExchangeScreen.swift in Sources */,
+				8108DEFA30D5BE4800ADE9E0 /* AddDeviceScreen.swift in Sources */,
 				81FCA96C307530BA0067BBE6 /* SATHomeiOSApp.swift in Sources */,
 				81FCA96D307530BA0067BBE6 /* DiscoveredDevice.swift in Sources */,
 				81FCA96E307530BA0067BBE6 /* BlueManager.swift in Sources */,
 				81FCA98D307E70820067BBE6 /* Services.swift in Sources */,
+				8108DEF830D5BE4700ADE9E0 /* SATComponents.swift in Sources */,
 				81FCA96F307530BA0067BBE6 /* Coordinator.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -515,6 +527,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "This app uses Bluetooth to discover and connect to devices.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app requires access to Bluetooth devices.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -545,6 +559,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "This app uses Bluetooth to discover and connect to devices.";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app requires access to Bluetooth devices.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

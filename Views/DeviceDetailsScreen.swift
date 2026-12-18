@@ -1,58 +1,165 @@
-//
-//  GarminDetailsScreen.swift
-//  SATHomeiOS
-//
-//  Created by Olena Ostrozhynska on 05.10.2026.
-//
 import SwiftUI
-import CoreBluetooth
 
 struct DeviceDetailsScreen: View {
-    @ObservedObject var bluetoothManager: BluetoothManager
+    let coordinator: Coordinator
     let device: DiscoveredDevice
+    @State private var showHomeForm = false
+
+    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
+    private var phase: SATConnectionPhase { bluetooth.phase(on: device.peripheral) }
+    private var isSaved: Bool { coordinator.isSaved(device) }
 
     var body: some View {
-        VStack (spacing: 20) {
-            let isConnected = bluetoothManager.connectedPeripheralIDs.contains(device.id)
-            Button {
-                if isConnected {
-                    bluetoothManager.disconnect(device.peripheral)
-                } else {
-                    bluetoothManager.connect(device.peripheral)
-                }
-            } label: {
-                if let name = device.name {
-                    if isConnected {
-                        Text("Disconnect \(name)", comment: "Button to disconnect; the variable is the device name.")
-                    } else {
-                        Text("Connect \(name)", comment: "Button to connect; the variable is the device name.")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                SATDeviceIdentityView(
+                    serialNumber: device.metadata?.serialNumber,
+                    productID: device.metadata?.productID
+                )
+                SATConnectionCard(bluetoothManager: bluetooth, device: device)
+
+                if isSaved, let home = coordinator.home {
+                    SATCard {
+                        Text("Дім")
+                            .font(SATStyle.font(12))
+                            .foregroundStyle(.secondary)
+                        Text(home.name)
+                            .font(SATStyle.font(18, weight: .semibold))
                     }
-                } else if isConnected {
-                    Text("Disconnect device")
                 } else {
-                    Text("Connect device")
+                    SATCard {
+                        Text("Додавання до дому")
+                            .font(.headline)
+                        Text(addingDescription)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
+        }
+        .modifier(SATNavigationTitle(title: "Інформація про пристрій"))
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 12) {
+                if phase == .failed || phase == .disconnected {
+                    Button("Підключитися") { bluetooth.connect(device.peripheral) }
+                        .buttonStyle(SATPrimaryButtonStyle())
+                }
+
+                if phase == .ready {
+                    if isSaved {
+                        Button("Обмін даними") {
+                            coordinator.path.append(.exchange(device))
+                        }
+                        .buttonStyle(SATPrimaryButtonStyle())
+                    } else {
+                        Button("Додати до дому") { showHomeForm = true }
+                            .buttonStyle(SATPrimaryButtonStyle())
+                            .disabled(device.metadata?.isOpenForAdding != true)
+                    }
+                    Button("Від’єднатися", role: .destructive) {
+                        bluetooth.disconnect(device.peripheral)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
-            .buttonStyle(TapAnimationStyle())
-            if isConnected {
-                ServicesView(bluetoothManager: bluetoothManager, peripheral: device.peripheral)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+            .background(.white)
+        }
+        .task {
+            if phase == .disconnected { bluetooth.connect(device.peripheral) }
+        }
+        .sheet(isPresented: $showHomeForm) {
+            CreateHomeSheet(coordinator: coordinator, device: device)
+        }
+        .onDisappear {
+            if !coordinator.path.contains(.exchange(device)) {
+                bluetooth.disconnect(device.peripheral)
             }
         }
     }
 
-}
-
-private struct TapAnimationStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .opacity(configuration.isPressed ? 0.75 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6),
-                       value: configuration.isPressed)
+    private var addingDescription: LocalizedStringKey {
+        guard let metadata = device.metadata else {
+            return "Поверніться до пошуку та дочекайтеся інформації про пристрій."
+        }
+        guard metadata.isValid else { return "Не вдалося прочитати коректні дані пристрою." }
+        if metadata.isOpenForAdding {
+            return coordinator.home == nil
+                ? "Створіть дім і додайте цей пристрій."
+                : "Додайте пристрій до вашого дому."
+        }
+        return metadata.flags & 0x01 != 0
+            ? "Пристрій уже належить дому."
+            : "Відкрийте вікно додавання на пристрої та повторіть пошук."
     }
 }
 
+private struct CreateHomeSheet: View {
+    let coordinator: Coordinator
+    let device: DiscoveredDevice
+    @Environment(\.dismiss) private var dismiss
+    @State private var homeName = "Мій дім"
+    @State private var showError = false
 
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let home = coordinator.home {
+                    Section("Дім") {
+                        Text(home.name)
+                    }
+                } else {
+                    Section {
+                        TextField("Назва дому", text: $homeName)
+                            .textInputAutocapitalization(.sentences)
+                    } header: {
+                        Text("Назва дому")
+                    } footer: {
+                        Text("Від 1 до 50 символів.")
+                    }
+                }
+                Section {
+                    Label("Пристрій SAT", systemImage: "sensor")
+                    Button("Додати пристрій") {
+                        guard coordinator.addDeviceToHome(device, named: homeName) else {
+                            showError = true
+                            return
+                        }
+                        // Completing onboarding returns to HOME; opening the saved
+                        // device then starts a fresh details route.
+                        dismiss()
+                        coordinator.path = []
+                    }
+                    .disabled(!canAdd)
+                }
+            }
+            .navigationTitle(coordinator.home == nil ? "Створити дім" : "Додати до дому")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Скасувати") { dismiss() }
+                }
+            }
+            .alert("Не вдалося додати пристрій", isPresented: $showError) {
+                Button("Гаразд", role: .cancel) {}
+            } message: {
+                Text("Перевірте підключення та назву дому й спробуйте ще раз.")
+            }
+        }
+        .tint(SATStyle.accent)
+    }
 
-
+    private var canAdd: Bool {
+        let count = homeName.trimmingCharacters(in: .whitespacesAndNewlines).count
+        return (coordinator.home != nil || (1...50).contains(count))
+            && coordinator.bluetoothManager.phase(on: device.peripheral) == .ready
+    }
+}

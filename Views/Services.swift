@@ -9,7 +9,7 @@ import SwiftUI
 import CoreBluetooth
 
 struct ServicesView: View {
-    @ObservedObject var bluetoothManager: BluetoothManager
+    let bluetoothManager: BluetoothManager
     let peripheral: CBPeripheral
 
     private var services: [CBService] {
@@ -61,7 +61,7 @@ struct ServicesView: View {
 
 private struct CharacteristicRow: View {
     let characteristic: CBCharacteristic
-    @ObservedObject var bluetoothManager: BluetoothManager
+    let bluetoothManager: BluetoothManager
     let peripheral: CBPeripheral
 
     @State private var selection: CharacteristicActionSelection?
@@ -171,7 +171,7 @@ private struct CharacteristicActionSelection: Identifiable {
 private struct CharacteristicActionDetailView: View {
     let action: CharacteristicAction
     let characteristic: CBCharacteristic
-    @ObservedObject var bluetoothManager: BluetoothManager
+    let bluetoothManager: BluetoothManager
     let peripheral: CBPeripheral
 
     var body: some View {
@@ -206,7 +206,7 @@ private struct CharacteristicActionDetailView: View {
 
 private struct ReadCharacteristicView: View {
     let characteristic: CBCharacteristic
-    @ObservedObject var bluetoothManager: BluetoothManager
+    let bluetoothManager: BluetoothManager
     let peripheral: CBPeripheral
 
     var body: some View {
@@ -246,7 +246,7 @@ private struct ReadCharacteristicView: View {
 private struct WriteCharacteristicView: View {
     let action: CharacteristicAction
     let characteristic: CBCharacteristic
-    @ObservedObject var bluetoothManager: BluetoothManager
+    let bluetoothManager: BluetoothManager
     let peripheral: CBPeripheral
 
     @State private var message = "Hello"
@@ -369,7 +369,7 @@ private struct WriteCharacteristicView: View {
 private struct SubscriptionCharacteristicView: View {
     let action: CharacteristicAction
     let characteristic: CBCharacteristic
-    @ObservedObject var bluetoothManager: BluetoothManager
+    let bluetoothManager: BluetoothManager
     let peripheral: CBPeripheral
 
     var body: some View {
