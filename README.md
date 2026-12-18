@@ -20,26 +20,25 @@ SATConnect is a SwiftUI iOS app for discovering and interacting with Bluetooth L
 - An iOS target with SwiftUI and CoreBluetooth support.
 - A physical iPhone and a compatible BLE peripheral for meaningful testing.
 
-The repository currently contains the Swift source files and asset catalogs, but does not include an `.xcodeproj`, `.xcworkspace`, `Package.swift`, or `Info.plist`. There is therefore no checked-in Xcode project that can be opened and built directly from this checkout.
+The repository includes `SATConnect.xcodeproj`, the app sources, test targets, and `Info.plist` with Bluetooth permission descriptions.
 
 ## Setup and run
 
-1. In Xcode, create or open an iOS SwiftUI application target named `SATConnect`.
-2. Add the repository's Swift files to the target, preserving these groups:
-   - `SATConnectApp.swift`
-   - `Classes/` — Bluetooth state and navigation coordination.
-   - `Helpers/` — the discovered-device model.
-   - `Views/` — the SwiftUI screens for scanning, device details, and services.
-3. Add `Assets.xcassets` and `Preview Content/Preview Assets.xcassets` to the target.
-4. In the target's **Info** settings, add **Privacy - Bluetooth Always Usage Description** (`NSBluetoothAlwaysUsageDescription`) with a user-facing explanation of why the app needs Bluetooth access.
-5. Select a development team and a physical iPhone as the run destination.
-6. Build and run from Xcode, then grant Bluetooth access when prompted.
-7. Tap the scan area on the home screen. Tap a discovered device whose name contains `SAT` to open its details, then connect to inspect its services and characteristics.
+1. Open `SATConnect.xcodeproj` in Xcode.
+2. Select the `SATConnect` scheme.
+3. In Signing & Capabilities, select your development team and adjust the bundle identifier if needed.
+4. Select a physical iPhone as the run destination.
+5. Build and run, then grant Bluetooth access when prompted.
+6. Tap the scan area on the home screen. Tap a discovered device whose name contains `SAT` to open its details, then connect to inspect its services and characteristics.
 
 ## Project structure
 
 ```text
 .
+├── SATConnect.xcodeproj/       # Open this project in Xcode
+├── Info.plist                 # Bluetooth permission descriptions
+├── SATConnectTests/
+├── SATConnectUITests/
 ├── Classes/
 │   ├── BlueManager.swift       # CBCentralManager and CBPeripheral delegates
 │   └── Coordinator.swift       # Navigation path and shared Bluetooth manager
