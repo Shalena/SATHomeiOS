@@ -1,6 +1,6 @@
 //
 //  Services.swift
-//  SATConnect
+//  SATHomeiOS
 //
 //  Created by Елена Острожинская on 13.10.2026.
 //
@@ -249,7 +249,7 @@ private struct WriteCharacteristicView: View {
     @ObservedObject var bluetoothManager: BluetoothManager
     let peripheral: CBPeripheral
 
-    @State private var message = ""
+    @State private var message = "Hello"
     @State private var sentAt: Date?
 
     private var writeType: CBCharacteristicWriteType {
@@ -286,7 +286,7 @@ private struct WriteCharacteristicView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(message.isEmpty)
+                .disabled(message.isEmpty || !bluetoothManager.canSend(to: characteristic, on: peripheral))
 
                 if let status = bluetoothManager.status(for: characteristic, on: peripheral) {
                     Text(status)

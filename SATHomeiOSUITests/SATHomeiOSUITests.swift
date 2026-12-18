@@ -1,13 +1,13 @@
 //
-//  SATConnectUITests.swift
-//  SATConnectUITests
+//  SATHomeiOSUITests.swift
+//  SATHomeiOSUITests
 //
 //  Created by Olena Ostrozhynska on 05.10.2026.
 //
 
 import XCTest
 
-final class SATConnectUITests: XCTestCase {
+final class SATHomeiOSUITests: XCTestCase {
 
     override func setUpWithError() throws {
         // Put setup code here. This method is called before the invocation of each test method in the class.

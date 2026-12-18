@@ -1,6 +1,6 @@
 //
 //  GarminDetailsScreen.swift
-//  SATConnect
+//  SATHomeiOS
 //
 //  Created by Olena Ostrozhynska on 05.10.2026.
 //

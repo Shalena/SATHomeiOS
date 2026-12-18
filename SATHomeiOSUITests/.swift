@@ -1,13 +1,13 @@
 //
-//  SATConnectUITestsLaunchTests.swift
-//  SATConnectUITests
+//  SATHomeiOSUITestsLaunchTests.swift
+//  SATHomeiOSUITests
 //
 //  Created by Olena Ostrozhynska on 05.10.2026.
 //
 
 import XCTest
 
-final class SATConnectUITestsLaunchTests: XCTestCase {
+final class SATHomeiOSUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

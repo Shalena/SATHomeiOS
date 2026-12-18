@@ -8,19 +8,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "SATConnect"
+            "value" : "SATHomeiOS"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "SATConnect"
+            "value" : "SATHomeiOS"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "SATConnect"
+            "value" : "SATHomeiOS"
           }
         }
       }

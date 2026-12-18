@@ -1,6 +1,6 @@
 //
 //  DiscoveredDevice.swift
-//  SATConnect
+//  SATHomeiOS
 //
 //  Created by Olena Ostrozhynska on 06.10.2026.
 //

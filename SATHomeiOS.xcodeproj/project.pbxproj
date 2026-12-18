@@ -15,7 +15,7 @@
 		81FCA969307530BA0067BBE6 /* DeviceDetailsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA95E307530BA0067BBE6 /* DeviceDetailsScreen.swift */; };
 		81FCA96A307530BA0067BBE6 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA95F307530BA0067BBE6 /* HomeView.swift */; };
 		81FCA96B307530BA0067BBE6 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA960307530BA0067BBE6 /* RootView.swift */; };
-		81FCA96C307530BA0067BBE6 /* SATConnectApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA964307530BA0067BBE6 /* SATConnectApp.swift */; };
+		81FCA96C307530BA0067BBE6 /* SATHomeiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA964307530BA0067BBE6 /* SATHomeiOSApp.swift */; };
 		81FCA96D307530BA0067BBE6 /* DiscoveredDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA95A307530BA0067BBE6 /* DiscoveredDevice.swift */; };
 		81FCA96E307530BA0067BBE6 /* BlueManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA957307530BA0067BBE6 /* BlueManager.swift */; };
 		81FCA96F307530BA0067BBE6 /* Coordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA958307530BA0067BBE6 /* Coordinator.swift */; };
@@ -28,23 +28,23 @@
 			containerPortal = 8194B91730738940002DCE88 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 8194B91E30738940002DCE88;
-			remoteInfo = VivoActive;
+			remoteInfo = SATHomeiOS;
 		};
 		8194B93A30738942002DCE88 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8194B91730738940002DCE88 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 8194B91E30738940002DCE88;
-			remoteInfo = VivoActive;
+			remoteInfo = SATHomeiOS;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		81444ED430BB461D000C83F8 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		81444ED530BB461D000C83F8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		8194B91F30738940002DCE88 /* SATConnect.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SATConnect.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		8194B92F30738942002DCE88 /* SATConnectTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SATConnectTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		8194B93930738942002DCE88 /* SATConnectUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SATConnectUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8194B91F30738940002DCE88 /* SATHomeiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SATHomeiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8194B92F30738942002DCE88 /* SATHomeiOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SATHomeiOSTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8194B93930738942002DCE88 /* SATHomeiOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SATHomeiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8194B9583073BB8D002DCE88 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		81FCA957307530BA0067BBE6 /* BlueManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlueManager.swift; sourceTree = "<group>"; };
 		81FCA958307530BA0067BBE6 /* Coordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coordinator.swift; sourceTree = "<group>"; };
@@ -55,22 +55,22 @@
 		81FCA960307530BA0067BBE6 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		81FCA962307530BA0067BBE6 /* .gitattributes */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitattributes; sourceTree = "<group>"; };
 		81FCA963307530BA0067BBE6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		81FCA964307530BA0067BBE6 /* SATConnectApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATConnectApp.swift; sourceTree = "<group>"; };
+		81FCA964307530BA0067BBE6 /* SATHomeiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATHomeiOSApp.swift; sourceTree = "<group>"; };
 		81FCA98C307E707D0067BBE6 /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		81FCA972307532BC0067BBE6 /* Exceptions for "SATConnectUITests" folder in "SATConnectUITests" target */ = {
+		81FCA972307532BC0067BBE6 /* Exceptions for "SATHomeiOSUITests" folder in "SATHomeiOSUITests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				.swift,
 			);
-			target = 8194B93830738942002DCE88 /* SATConnectUITests */;
+			target = 8194B93830738942002DCE88 /* SATHomeiOSUITests */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
-		81FCA973307532BC0067BBE6 /* Exceptions for "SATConnectUITests" folder in "Compile Sources" phase from "SATConnectUITests" target */ = {
+		81FCA973307532BC0067BBE6 /* Exceptions for "SATHomeiOSUITests" folder in "Compile Sources" phase from "SATHomeiOSUITests" target */ = {
 			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
 			buildPhase = 8194B93530738942002DCE88 /* Sources */;
 			membershipExceptions = (
@@ -80,18 +80,18 @@
 /* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		8194B93230738942002DCE88 /* SATConnectTests */ = {
+		8194B93230738942002DCE88 /* SATHomeiOSTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = SATConnectTests;
+			path = SATHomeiOSTests;
 			sourceTree = "<group>";
 		};
-		8194B93C30738942002DCE88 /* SATConnectUITests */ = {
+		8194B93C30738942002DCE88 /* SATHomeiOSUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				81FCA972307532BC0067BBE6 /* Exceptions for "SATConnectUITests" folder in "SATConnectUITests" target */,
-				81FCA973307532BC0067BBE6 /* Exceptions for "SATConnectUITests" folder in "Compile Sources" phase from "SATConnectUITests" target */,
+				81FCA972307532BC0067BBE6 /* Exceptions for "SATHomeiOSUITests" folder in "SATHomeiOSUITests" target */,
+				81FCA973307532BC0067BBE6 /* Exceptions for "SATHomeiOSUITests" folder in "Compile Sources" phase from "SATHomeiOSUITests" target */,
 			);
-			path = SATConnectUITests;
+			path = SATHomeiOSUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -124,10 +124,10 @@
 		8194B91630738940002DCE88 = {
 			isa = PBXGroup;
 			children = (
-				81FCA965307530BA0067BBE6 /* SATConnect */,
+				81FCA965307530BA0067BBE6 /* SATHomeiOS */,
 				8194B9583073BB8D002DCE88 /* Info.plist */,
-				8194B93230738942002DCE88 /* SATConnectTests */,
-				8194B93C30738942002DCE88 /* SATConnectUITests */,
+				8194B93230738942002DCE88 /* SATHomeiOSTests */,
+				8194B93C30738942002DCE88 /* SATHomeiOSUITests */,
 				8194B92030738940002DCE88 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -135,9 +135,9 @@
 		8194B92030738940002DCE88 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8194B91F30738940002DCE88 /* SATConnect.app */,
-				8194B92F30738942002DCE88 /* SATConnectTests.xctest */,
-				8194B93930738942002DCE88 /* SATConnectUITests.xctest */,
+				8194B91F30738940002DCE88 /* SATHomeiOS.app */,
+				8194B92F30738942002DCE88 /* SATHomeiOSTests.xctest */,
+				8194B93930738942002DCE88 /* SATHomeiOSUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -178,7 +178,7 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
-		81FCA965307530BA0067BBE6 /* SATConnect */ = {
+		81FCA965307530BA0067BBE6 /* SATHomeiOS */ = {
 			isa = PBXGroup;
 			children = (
 				81444ED430BB461D000C83F8 /* InfoPlist.xcstrings */,
@@ -189,18 +189,18 @@
 				81FCA961307530BA0067BBE6 /* Views */,
 				81FCA962307530BA0067BBE6 /* .gitattributes */,
 				81FCA963307530BA0067BBE6 /* Assets.xcassets */,
-				81FCA964307530BA0067BBE6 /* SATConnectApp.swift */,
+				81FCA964307530BA0067BBE6 /* SATHomeiOSApp.swift */,
 			);
-			name = SATConnect;
+			name = SATHomeiOS;
 			path = .;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		8194B91E30738940002DCE88 /* SATConnect */ = {
+		8194B91E30738940002DCE88 /* SATHomeiOS */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8194B94330738942002DCE88 /* Build configuration list for PBXNativeTarget "SATConnect" */;
+			buildConfigurationList = 8194B94330738942002DCE88 /* Build configuration list for PBXNativeTarget "SATHomeiOS" */;
 			buildPhases = (
 				8194B91B30738940002DCE88 /* Sources */,
 				8194B91C30738940002DCE88 /* Frameworks */,
@@ -210,16 +210,16 @@
 			);
 			dependencies = (
 			);
-			name = SATConnect;
+			name = SATHomeiOS;
 			packageProductDependencies = (
 			);
-			productName = VivoActive;
-			productReference = 8194B91F30738940002DCE88 /* SATConnect.app */;
+			productName = SATHomeiOS;
+			productReference = 8194B91F30738940002DCE88 /* SATHomeiOS.app */;
 			productType = "com.apple.product-type.application";
 		};
-		8194B92E30738942002DCE88 /* SATConnectTests */ = {
+		8194B92E30738942002DCE88 /* SATHomeiOSTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8194B94630738942002DCE88 /* Build configuration list for PBXNativeTarget "SATConnectTests" */;
+			buildConfigurationList = 8194B94630738942002DCE88 /* Build configuration list for PBXNativeTarget "SATHomeiOSTests" */;
 			buildPhases = (
 				8194B92B30738942002DCE88 /* Sources */,
 				8194B92C30738942002DCE88 /* Frameworks */,
@@ -231,18 +231,18 @@
 				8194B93130738942002DCE88 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				8194B93230738942002DCE88 /* SATConnectTests */,
+				8194B93230738942002DCE88 /* SATHomeiOSTests */,
 			);
-			name = SATConnectTests;
+			name = SATHomeiOSTests;
 			packageProductDependencies = (
 			);
-			productName = VivoActiveTests;
-			productReference = 8194B92F30738942002DCE88 /* SATConnectTests.xctest */;
+			productName = SATHomeiOSTests;
+			productReference = 8194B92F30738942002DCE88 /* SATHomeiOSTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		8194B93830738942002DCE88 /* SATConnectUITests */ = {
+		8194B93830738942002DCE88 /* SATHomeiOSUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8194B94930738942002DCE88 /* Build configuration list for PBXNativeTarget "SATConnectUITests" */;
+			buildConfigurationList = 8194B94930738942002DCE88 /* Build configuration list for PBXNativeTarget "SATHomeiOSUITests" */;
 			buildPhases = (
 				8194B93530738942002DCE88 /* Sources */,
 				8194B93630738942002DCE88 /* Frameworks */,
@@ -254,13 +254,13 @@
 				8194B93B30738942002DCE88 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				8194B93C30738942002DCE88 /* SATConnectUITests */,
+				8194B93C30738942002DCE88 /* SATHomeiOSUITests */,
 			);
-			name = SATConnectUITests;
+			name = SATHomeiOSUITests;
 			packageProductDependencies = (
 			);
-			productName = VivoActiveUITests;
-			productReference = 8194B93930738942002DCE88 /* SATConnectUITests.xctest */;
+			productName = SATHomeiOSUITests;
+			productReference = 8194B93930738942002DCE88 /* SATHomeiOSUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -286,7 +286,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 8194B91A30738940002DCE88 /* Build configuration list for PBXProject "SATConnect" */;
+			buildConfigurationList = 8194B91A30738940002DCE88 /* Build configuration list for PBXProject "SATHomeiOS" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -302,9 +302,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				8194B91E30738940002DCE88 /* SATConnect */,
-				8194B92E30738942002DCE88 /* SATConnectTests */,
-				8194B93830738942002DCE88 /* SATConnectUITests */,
+				8194B91E30738940002DCE88 /* SATHomeiOS */,
+				8194B92E30738942002DCE88 /* SATHomeiOSTests */,
+				8194B93830738942002DCE88 /* SATHomeiOSUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -346,7 +346,7 @@
 				81FCA969307530BA0067BBE6 /* DeviceDetailsScreen.swift in Sources */,
 				81FCA96A307530BA0067BBE6 /* HomeView.swift in Sources */,
 				81FCA96B307530BA0067BBE6 /* RootView.swift in Sources */,
-				81FCA96C307530BA0067BBE6 /* SATConnectApp.swift in Sources */,
+				81FCA96C307530BA0067BBE6 /* SATHomeiOSApp.swift in Sources */,
 				81FCA96D307530BA0067BBE6 /* DiscoveredDevice.swift in Sources */,
 				81FCA96E307530BA0067BBE6 /* BlueManager.swift in Sources */,
 				81FCA98D307E70820067BBE6 /* Services.swift in Sources */,
@@ -373,12 +373,12 @@
 /* Begin PBXTargetDependency section */
 		8194B93130738942002DCE88 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8194B91E30738940002DCE88 /* SATConnect */;
+			target = 8194B91E30738940002DCE88 /* SATHomeiOS */;
 			targetProxy = 8194B93030738942002DCE88 /* PBXContainerItemProxy */;
 		};
 		8194B93B30738942002DCE88 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8194B91E30738940002DCE88 /* SATConnect */;
+			target = 8194B91E30738940002DCE88 /* SATHomeiOS */;
 			targetProxy = 8194B93A30738942002DCE88 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -525,7 +525,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.VivoActive;
+				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.SATHomeiOS;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -555,7 +555,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.VivoActive;
+				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.SATHomeiOS;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -572,12 +572,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.VivoActiveTests;
+				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.SATHomeiOSTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SATConnect.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SATConnect";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SATHomeiOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SATHomeiOS";
 			};
 			name = Debug;
 		};
@@ -590,12 +590,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.VivoActiveTests;
+				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.SATHomeiOSTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SATConnect.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SATConnect";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SATHomeiOS.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SATHomeiOS";
 			};
 			name = Release;
 		};
@@ -606,12 +606,12 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.VivoActiveUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.SATHomeiOSUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = SATConnect;
+				TEST_TARGET_NAME = SATHomeiOS;
 			};
 			name = Debug;
 		};
@@ -622,19 +622,19 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.VivoActiveUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = Ostrozhynska.SATHomeiOSUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = SATConnect;
+				TEST_TARGET_NAME = SATHomeiOS;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		8194B91A30738940002DCE88 /* Build configuration list for PBXProject "SATConnect" */ = {
+		8194B91A30738940002DCE88 /* Build configuration list for PBXProject "SATHomeiOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8194B94130738942002DCE88 /* Debug */,
@@ -643,7 +643,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8194B94330738942002DCE88 /* Build configuration list for PBXNativeTarget "SATConnect" */ = {
+		8194B94330738942002DCE88 /* Build configuration list for PBXNativeTarget "SATHomeiOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8194B94430738942002DCE88 /* Debug */,
@@ -652,7 +652,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8194B94630738942002DCE88 /* Build configuration list for PBXNativeTarget "SATConnectTests" */ = {
+		8194B94630738942002DCE88 /* Build configuration list for PBXNativeTarget "SATHomeiOSTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8194B94730738942002DCE88 /* Debug */,
@@ -661,7 +661,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8194B94930738942002DCE88 /* Build configuration list for PBXNativeTarget "SATConnectUITests" */ = {
+		8194B94930738942002DCE88 /* Build configuration list for PBXNativeTarget "SATHomeiOSUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8194B94A30738942002DCE88 /* Debug */,

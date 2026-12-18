@@ -1,6 +1,6 @@
-# SATConnect
+# SATHomeiOS
 
-SATConnect is a SwiftUI iOS app for discovering and interacting with Bluetooth Low Energy (BLE) peripherals. It scans for nearby devices, lets you open devices whose names contain `SAT`, and exposes the services and characteristics reported by the connected peripheral.
+SATHomeiOS is a SwiftUI iOS app for discovering and interacting with Bluetooth Low Energy (BLE) peripherals. It scans for nearby devices, lets you open devices whose names contain `SAT`, and exposes the services and characteristics reported by the connected peripheral.
 
 ## Features
 
@@ -20,12 +20,12 @@ SATConnect is a SwiftUI iOS app for discovering and interacting with Bluetooth L
 - An iOS target with SwiftUI and CoreBluetooth support.
 - A physical iPhone and a compatible BLE peripheral for meaningful testing.
 
-The repository includes `SATConnect.xcodeproj`, the app sources, test targets, and `Info.plist` with Bluetooth permission descriptions.
+The repository includes `SATHomeiOS.xcodeproj`, the app sources, test targets, and `Info.plist` with Bluetooth permission descriptions.
 
 ## Setup and run
 
-1. Open `SATConnect.xcodeproj` in Xcode.
-2. Select the `SATConnect` scheme.
+1. Open `SATHomeiOS.xcodeproj` from this repository root in Xcode (the directory containing this README and `.git`).
+2. Select the `SATHomeiOS` scheme.
 3. In Signing & Capabilities, select your development team and adjust the bundle identifier if needed.
 4. Select a physical iPhone as the run destination.
 5. Build and run, then grant Bluetooth access when prompted.
@@ -35,10 +35,10 @@ The repository includes `SATConnect.xcodeproj`, the app sources, test targets, a
 
 ```text
 .
-├── SATConnect.xcodeproj/       # Open this project in Xcode
+├── SATHomeiOS.xcodeproj/       # Open this project in Xcode
 ├── Info.plist                 # Bluetooth permission descriptions
-├── SATConnectTests/
-├── SATConnectUITests/
+├── SATHomeiOSTests/
+├── SATHomeiOSUITests/
 ├── Classes/
 │   ├── BlueManager.swift       # CBCentralManager and CBPeripheral delegates
 │   └── Coordinator.swift       # Navigation path and shared Bluetooth manager
@@ -51,7 +51,7 @@ The repository includes `SATConnect.xcodeproj`, the app sources, test targets, a
 │   └── Services.swift           # Service, characteristic, and BLE actions UI
 ├── Assets.xcassets/
 ├── Preview Content/
-└── SATConnectApp.swift         # Application entry point
+└── SATHomeiOSApp.swift         # Application entry point
 ```
 
 ## Configuration and BLE behavior
