@@ -109,3 +109,12 @@
 - Wired exchange prototype: https://www.figma.com/design/uUN3xkTWjeQeodLV5E2LqE/SAT-Systems?node-id=375-6938
 - Recovery remains disabled because REST is outside SC-001. No sample temperature or product model is presented as real hardware data.
 - Simulator build and UI smoke test passed. Corrected exported settings icon after screenshot review.
+
+### Виправлення BLE при навігації · 2026-12-19
+
+- Прибрано `disconnect()` з `DeviceDetailsScreen.onDisappear`: вихід на HOME/ADD, відкриття форми дому й переходи DDET/DATA самі по собі не завершують BLE-сесію.
+- `BluetoothManager` утримує активні й очікувані `CBPeripheral` незалежно від навігаційного стеку та результатів сканування. Повторне відкриття збереженого пристрою спочатку використовує активний Peripheral.
+- Посилання звільняються після завершення з’єднання, невдалої спроби або недоступності Bluetooth. Явна кнопка відключення й завершення каналу при помилках збережені.
+- Строки підключення/надсилання та заборона автоматичного повтору повідомлення з невідомим результатом не змінені.
+- Збірки для iPhone і симулятора успішні. RunSomeTests: 9/9 пройдено, включно з UI smoke test HOME → ADD → HOME. Виправлена збірка запущена на Olena’s iPhone. Ці перевірки не підтверджують безперервність фізичного BLE-з’єднання.
+- Ручна перевірка на залізяці ще потрібна: підключитися → додати до дому → HOME → відкрити збережений пристрій → DATA → назад у DDET → HOME. Перевірити, що немає зайвих CONNECT/DISCONNECT і втрати TX-підписки. Окремо перевірити явне відключення та фізичний розрив.

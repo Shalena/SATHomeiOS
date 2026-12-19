@@ -79,11 +79,6 @@ struct DeviceDetailsScreen: View {
         .sheet(isPresented: $showHomeForm) {
             CreateHomeSheet(coordinator: coordinator, device: device)
         }
-        .onDisappear {
-            if !coordinator.path.contains(.exchange(device)) {
-                bluetooth.disconnect(device.peripheral)
-            }
-        }
     }
 
     private var addingDescription: LocalizedStringKey {

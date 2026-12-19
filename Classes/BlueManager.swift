@@ -48,6 +48,9 @@ enum SATReplyPhase {
 @Observable
 final class BluetoothManager: NSObject {
     private var centralManager: CBCentralManager?
+    // A BLE session belongs to this app-scoped manager, not the discovery
+    // list or a navigation destination. Retain its peripheral until it ends.
+    @ObservationIgnored private var activePeripherals: [UUID: CBPeripheral] = [:]
     private(set) var statusMessage: LocalizedStringResource = "Waiting for Bluetooth…"
     private(set) var bluetoothAvailable = false
     private(set) var isScanning = false
@@ -109,9 +112,9 @@ final class BluetoothManager: NSObject {
     }
 
     func savedPeripheral(_ saved: SavedSATDevice) -> DiscoveredDevice? {
-        guard let peripheral = centralManager?.retrievePeripherals(
-            withIdentifiers: [saved.peripheralID]
-        ).first else { return nil }
+        guard let peripheral = activePeripherals[saved.peripheralID]
+            ?? centralManager?.retrievePeripherals(withIdentifiers: [saved.peripheralID]).first
+        else { return nil }
         var device = DiscoveredDevice(peripheral: peripheral)
         // Cached identity is only for SC-001's local membership stub, not authentication.
         device.metadata = SATDiscoveryData(
@@ -130,6 +133,7 @@ final class BluetoothManager: NSObject {
             return
         }
         guard peripheral.state == .disconnected else { return }
+        activePeripherals[peripheral.identifier] = peripheral
         stopScan()
         clearChannel(peripheral)
         connectionErrors[peripheral.identifier] = nil
@@ -148,9 +152,11 @@ final class BluetoothManager: NSObject {
         connectionTasks[peripheral.identifier]?.cancel()
         clearChannel(peripheral)
         connectionPhases[peripheral.identifier] = .disconnected
-        // A pending connection also needs cancelling when leaving device details.
+        // Only an explicit disconnect action ends the session during navigation.
         if peripheral.state == .connected || peripheral.state == .connecting {
             centralManager?.cancelPeripheralConnection(peripheral)
+        } else if peripheral.state == .disconnected {
+            activePeripherals[peripheral.identifier] = nil
         }
     }
 
@@ -161,6 +167,8 @@ final class BluetoothManager: NSObject {
         connectionPhases[peripheral.identifier] = .failed
         if peripheral.state == .connected || peripheral.state == .connecting {
             centralManager?.cancelPeripheralConnection(peripheral)
+        } else if peripheral.state == .disconnected {
+            activePeripherals[peripheral.identifier] = nil
         }
     }
 
@@ -328,10 +336,11 @@ extension BluetoothManager: @preconcurrency CBCentralManagerDelegate {
             central.stopScan()
             isScanning = false
             scanTask?.cancel()
+            for peripheral in activePeripherals.values {
+                clearChannel(peripheral)
+            }
+            activePeripherals.removeAll()
             for id in Array(connectionPhases.keys) {
-                if let peripheral = central.retrievePeripherals(withIdentifiers: [id]).first {
-                    clearChannel(peripheral)
-                }
                 connectionPhases[id] = .disconnected
                 connectionTasks[id]?.cancel()
             }
@@ -381,6 +390,7 @@ extension BluetoothManager: @preconcurrency CBCentralManagerDelegate {
         let failed = phase(on: peripheral) == .failed
         clearChannel(peripheral)
         connectedPeripheralIDs.remove(peripheral.identifier)
+        activePeripherals[peripheral.identifier] = nil
         connectionTasks[peripheral.identifier]?.cancel()
         if !failed { connectionPhases[peripheral.identifier] = .disconnected }
     }
