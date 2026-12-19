@@ -20,6 +20,7 @@
 ## Сценарії
 
 - [SC-001 — Перший пристрій та BLE-обмін](SC-001-first-device-ble.md)
+- [SC-002 — Debug DEV Console через LAN, інструкція стенда](SC-002-dev-console.md)
 
 ## Знімки ітерацій
 

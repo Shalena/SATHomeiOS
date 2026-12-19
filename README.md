@@ -46,6 +46,8 @@ The schemes share the app target, bundle identifier and signing settings; instal
 
 ## Project structure
 
+Debug LAN console and Windows/macOS stand instructions: [SC-002](Sandbox/SC-002-dev-console.md).
+
 ```text
 .
 ├── SATHomeiOS.xcodeproj/       # Open this project in Xcode

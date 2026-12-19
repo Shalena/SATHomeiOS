@@ -52,15 +52,39 @@ final class BluetoothManager: NSObject {
     // list or a navigation destination. Retain its peripheral until it ends.
     @ObservationIgnored private var activePeripherals: [UUID: CBPeripheral] = [:]
     private(set) var statusMessage: LocalizedStringResource = "Waiting for Bluetooth…"
-    private(set) var bluetoothAvailable = false
-    private(set) var isScanning = false
+    private(set) var bluetoothAvailable = false {
+        didSet {
+            #if DEBUG
+            devEventHandler?(.bluetooth)
+            #endif
+        }
+    }
+    private(set) var isScanning = false {
+        didSet {
+            #if DEBUG
+            if oldValue != isScanning { devEventHandler?(.scan(isScanning)) }
+            #endif
+        }
+    }
     private(set) var discoveredDevices: [DiscoveredDevice] = []
     private(set) var identityConflicts = Set<UUID>()
-    private(set) var connectedPeripheralIDs = Set<UUID>()
+    private(set) var connectedPeripheralIDs = Set<UUID>() {
+        didSet {
+            #if DEBUG
+            for id in oldValue.symmetricDifference(connectedPeripheralIDs) { devEventHandler?(.connection(id)) }
+            #endif
+        }
+    }
     private(set) var servicesByPeripheralID: [UUID: [CBService]] = [:]
     private(set) var characteristicsByPeripheralID: [UUID: [String: [CBCharacteristic]]] = [:]
     private(set) var discoveryErrorsByPeripheralID: [UUID: [LocalizedStringResource]] = [:]
-    private(set) var connectionPhases: [UUID: SATConnectionPhase] = [:]
+    private(set) var connectionPhases: [UUID: SATConnectionPhase] = [:] {
+        didSet {
+            #if DEBUG
+            for (id, phase) in connectionPhases where oldValue[id] != phase { devEventHandler?(.connection(id)) }
+            #endif
+        }
+    }
     private(set) var connectionErrors: [UUID: LocalizedStringResource] = [:]
     private(set) var exchangeMessages: [UUID: [ExchangeMessage]] = [:]
     private(set) var replyPhases: [UUID: SATReplyPhase] = [:]
@@ -76,6 +100,17 @@ final class BluetoothManager: NSObject {
     @ObservationIgnored private var connectionTasks: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var writeTasks: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var replyTasks: [UUID: Task<Void, Never>] = [:]
+    #if DEBUG
+    @ObservationIgnored var devEventHandler: ((DevBLEEvent) -> Void)?
+
+    var devBluetoothState: Int { centralManager?.state.rawValue ?? 0 }
+    var devKnownPeripherals: [UUID: CBPeripheral] {
+        var known = Dictionary(uniqueKeysWithValues: discoveredDevices.map { ($0.id, $0.peripheral) })
+        known.merge(activePeripherals) { _, active in active }
+        return known
+    }
+    func devTransfer(on id: UUID) -> UUID? { satTransfers[id]?.messageID }
+    #endif
 
     override init() {
         super.init()
@@ -164,6 +199,9 @@ final class BluetoothManager: NSObject {
         connectionTasks[peripheral.identifier]?.cancel()
         clearChannel(peripheral)
         connectionErrors[peripheral.identifier] = message
+        #if DEBUG
+        devEventHandler?(.error(peripheral.identifier, String(localized: message)))
+        #endif
         connectionPhases[peripheral.identifier] = .failed
         if peripheral.state == .connected || peripheral.state == .connecting {
             centralManager?.cancelPeripheralConnection(peripheral)
@@ -260,9 +298,16 @@ final class BluetoothManager: NSObject {
 
     private func appendMessage(_ message: ExchangeMessage, on id: UUID) {
         exchangeMessages[id] = Array(((exchangeMessages[id] ?? []) + [message]).suffix(50))
+        #if DEBUG
+        devEventHandler?(.message(id, message))
+        #endif
     }
 
     private func updateDelivery(_ messageID: UUID, on id: UUID, to delivery: ExchangeMessage.Delivery) {
+        #if DEBUG
+        // Terminal transport outcomes must survive eviction from the 50-row UI history.
+        devEventHandler?(.delivery(id, messageID, delivery))
+        #endif
         guard var messages = exchangeMessages[id],
               let index = messages.firstIndex(where: { $0.id == messageID }) else { return }
         messages[index].delivery = delivery
@@ -370,6 +415,9 @@ extension BluetoothManager: @preconcurrency CBCentralManagerDelegate {
             $0.metadata?.serialNumber
         }
         identityConflicts = Set(groups.values.filter { $0.count > 1 }.flatMap { $0.map(\.id) })
+        #if DEBUG
+        devEventHandler?(.discovery)
+        #endif
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
@@ -393,6 +441,9 @@ extension BluetoothManager: @preconcurrency CBCentralManagerDelegate {
         activePeripherals[peripheral.identifier] = nil
         connectionTasks[peripheral.identifier]?.cancel()
         if !failed { connectionPhases[peripheral.identifier] = .disconnected }
+        #if DEBUG
+        if error != nil { devEventHandler?(.error(peripheral.identifier, "BLE connection lost")) }
+        #endif
     }
 }
 
@@ -482,6 +533,9 @@ extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
         guard error == nil, let data = characteristic.value else {
             satAssemblies[id] = nil
             characteristicStatuses[key] = "Could not receive a message."
+            #if DEBUG
+            devEventHandler?(.error(id, "Could not receive a message"))
+            #endif
             return
         }
         var assembly = satAssemblies[id] ?? SATMessageAssembly()
@@ -499,6 +553,9 @@ extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
         } catch {
             satAssemblies[id] = nil
             characteristicStatuses[key] = "Invalid message fragment. Waiting for a new message."
+            #if DEBUG
+            devEventHandler?(.error(id, "Invalid SAT message fragment"))
+            #endif
         }
     }
 }

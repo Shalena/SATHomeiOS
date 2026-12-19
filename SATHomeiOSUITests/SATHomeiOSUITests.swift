@@ -48,6 +48,38 @@ final class SATHomeiOSUITests: XCTestCase {
     }
 
     @MainActor
+    func testDevConsoleNavigationValidationAndExplicitShutdown() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(uk)", "-AppleLocale", "uk_UA"]
+        app.launch()
+        let entry = app.buttons["openDevConsole"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        entry.tap()
+        let toggle = app.buttons["devConsoleToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.tap()
+        XCTAssertTrue(app.staticTexts["Введіть токен сеансу (до 256 байтів)."].exists)
+        let token = app.secureTextFields["devConsoleToken"]
+        token.tap()
+        token.typeText("short")
+        XCTAssertNotEqual(token.value as? String, "Введіть токен", app.debugDescription)
+        app.buttons["Готово"].firstMatch.tap()
+        app.swipeUp()
+        toggle.tap()
+        XCTAssertFalse(app.textFields["devConsolePort"].isEnabled, app.debugDescription)
+        let back = app.navigationBars["Dev console"].buttons.element(boundBy: 0)
+        back.tap()
+        XCTAssertTrue(app.buttons["openDevConsole"].isHittable, app.debugDescription)
+        app.buttons["openDevConsole"].tap()
+        XCTAssertTrue(app.buttons["Вимкнути DEV Console"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        capture(app, named: "DEV Console enabled")
+        app.buttons["devConsoleToggle"].tap()
+        XCTAssertTrue(app.textFields["devConsolePort"].isEnabled)
+        XCTAssertTrue(app.staticTexts["Консоль вимкнена"].exists)
+    }
+
+    @MainActor
     private func capture(_ app: XCUIApplication, named name: String) {
         XCTContext.runActivity(named: name) { activity in
             let screenshot = XCTAttachment(screenshot: app.screenshot())

@@ -1,0 +1,47 @@
+<div id="sat-dev-preview" class="viz-dotted-background">
+<style>
+#sat-dev-preview{padding:24px 12px;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;color-scheme:light dark}
+#sat-dev-preview *{box-sizing:border-box}
+#sat-dev-preview .phone{max-width:390px;margin:auto;background:light-dark(#f7f7f4,#171918);color:light-dark(#222723,#eff1ea);border:1px solid light-dark(#d4d8cd,#42473e);border-radius:32px;padding:20px 22px 24px}
+#sat-dev-preview .top{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:25px}
+#sat-dev-preview .tag{background:light-dark(#e6eddc,#34412b);padding:5px 9px;border-radius:7px;font-size:10px;letter-spacing:1.5px}
+#sat-dev-preview h2{font-size:29px;font-weight:550;letter-spacing:-1px;margin:0 0 7px}
+#sat-dev-preview .sub{font-size:13px;color:light-dark(#62695d,#b2baaa);margin:0 0 25px}
+#sat-dev-preview .status{padding:16px;background:light-dark(#e8eedf,#2e3925);border-radius:14px;margin-bottom:20px}
+#sat-dev-preview .status strong{font-size:14px;font-weight:550;display:block;margin-bottom:5px}
+#sat-dev-preview .status small{font-size:12px}
+#sat-dev-preview nav{display:flex;gap:4px;background:light-dark(#e9ebe5,#292e26);padding:4px;border-radius:11px;margin-bottom:22px}
+#sat-dev-preview button{font:inherit;border:0;border-radius:9px;padding:11px 12px;color:inherit;cursor:pointer;background:transparent}
+#sat-dev-preview nav button{flex:1;font-size:13px}
+#sat-dev-preview nav button[aria-selected=true]{background:light-dark(#fff,#41483a)}
+#sat-dev-preview label.field{display:block;font-size:12px;margin-bottom:16px}
+#sat-dev-preview input:not([type=checkbox]){display:block;width:100%;font:inherit;font-size:16px;margin-top:7px;padding:13px 12px;border:1px solid light-dark(#d5d9cf,#47503f);border-radius:10px;background:light-dark(#fff,#22281e);color:inherit}
+#sat-dev-preview .row{display:flex;gap:12px}#sat-dev-preview .row .field:first-child{flex:1;min-width:0}#sat-dev-preview .port{width:90px}
+#sat-dev-preview .toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:13px;margin:6px 0 23px;line-height:1.5}
+#sat-dev-preview input[type=checkbox]{width:22px;height:22px;accent-color:#768c50}
+#sat-dev-preview .primary{width:100%;background:light-dark(#d8e5bf,#526539);color:light-dark(#26311c,#f0f5e8);font-size:14px;font-weight:550;padding:15px}
+#sat-dev-preview .note{font-size:11px;line-height:1.6;color:light-dark(#68715f,#b0bba3);margin:14px 0 0}
+#sat-dev-preview .events{font-family:ui-monospace,monospace;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+#sat-dev-preview .event{padding:13px 0;border-bottom:1px solid light-dark(#dce0d5,#38412f)}
+#sat-dev-preview .event b{display:block;font-weight:550;font-size:12px}#sat-dev-preview .time{color:light-dark(#727a69,#a7b49a);font-size:10px}
+#sat-dev-preview footer{margin-top:25px;padding-top:14px;border-top:1px solid light-dark(#dce0d5,#38412f);font-size:10px;letter-spacing:.7px;display:flex;justify-content:space-between}
+</style>
+<section class="phone" aria-label="Макет екрана DEV Console">
+<div class="top"><span>‹ SAT Home</span><span class="tag">DEBUG</span></div>
+<h2>DEV Console</h2><p class="sub">Керування зі стенда через локальну мережу</p>
+<div class="status" aria-live="polite"><strong id="sat-status">○ Не підключено</strong><small id="sat-detail">BLE працює незалежно від консолі</small></div>
+<nav aria-label="Розділи консолі"><button type="button" aria-selected="true" data-pane="setup">Підключення</button><button type="button" aria-selected="false" data-pane="journal">Події сеансу</button></nav>
+<div id="sat-setup">
+<div class="row"><label class="field">Адреса комп’ютера<input aria-label="Адреса комп’ютера" value="192.168.1.40" inputmode="decimal"></label><label class="field port">Порт<input aria-label="Порт" value="8765" inputmode="numeric"></label></div>
+<label class="field">Токен сеансу<input aria-label="Токен сеансу" type="password" placeholder="Введіть токен" autocomplete="off"></label>
+<label class="toggle">Не гасити екран під час сеансу<input type="checkbox" checked></label>
+<button class="primary" type="button" id="sat-connect">Підключитися до стенда</button>
+<p class="note">Комп’ютер та iPhone мають бути в одній локальній мережі. Команди вводяться на комп’ютері.</p>
+</div>
+<div id="sat-journal" hidden><div class="events" id="sat-events"><div class="event">Події з’являться після підключення.</div></div><p class="note">Тут — короткий огляд. Повний JSONL-журнал зберігається на комп’ютері.</p></div>
+<footer><span>SAT HOME · DEV</span><span>PROTOCOL 1</span></footer>
+</section>
+<script>
+(()=>{const root=document.getElementById('sat-dev-preview');let connected=false;const button=root.querySelector('#sat-connect');root.querySelectorAll('[data-pane]').forEach(tab=>tab.addEventListener('click',()=>{root.querySelectorAll('[data-pane]').forEach(t=>t.setAttribute('aria-selected',String(t===tab)));root.querySelector('#sat-setup').hidden=tab.dataset.pane!=='setup';root.querySelector('#sat-journal').hidden=tab.dataset.pane!=='journal';}));button.addEventListener('click',()=>{connected=!connected;root.querySelector('#sat-status').textContent=connected?'● Стенд підключено':'○ Не підключено';root.querySelector('#sat-detail').textContent=connected?'192.168.1.40:8765 · Сеанс авторизовано':'BLE працює незалежно від консолі';button.textContent=connected?'Відключити консоль':'Підключитися до стенда';root.querySelector('#sat-events').innerHTML=connected?'<div class="event"><span class="time">14:32:01 · #1</span><b>console.authenticated</b>Протокол 1 · Авторизовано</div><div class="event"><span class="time">14:32:03 · Запит 42</span><b>console.ping → ok</b>Відповідь на команду стенда</div><div class="event"><span class="time">14:32:05 · #2</span><b>bt.connection.changed</b>SAT · Підключено</div><div class="event"><span class="time">14:32:06 · #3</span><b>gatt.ready</b>SAT-канал готовий до обміну</div>':'<div class="event">Сеанс завершено. BLE-з’єднання збережено.</div>';});})();
+</script>
+</div>

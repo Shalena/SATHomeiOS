@@ -75,6 +75,22 @@ struct HomeView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("SAT Home")
             Spacer()
+            #if DEBUG
+            Button { coordinator.path.append(.devConsole) } label: {
+                Label("Dev console", systemImage: "terminal")
+                    .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 12)
+                    .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12)
+                            .strokeBorder(SATStyle.secondary.opacity(0.18), lineWidth: 1)
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("openDevConsole")
+            #endif
             Button { showSettings = true } label: {
                 Image("SATSettings")
                     .frame(width: 24, height: 24)

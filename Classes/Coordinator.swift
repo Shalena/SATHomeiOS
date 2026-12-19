@@ -2,6 +2,9 @@ import SwiftUI
 import Observation
 
 enum Route: Hashable {
+    #if DEBUG
+    case devConsole
+    #endif
     case addDevice
     case deviceDetails(DiscoveredDevice)
     case exchange(DiscoveredDevice)
@@ -51,6 +54,9 @@ struct ScenarioOnboardingService {
 final class Coordinator {
     var path: [Route] = []
     let bluetoothManager = BluetoothManager()
+    #if DEBUG
+    @ObservationIgnored lazy var devConsole = DevConsoleModel(bluetooth: bluetoothManager)
+    #endif
     private(set) var home: SATHome?
     private(set) var storageError = false
 
