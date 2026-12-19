@@ -167,7 +167,7 @@ iPhone → ПК, усі фрагменти підтверджено Write With R
 
 `gatt.sent` означає завершення всіх Write With Response, не прикладне підтвердження. Поточний менеджер при невизначеній доставці використовує `unknown`; консоль не підміняє це на `failed`. `gatt.received` публікується тільки після повного складання, містить `device`, `size`, `hex`, CRC-32/ISO-HDLC (як Python `zlib.crc32`). Не приписуємо вхідне повідомлення попередньому запиту. Після розриву LAN не повторюємо команди. Результат передачі старого консольного сеансу не публікується як результат нового; новий клієнт може запитати фактичний `gatt.status`.
 
-`gatt.status` повертає `maximumWriteWithResponse` з API CoreBluetooth і фактичний `fragmentWriteLimit = min(20, maximumWriteWithResponse)`. Це не ATT MTU. Транспорт, перевірки Discovery, фрагментація, тайм-аути й підтвердження BLE не змінюються.
+`gatt.status` повертає обидва виміряні ліміти CoreBluetooth: `maximumWriteWithResponse` та `maximumWriteWithoutResponse`. Спільний із BLE-транспортом розрахунок: `fragmentWriteLimit = min(512, maximumWriteWithResponse, maximumWriteWithoutResponse)`, `fragmentPayloadLimit = max(0, fragmentWriteLimit - 2)`. Це довжина значення характеристики й корисних байтів SAT відповідно, не ATT MTU. Ліміти API читаємо перед кожним фрагментом; запис виконуємо через `.withResponse` та чекаємо його підтвердження. Межа `.withoutResponse` обмежує розмір звичайного ATT-запису, щоб не переходити до Prepare/Execute Write. Вже враховані API три байти ATT повторно не віднімаємо. Штучний потолок 20 байт усунуто; решта автомата, тайм-аути й підтвердження не змінюються.
 
 ### Точний довідник команд v1
 
@@ -206,7 +206,7 @@ HEX у `gatt.send` — **суцільний** рядок `0…9`, `a…f`, `A…
 | `productID`, `serialNumber`, `flags`, `homeHint`, `protocolVersion` | Числа, присутні якщо SAT Data декодовано |
 | `onboardingOpen` | Bool, присутній якщо SAT Data декодовано; не означає підтверджених прав |
 
-`gatt.status` повертає `device`, `phase`, `ready`, `canSend`, `sending`, `activeOperation` (UUID або null), `maximumWriteWithResponse` (число або null), `fragmentWriteLimit` (число або null), `maximumMessageSize: 1024`. Під час активної передачі `canSend=false`. `maximumWriteWithResponse` надається лише для фізично підключеної периферії; MTU не виводимо.
+`gatt.status` повертає `device`, `phase`, `ready`, `canSend`, `sending`, `activeOperation` (UUID або null), `maximumWriteWithResponse`, `maximumWriteWithoutResponse`, `fragmentWriteLimit`, `fragmentPayloadLimit` (числа або null), `maximumMessageSize: 1024`. Під час активної передачі `canSend=false`. Ліміти надаються лише для фізично підключеної периферії; MTU не виводимо. `fragmentWriteLimit` — поточна максимальна довжина фрагмента разом із заголовком; останній фрагмент повідомлення може бути коротшим.
 
 ### Точний довідник подій v1
 
@@ -334,6 +334,17 @@ py -3 Tools/DevConsole/hardware_check.py 192.168.1.25 --handoff-root C:\path\SAT
 Скрипт запускає існуючий контрольний advertising (Product ID `0x0405`, Serial `1258`), знаходить валідного унікального кандидата, підключає iPhone, чекає SAT ready. Перевіряє Hello і шаблон 1024 байти в обидва боки: ESP32 length/CRC/prefix, повне ехо, окрему передачу ESP32 → iPhone. Перевіряє повторне підключення LAN без втрати BLE, потім явне BLE-відключення/підключення й повторний обмін. LAN та USB-чанки записуються в один хронологічний JSONL-журнал. Для приймання також звірити кількість accepted/terminal за журналом та перевірити вимкнення консолі/блокування екрана на iPhone.
 
 ## Перевірки реалізації
+
+### Зняття обмеження 20 байт · 19.12.2026
+
+- Спільний розрахунок `SATWriteLimits` використовується в `sendNextFragment`, перевірці `gatt.send` і діагностиці `gatt.status`.
+- Unit-тест із вхідними API-лімітами `.withResponse=512`, `.withoutResponse=253` підтвердив 1024 байти за 5 фрагментів: довжини значень характеристики **253, 253, 253, 253, 22**. Корисні довжини SAT — **251, 251, 251, 251, 20**. Це тест розрахунку й побайтового складання, а не вимірювання iPhone.
+- Перевірено менший ліміт `.withResponse`, максимум SAT 512, недопустимі короткі ліміти, сумісність із початковими 20 байтами та зміну лімітів між фрагментами. RunSomeTests: **22/22 unit-перевірки пройдено**. Збірки Debug і Release для iPhone успішні.
+- Фактичні значення після MTU negotiation ще потрібно виміряти оновленою Debug-збіркою: після SAT ready виконати `gatt.status {"device":"PERIPHERAL-UUID"}` й зафіксувати обидва maximumWrite, fragmentWriteLimit і fragmentPayloadLimit. MTU 256 на стороні ESP32 сам по собі не підставляє значень у ці поля.
+- Надіслати шаблон 1024 байти, зіставити на ESP32 п’ять звичайних Write Request та їх довжини з журналом `gatt.sent`/ехо; перевірити відсутність ATT Prepare/Execute Write. Підтвердження цього апаратного прогону поки немає.
+- Раніше переданий ZIP `SAT_iOS_DEV_Console_2026-12-19.zip` є попереднім знімком документації: він не оновлюється автоматично разом із цим MD. Python-протокол сумісний із доданими полями status.
+
+### Початкова реалізація консолі
 
 - Swift Testing: JSONL з розрізаним UTF-8 і кількома рядками, точна межа 16 КиБ, допуск до команд тільки після auth, неправильні token/version, аргументи/невідомі команди, відповідь перед синхронною подією, новий seq після reconnect, інвалідація закритого сеансу, вихідна черга, HEX/CRC.
 - Python: `python3 -B -m unittest discover -s Tools/DevConsole -p 'test_*.py' -v` — 5/5 пройдено; частковий hello, подія перед відповіддю, повторна авторизація, redaction токена, timeout без повтору, розрив, завеликий рядок.

@@ -255,6 +255,13 @@ final class BluetoothManager: NSObject {
         return sendSAT(data, to: rx, on: peripheral)
     }
 
+    func satWriteLimits(on peripheral: CBPeripheral) -> SATWriteLimits {
+        SATWriteLimits(
+            maximumWithResponse: peripheral.maximumWriteValueLength(for: .withResponse),
+            maximumWithoutResponse: peripheral.maximumWriteValueLength(for: .withoutResponse)
+        )
+    }
+
     private func sendSAT(_ data: Data, to rx: CBCharacteristic, on peripheral: CBPeripheral) -> Bool {
         let id = peripheral.identifier
         let key = CharacteristicIdentifier(peripheral: peripheral, characteristic: rx)
@@ -282,13 +289,14 @@ final class BluetoothManager: NSObject {
     private func sendNextFragment(to rx: CBCharacteristic, on peripheral: CBPeripheral) {
         let id = peripheral.identifier
         guard var transfer = satTransfers[id] else { return }
-        // 20 bytes including header avoids long writes regardless of negotiated MTU.
-        let limit = min(20, peripheral.maximumWriteValueLength(for: .withResponse))
-        guard limit > 2 else {
+        // Refresh both API limits for every fragment. The no-response limit
+        // bounds an ordinary ATT write; still send and acknowledge withResponse.
+        let limits = satWriteLimits(on: peripheral)
+        guard limits.payloadSize > 0 else {
             failConnection(peripheral, message: "The Bluetooth write limit is too small.")
             return
         }
-        let end = min(transfer.offset + limit - 2, transfer.message.count)
+        let end = min(transfer.offset + limits.payloadSize, transfer.message.count)
         let fragment = SATMessageAssembly.fragment(message: transfer.message, offset: transfer.offset, end: end)
         transfer.offset = end
         satTransfers[id] = transfer
@@ -561,9 +569,22 @@ extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
 }
 
 enum SATTransport {
+    static let headerSize = 2
+    static let maximumFragmentSize = 512
     static let service = CBUUID(string: "aeb0b7b8-a70d-4e4e-a309-978294303e12")
     static let rx = CBUUID(string: "aeb0b7b9-a70d-4e4e-a309-978294303e12")
     static let tx = CBUUID(string: "aeb0b7ba-a70d-4e4e-a309-978294303e12")
+}
+
+struct SATWriteLimits {
+    let maximumWithResponse: Int
+    let maximumWithoutResponse: Int
+
+    var fragmentSize: Int {
+        max(0, min(SATTransport.maximumFragmentSize, min(maximumWithResponse, maximumWithoutResponse)))
+    }
+
+    var payloadSize: Int { max(0, fragmentSize - SATTransport.headerSize) }
 }
 
 private struct SATPendingWrite {

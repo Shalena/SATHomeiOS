@@ -73,7 +73,7 @@ final class DevBLEModule {
                 throw fault("not_ready", "SAT channel is not ready")
             }
             guard bluetooth.canSend(to: rx, on: peripheral) else { throw fault("busy", "An SAT transfer is already active") }
-            guard peripheral.maximumWriteValueLength(for: .withResponse) > 2 else {
+            guard bluetooth.satWriteLimits(on: peripheral).payloadSize > 0 else {
                 throw fault("write_limit", "Bluetooth write limit is too small")
             }
             issuingSession = sessionID?()
@@ -139,16 +139,17 @@ final class DevBLEModule {
         let phase = bluetooth.phase(on: peripheral)
         let rx = bluetooth.satRX(on: peripheral)
         let operation = bluetooth.devTransfer(on: peripheral.identifier)
+        let limits = peripheral.state == .connected ? bluetooth.satWriteLimits(on: peripheral) : nil
         return .object([
             "device": .string(peripheral.identifier.uuidString), "phase": .string(String(describing: phase)),
             "ready": .bool(phase == .ready),
             "canSend": .bool(rx.map { bluetooth.canSend(to: $0, on: peripheral) } ?? false),
             "sending": .bool(operation != nil),
             "activeOperation": operation.map { .string($0.uuidString) } ?? .null,
-            "maximumWriteWithResponse": peripheral.state == .connected
-                ? .integer(peripheral.maximumWriteValueLength(for: .withResponse)) : .null,
-            "fragmentWriteLimit": peripheral.state == .connected
-                ? .integer(min(20, peripheral.maximumWriteValueLength(for: .withResponse))) : .null,
+            "maximumWriteWithResponse": limits.map { .integer($0.maximumWithResponse) } ?? .null,
+            "maximumWriteWithoutResponse": limits.map { .integer($0.maximumWithoutResponse) } ?? .null,
+            "fragmentWriteLimit": limits.map { .integer($0.fragmentSize) } ?? .null,
+            "fragmentPayloadLimit": limits.map { .integer($0.payloadSize) } ?? .null,
             "maximumMessageSize": .integer(1024)
         ])
     }

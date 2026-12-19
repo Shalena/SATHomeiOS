@@ -60,6 +60,63 @@ struct SATHomeiOSTests {
         #expect(try assembly.accept(Data([1, 0x80, 0xFF])) == Data([0xFF]))
     }
 
+    @Test func satWriteLimitsRespectBothAPIsAndProtocolCap() {
+        let negotiated = SATWriteLimits(maximumWithResponse: 512, maximumWithoutResponse: 253)
+        #expect(negotiated.fragmentSize == 253)
+        #expect(negotiated.payloadSize == 251)
+        #expect(SATWriteLimits(maximumWithResponse: 100, maximumWithoutResponse: 253).fragmentSize == 100)
+        #expect(SATWriteLimits(maximumWithResponse: 1024, maximumWithoutResponse: 514).fragmentSize == 512)
+        for limit in [-1, 0, 1, 2] {
+            #expect(SATWriteLimits(maximumWithResponse: 512, maximumWithoutResponse: limit).payloadSize == 0)
+            #expect(SATWriteLimits(maximumWithResponse: limit, maximumWithoutResponse: 253).payloadSize == 0)
+        }
+    }
+
+    @Test func sat1024ByteMessageUsesFiveOrdinaryWritesAt253ByteLimit() throws {
+        let data = Data((0..<1024).map { UInt8(truncatingIfNeeded: $0) })
+        for (writeLimit, expectedSizes) in [
+            (253, [253, 253, 253, 253, 22]),
+            (20, Array(repeating: 20, count: 56) + [18])
+        ] {
+            let limits = SATWriteLimits(maximumWithResponse: 512, maximumWithoutResponse: writeLimit)
+            var offset = 0
+            var sizes: [Int] = []
+            var assembly = SATMessageAssembly()
+            var received: Data?
+            while offset < data.count {
+                let end = min(offset + limits.payloadSize, data.count)
+                let fragment = SATMessageAssembly.fragment(message: data, offset: offset, end: end)
+                #expect(fragment.count <= limits.fragmentSize)
+                if writeLimit == 253, offset == 251 { #expect(fragment.prefix(2) == Data([0xFB, 0])) }
+                sizes.append(fragment.count)
+                received = try assembly.accept(fragment)
+                offset = end
+            }
+            #expect(sizes == expectedSizes)
+            #expect(received == data)
+        }
+    }
+
+    @Test func satFragmentsRemainValidWhenWriteLimitsChangeMidMessage() throws {
+        let data = Data((0..<1024).map { UInt8(truncatingIfNeeded: $0) })
+        let apiLimits = [20, 253, 97, 512]
+        var offset = 0
+        var index = 0
+        var assembly = SATMessageAssembly()
+        var received: Data?
+        while offset < data.count {
+            let limits = SATWriteLimits(maximumWithResponse: 512, maximumWithoutResponse: apiLimits[index % apiLimits.count])
+            let end = min(offset + limits.payloadSize, data.count)
+            let fragment = SATMessageAssembly.fragment(message: data, offset: offset, end: end)
+            #expect(fragment.count <= limits.maximumWithoutResponse)
+            #expect(fragment.count <= SATTransport.maximumFragmentSize)
+            received = try assembly.accept(fragment)
+            offset = end
+            index += 1
+        }
+        #expect(received == data)
+    }
+
     @Test(arguments: [
         Data(), Data([1]), Data([1, 0x80]),
         Data([0, 0x80, 1]), Data([1, 0x84, 1]),
