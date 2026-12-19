@@ -25,11 +25,24 @@ The repository includes `SATHomeiOS.xcodeproj`, the app sources, test targets, a
 ## Setup and run
 
 1. Open `SATHomeiOS.xcodeproj` from this repository root in Xcode (the directory containing this README and `.git`).
-2. Select the `SATHomeiOS` scheme.
+2. Select the `SATHomeiOS-Debug` scheme.
 3. In Signing & Capabilities, select your development team and adjust the bundle identifier if needed.
 4. Select a physical iPhone as the run destination.
 5. Build and run, then grant Bluetooth access when prompted.
 6. Tap the scan area on the home screen. Tap a discovered device whose name contains `SAT` to open its details, then connect to inspect its services and characteristics.
+
+## Build schemes
+
+Both schemes are shared and stored in Git. Choose a scheme in Xcode's toolbar.
+
+| Scheme | Configuration | Purpose |
+| --- | --- | --- |
+| `SATHomeiOS-Debug` | Debug for every action | Development with LLDB, unit tests and UI tests. |
+| `SATHomeiOS-Release` | Release for every action | Optimized runs without LLDB, profiling and distribution archives. Tests belong to the Debug scheme. |
+
+For distribution, select `SATHomeiOS-Release` before Product → Archive. An archive made with the Debug scheme uses Debug configuration.
+
+The schemes share the app target, bundle identifier and signing settings; installing either build replaces the other on a device. Scheme selection does not change the current scenario stubs or enable a separate backend environment.
 
 ## Project structure
 
