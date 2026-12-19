@@ -59,7 +59,7 @@ struct AddDeviceScreen: View {
                 .disabled(!bluetooth.bluetoothAvailable || bluetooth.isScanning)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
-                .background(.background)
+                .background(SATStyle.surface)
         }
         .task { bluetooth.startScan() }
         .onDisappear { bluetooth.stopScan() }

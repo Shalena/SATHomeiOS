@@ -23,7 +23,7 @@ struct ServicesView: View {
                 ForEach(Array((bluetoothManager.discoveryErrorsByPeripheralID[peripheral.identifier] ?? []).enumerated()), id: \.offset) { _, error in
                     Text(error)
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(SATStyle.accent)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
@@ -43,14 +43,14 @@ struct ServicesView: View {
                             Text(serviceName(for: service))
                             Text(service.uuid.uuidString)
                                 .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(SATStyle.secondary)
                             Text("\(service.characteristics?.count ?? 0) characteristics")
                                 .font(.caption)
                         }
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
             .padding()
@@ -79,7 +79,7 @@ private struct CharacteristicRow: View {
             if supportedActions.isEmpty {
                 Text("No supported actions")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SATStyle.secondary)
             } else {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                     ForEach(supportedActions) { action in
@@ -93,10 +93,10 @@ private struct CharacteristicRow: View {
                                 .font(.caption)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(8)
-                                .background(.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                                .background(SATStyle.information.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 8)
-                                        .stroke(.blue.opacity(0.35), lineWidth: 1)
+                                        .stroke(SATStyle.information.opacity(0.15), lineWidth: 1)
                                 }
                         }
                         .buttonStyle(.plain)
@@ -215,7 +215,7 @@ private struct ReadCharacteristicView: View {
                 .font(.title2.bold())
             Text(characteristic.uuid.uuidString)
                 .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SATStyle.secondary)
 
             if let status = bluetoothManager.status(for: characteristic, on: peripheral) {
                 Text(status)
@@ -268,9 +268,9 @@ private struct WriteCharacteristicView: View {
                     .font(.title2.bold())
                 Text(characteristic.uuid.uuidString)
                     .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SATStyle.secondary)
 
-                TextField("String to send", text: $message)
+                TextField("String to send", text: $message, prompt: Text("String to send").foregroundStyle(SATStyle.secondary))
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
 
@@ -293,29 +293,29 @@ private struct WriteCharacteristicView: View {
                         .font(.subheadline)
                 }
 
-                Divider()
+                Divider().overlay(SATStyle.border)
                 Label("Device response", systemImage: "bubble.left.and.bubble.right")
                     .font(.headline)
 
                 if let response {
                     VStack(alignment: .leading, spacing: 6) {
                         Label("Message received after send", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(SATStyle.information)
                         Text(response.characteristicUUID)
                             .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SATStyle.secondary)
                         Text(response.value)
                             .textSelection(.enabled)
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                    .background(SATStyle.connected, in: RoundedRectangle(cornerRadius: 10))
                 } else if sentAt != nil {
                     Label("Waiting for a device message…", systemImage: "clock")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SATStyle.secondary)
                 } else {
                     Text("Send a string to watch for the device's response.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SATStyle.secondary)
                 }
 
                 Text("Listening characteristics")
@@ -323,7 +323,7 @@ private struct WriteCharacteristicView: View {
                 if bluetoothManager.responseCharacteristics(on: peripheral).isEmpty {
                     Text("No Notify or Indicate characteristics were discovered.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(SATStyle.secondary)
                 } else {
                     ForEach(bluetoothManager.responseCharacteristics(on: peripheral), id: \.uuid) { responseCharacteristic in
                         VStack(alignment: .leading, spacing: 4) {
@@ -332,14 +332,14 @@ private struct WriteCharacteristicView: View {
                             Text(bluetoothManager.status(for: responseCharacteristic, on: peripheral)
                                  ?? "Subscribing…")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(SATStyle.secondary)
                         }
                     }
                 }
 
                 Text("Messages are shown with their source characteristic. A message received after sending is not necessarily correlated to that write.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SATStyle.secondary)
 
                 if !messages.isEmpty {
                     Text("Incoming messages")
@@ -348,13 +348,13 @@ private struct WriteCharacteristicView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(incomingMessage.characteristicUUID)
                                 .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(SATStyle.secondary)
                             Text(incomingMessage.value)
                                 .textSelection(.enabled)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 8))
+                        .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
             }
@@ -378,7 +378,7 @@ private struct SubscriptionCharacteristicView: View {
                 .font(.title2.bold())
             Text(characteristic.uuid.uuidString)
                 .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(SATStyle.secondary)
             Text(action == .notify
                  ? LocalizedStringResource("Listen for notifications from this characteristic.")
                  : LocalizedStringResource("Listen for indications from this characteristic."))

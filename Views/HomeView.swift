@@ -13,7 +13,7 @@ struct HomeView: View {
                 header
                 if coordinator.storageError {
                     Label("Не вдалося відкрити збережені дані дому.", systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(SATStyle.accent)
                         .padding(.top, 32)
                 } else if let home = coordinator.home {
                     savedDevices(home)
@@ -25,7 +25,7 @@ struct HomeView: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(.white)
+        .background(SATStyle.surface)
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 12) {
@@ -45,7 +45,7 @@ struct HomeView: View {
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 12)
-            .background(.white)
+            .background(SATStyle.surface)
         }
         .confirmationDialog("Налаштування", isPresented: $showSettings, titleVisibility: .visible) {
             Button("Налаштування Bluetooth і мови") {
@@ -67,7 +67,7 @@ struct HomeView: View {
                 Text("SAT")
                     .font(SATStyle.font(25, weight: .bold, relativeTo: .title2))
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(Color(red: 204 / 255, green: 24 / 255, blue: 49 / 255))
+                    .fill(SATStyle.accent)
                     .frame(width: 7, height: 7)
                     .padding(.top, 4)
                     .accessibilityHidden(true)
@@ -84,7 +84,7 @@ struct HomeView: View {
                     .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 12))
                     .overlay {
                         RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(SATStyle.secondary.opacity(0.18), lineWidth: 1)
+                            .strokeBorder(SATStyle.border, lineWidth: 1)
                     }
                     .contentShape(Rectangle())
             }
@@ -92,7 +92,7 @@ struct HomeView: View {
             .accessibilityIdentifier("openDevConsole")
             #endif
             Button { showSettings = true } label: {
-                Image("SATSettings")
+                SATStyle.icon("SATSettings")
                     .frame(width: 24, height: 24)
                     .frame(width: 44, height: 44)
             }
@@ -105,7 +105,7 @@ struct HomeView: View {
 
     private var emptyHome: some View {
         VStack(spacing: 0) {
-            Image("SATEmptyHome")
+            SATStyle.icon("SATEmptyHome")
                 .frame(width: 48, height: 48)
                 .accessibilityHidden(true)
             Text("У вас ще немає домів")
@@ -135,6 +135,7 @@ struct HomeView: View {
                     Image(systemName: "square.grid.2x2").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .tint(SATStyle.accent)
                 .frame(maxWidth: 100)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: isGrid ? 2 : 1), spacing: 12) {

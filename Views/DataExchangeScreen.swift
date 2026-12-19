@@ -74,6 +74,7 @@ struct DataExchangeScreen: View {
                     Text("HEX").tag(MessageFormat.hex)
                 }
                 .pickerStyle(.segmented)
+                .tint(SATStyle.accent)
                 TextField(format == .text ? "Повідомлення" : "48 65 6C 6C 6F", text: $message, axis: .vertical)
                     .lineLimit(1...4)
                     .font(SATStyle.font(16))
@@ -90,7 +91,7 @@ struct DataExchangeScreen: View {
                     }
                 }
                 .font(SATStyle.font(12))
-                .foregroundStyle((payload?.count ?? 1025) > 1024 ? Color.red : Color.secondary)
+                .foregroundStyle((payload?.count ?? 1025) > 1024 ? SATStyle.accent : SATStyle.secondary)
                 Button("Надіслати") {
                     guard let payload else { return }
                     isEditing = false
@@ -103,7 +104,7 @@ struct DataExchangeScreen: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .background(.white)
+            .background(SATStyle.surface)
         }
         .onChange(of: format) { oldValue, newValue in
             if let data = oldValue.decode(message) {

@@ -34,7 +34,7 @@ struct DevConsoleScreen: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(.white)
+        .background(SATStyle.surface)
         .scrollDismissesKeyboard(.immediately)
         .modifier(SATNavigationTitle(title: "Dev console"))
         .task { model.refreshAddress() }
@@ -48,18 +48,19 @@ struct DevConsoleScreen: View {
                 Image(systemName: model.state == .connected ? "checkmark.circle.fill" : "network")
             }
             .accessibilityIdentifier("devConsoleStatus")
+            .foregroundStyle(model.state == .connected ? SATStyle.information : model.networkError != nil ? SATStyle.accent : SATStyle.ink)
             if let peer = model.peerAddress {
                 Text("Комп’ютер: \(peer)")
                     .font(.subheadline.monospaced())
                     .textSelection(.enabled)
             }
             if let error = model.networkError {
-                Text(error).font(.footnote).foregroundStyle(.red)
+                Text(error).font(.footnote).foregroundStyle(SATStyle.accent)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(model.state == .connected ? SATStyle.connected : SATStyle.card,
+        .background(model.state == .connected ? SATStyle.connected : model.networkError != nil ? SATStyle.accent.opacity(0.08) : SATStyle.card,
                     in: RoundedRectangle(cornerRadius: 14))
     }
 }
@@ -90,7 +91,7 @@ private struct DevConsoleConnectionForm: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Порт").font(.subheadline)
-                TextField("8765", text: $model.portText)
+                TextField("8765", text: $model.portText, prompt: Text("8765").foregroundStyle(SATStyle.secondary))
                     .focused($focusedField, equals: .port)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.roundedBorder)
@@ -99,7 +100,7 @@ private struct DevConsoleConnectionForm: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Токен сеансу").font(.subheadline)
-                SecureField("Введіть токен", text: $model.token)
+                SecureField("Введіть токен", text: $model.token, prompt: Text("Введіть токен").foregroundStyle(SATStyle.secondary))
                     .focused($focusedField, equals: .token)
                     .submitLabel(.done)
                     .onSubmit { focusedField = nil }
@@ -113,8 +114,9 @@ private struct DevConsoleConnectionForm: View {
             }
             Toggle("Не гасити екран, поки DEV Console увімкнена", isOn: $model.keepAwake)
                 .font(.subheadline)
+                .tint(SATStyle.accent)
             if let error = model.validationError {
-                Text(error).foregroundStyle(.red).font(.footnote)
+                Text(error).foregroundStyle(SATStyle.accent).font(.footnote)
             }
             Button {
                 focusedField = nil
@@ -157,7 +159,7 @@ private struct DevConsoleJournal: View {
                     Text(entry.text).font(.footnote.monospaced())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Divider()
+                Divider().overlay(SATStyle.border)
             }
             Text("Останні 200 подій. Повний JSONL-журнал зберігається на комп’ютері.")
                 .font(.footnote)

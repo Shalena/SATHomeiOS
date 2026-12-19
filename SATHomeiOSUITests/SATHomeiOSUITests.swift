@@ -59,6 +59,7 @@ final class SATHomeiOSUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         toggle.tap()
         XCTAssertTrue(app.staticTexts["Введіть токен сеансу (до 256 байтів)."].exists)
+        capture(app, named: "DEV Console token validation")
         let token = app.secureTextFields["devConsoleToken"]
         token.tap()
         token.typeText("short")

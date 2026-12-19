@@ -22,7 +22,7 @@ struct DeviceDetailsScreen: View {
                     SATCard {
                         Text("Дім")
                             .font(SATStyle.font(12))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SATStyle.secondary)
                         Text(home.name)
                             .font(SATStyle.font(18, weight: .semibold))
                     }
@@ -32,7 +32,7 @@ struct DeviceDetailsScreen: View {
                             .font(.headline)
                         Text(addingDescription)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(SATStyle.secondary)
                     }
                 }
 
@@ -66,12 +66,13 @@ struct DeviceDetailsScreen: View {
                     Button("Від’єднатися", role: .destructive) {
                         bluetooth.disconnect(device.peripheral)
                     }
+                    .foregroundStyle(SATStyle.accent)
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .background(.white)
+            .background(SATStyle.surface)
         }
         .task {
             if phase == .disconnected { bluetooth.connect(device.peripheral) }
@@ -113,12 +114,13 @@ private struct CreateHomeSheet: View {
                     }
                 } else {
                     Section {
-                        TextField("Назва дому", text: $homeName)
+                        TextField("Назва дому", text: $homeName, prompt: Text("Назва дому").foregroundStyle(SATStyle.secondary))
                             .textInputAutocapitalization(.sentences)
                     } header: {
                         Text("Назва дому")
                     } footer: {
                         Text("Від 1 до 50 символів.")
+                            .foregroundStyle(SATStyle.secondary)
                     }
                 }
                 Section {
@@ -136,6 +138,9 @@ private struct CreateHomeSheet: View {
                     .disabled(!canAdd)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(SATStyle.card)
+            .foregroundStyle(SATStyle.ink)
             .navigationTitle(coordinator.home == nil ? "Створити дім" : "Додати до дому")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

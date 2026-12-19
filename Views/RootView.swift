@@ -26,6 +26,7 @@ struct RootView: View {
         }
         .tint(SATStyle.ink)
         .foregroundStyle(SATStyle.ink)
+        .background(SATStyle.surface)
         .font(SATStyle.font(15))
         .preferredColorScheme(.light)
         #if DEBUG

@@ -2,13 +2,21 @@ import SwiftUI
 import CoreText
 
 enum SATStyle {
-    static let accent = Color("AccentColor")
-    static let ink = Color(red: 23 / 255, green: 24 / 255, blue: 28 / 255)
-    static let secondary = Color(red: 98 / 255, green: 101 / 255, blue: 112 / 255)
-    static let card = Color(white: 246 / 255)
-    static let control = Color(red: 243 / 255, green: 244 / 255, blue: 246 / 255)
-    static let connected = Color(red: 237 / 255, green: 248 / 255, blue: 240 / 255)
-    static let connectedText = Color(red: 24 / 255, green: 114 / 255, blue: 60 / 255)
+    // Canonical sRGB values live only in the seven SAT Color Sets.
+    static let accent = Color("SATRed")
+    static let ink = Color("SATBlack")
+    static let surface = Color("SATWhite")
+    static let secondary = Color("SATGraphite")
+    static let information = Color("SATTeal")
+    static let border = Color("SATGray")
+    static let card = Color("SATLightGray")
+    static let control = card
+    static let connected = information.opacity(0.08)
+    static let connectedText = information
+
+    @MainActor static func icon(_ name: String) -> Image {
+        Image(uiImage: SATIconMask.image(named: name)).renderingMode(.template)
+    }
 
     static func font(_ size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
         // Inter is a variable font; set its weight axis explicitly on iOS.
@@ -22,6 +30,54 @@ enum SATStyle {
     }
 }
 
+@MainActor
+private enum SATIconMask {
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func image(named name: String) -> UIImage {
+        if let cached = cache.object(forKey: name as NSString) { return cached }
+        guard let source = UIImage(named: name), let image = source.cgImage else { return UIImage() }
+        let width = image.width
+        let height = image.height
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let rendered = pixels.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          space: colorSpace,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard rendered else { return source }
+
+        // Legacy monochrome UI exports include an opaque white background.
+        // Recover their existing edge coverage as alpha so token tinting does
+        // not produce a solid rectangle. Source PNGs and glyph geometry stay intact.
+        var maximumCoverage = 1
+        for i in stride(from: 0, to: pixels.count, by: 4) where pixels[i + 3] > 240 {
+            maximumCoverage = max(maximumCoverage, 255 - Int(min(pixels[i], min(pixels[i + 1], pixels[i + 2]))))
+        }
+        for i in stride(from: 0, to: pixels.count, by: 4) {
+            let coverage = 255 - Int(min(pixels[i], min(pixels[i + 1], pixels[i + 2])))
+            let alpha = min(255, coverage * Int(pixels[i + 3]) / maximumCoverage)
+            pixels[i] = 0
+            pixels[i + 1] = 0
+            pixels[i + 2] = 0
+            pixels[i + 3] = UInt8(alpha)
+        }
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let mask = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                                 bytesPerRow: width * 4, space: colorSpace,
+                                 bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                                 provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return source }
+        let template = UIImage(cgImage: mask, scale: source.scale, orientation: source.imageOrientation)
+        cache.setObject(template, forKey: name as NSString)
+        return template
+    }
+}
+
 struct SATPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
@@ -30,20 +86,22 @@ struct SATPrimaryButtonStyle: ButtonStyle {
             .font(SATStyle.font(16, weight: .semibold))
             .frame(maxWidth: .infinity, minHeight: 22)
             .padding(.vertical, 16)
-            .foregroundStyle(isEnabled ? .white : Color(white: 0.53))
-            .background(isEnabled ? SATStyle.accent : Color(white: 0.91), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(isEnabled ? SATStyle.surface : SATStyle.secondary)
+            .background(isEnabled ? SATStyle.accent : SATStyle.border, in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
 struct SATSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(SATStyle.font(16, weight: .semibold))
             .frame(maxWidth: .infinity, minHeight: 22)
             .padding(.vertical, 16)
-            .foregroundStyle(SATStyle.ink)
-            .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(isEnabled ? SATStyle.ink : SATStyle.secondary)
+            .background(isEnabled ? SATStyle.control : SATStyle.border, in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -65,9 +123,9 @@ struct SATProductPlaceholder: View {
     var body: some View {
         Text("SAT")
             .font(SATStyle.font(size * 0.23, weight: .bold))
-            .foregroundStyle(Color(white: 0.4))
+            .foregroundStyle(SATStyle.secondary)
             .frame(width: size, height: size)
-            .background(Color(white: 231 / 255), in: RoundedRectangle(cornerRadius: 14))
+            .background(SATStyle.border, in: RoundedRectangle(cornerRadius: 14))
             .accessibilityHidden(true)
     }
 }
@@ -108,7 +166,7 @@ struct SATConnectionCard: View {
                 Text(title)
                     .font(SATStyle.font(16, weight: .semibold))
                 if phase == .ready {
-                    Image("SATBluetooth")
+                    SATStyle.icon("SATBluetooth")
                             .resizable()
                         .frame(width: 14, height: 22)
                         .accessibilityHidden(true)
@@ -124,10 +182,10 @@ struct SATConnectionCard: View {
                     .foregroundStyle(SATStyle.secondary)
             }
         }
-        .foregroundStyle(phase == .ready ? SATStyle.connectedText : SATStyle.ink)
+        .foregroundStyle(phase == .ready ? SATStyle.connectedText : phase == .failed ? SATStyle.accent : SATStyle.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(phase == .ready ? SATStyle.connected : SATStyle.card, in: RoundedRectangle(cornerRadius: 12))
+        .background(phase == .ready ? SATStyle.connected : phase == .failed ? SATStyle.accent.opacity(0.08) : SATStyle.card, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var title: LocalizedStringKey {
@@ -179,7 +237,7 @@ struct SATNavigationTitle: ViewModifier {
                         .foregroundStyle(SATStyle.ink)
                 }
             }
-            .toolbarBackground(.white, for: .navigationBar)
+            .toolbarBackground(SATStyle.surface, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
     }
 }
