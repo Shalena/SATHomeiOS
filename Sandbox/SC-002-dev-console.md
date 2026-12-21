@@ -8,6 +8,14 @@
 
 Базова ревізія: `e36fc5c` (розділення Debug/Release). Джерело: наданий embedded-документ `SAT_iOS_DEV_Console_LAN_TZ.md`, редакція **19.12.2026**, у якій iPhone — сервер, ПК — клієнт. Це замінює попередній напрямок підключення. Реалізація й перевірки описані нижче; фізична приймальна перевірка ще потрібна.
 
+## Уточнення для embedded · збірка 1.0 (2)
+
+- Нові тестові збірки розрізняємо через `CFBundleVersion`: для цієї передачі `CURRENT_PROJECT_VERSION=2` в Debug і Release, `MARKETING_VERSION=1.0`. `hello.appVersion` та `console.status.appVersion` отримують значення з Info.plist, не з hardcoded-рядка. Перед передачею наступної зміненої збірки підвищувати build number; дата встановлення не є ідентифікатором версії. Зміна build number сама по собі не змінює версію LAN-протоколу.
+- У TCP options слухача явно задано `NWProtocolTCP.Options.noDelay=true`. Відповіді й події, як і раніше, проходять одну FIFO-чергу; пакетування, BLE та порядок підтверджень не змінено. Не вмикаємо Fast Open, не змінюємо ACK-політику Windows.
+- Повідомлені embedded ~57 мс замість ~5 мс — спостереження стенда. Причина Nagle + delayed ACK залишається гіпотезою; `noDelay` вимикає Nagle за контрактом Network.framework, але фактичне усунення затримки потрібно підтвердити повторним Windows/iPhone-прогоном. `contentProcessed` не є ACK прикладного повідомлення від ПК.
+- Поля `gatt.status` нижче є **контрактом iOS**, а не лише результатом одного вимірювання. Формулу змінено в коміті `f4b991b`; попередній ZIP передавав старішу редакцію документації. Для нової передачі `PROTOCOL.md` в архіві формується з поточного контракту цього MD.
+
+
 ## Сценарій
 
 1. Встановити `SATHomeiOS-Debug`, відкрити Home → **Dev console**.
@@ -108,13 +116,14 @@ asyncio.run(main())
 - За Apple [TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy), прослуховування й приймання вхідних TCP-з’єднань не вимагають local-network access. Штучного Bonjour/outgoing-запиту для показу дозволу не додаємо. Якщо додамо операції, що потребують дозволу, додати відповідний usage description у Debug-конфігурацію.
 - Тільки `#if DEBUG`: класи консолі, імпорти Network, маршрут, кнопка й хуки. Release не створює сервер або альтернативний BLE-транспорт.
 - TCP без TLS — тільки довірена LAN. Це тестовий допуск, а не захищений експлуатаційний сеанс.
+- TCP `noDelay=true` задається до створення NWListener, щоб застосовувати цю політику до прийнятих з’єднань. Це налаштування мережевого адаптера, не DevConsole чи BLE-модуля.
 
 ### JSONL v1
 
 UTF-8, LF, до **16 КиБ перед LF**. Парсер підтримує довільні межі TCP-читань. Один коректний request — одна відповідь із тим самим рядковим `id` (1…128 байтів). Помилка JSON відхиляється без відображення сирого вмісту; переповнення завершує клієнтський сеанс.
 
 ```json
-{"type":"hello","protocol":1,"appVersion":"1.0 (1)"}
+{"type":"hello","protocol":1,"appVersion":"1.0 (2)"}
 {"type":"auth","protocol":1,"token":"<operator-input>"}
 {"type":"auth","ok":true,"protocol":1}
 {"type":"request","id":"42","command":"console.ping","args":{}}
@@ -207,6 +216,32 @@ HEX у `gatt.send` — **суцільний** рядок `0…9`, `a…f`, `A…
 | `onboardingOpen` | Bool, присутній якщо SAT Data декодовано; не означає підтверджених прав |
 
 `gatt.status` повертає `device`, `phase`, `ready`, `canSend`, `sending`, `activeOperation` (UUID або null), `maximumWriteWithResponse`, `maximumWriteWithoutResponse`, `fragmentWriteLimit`, `fragmentPayloadLimit` (числа або null), `maximumMessageSize: 1024`. Під час активної передачі `canSend=false`. Ліміти надаються лише для фізично підключеної периферії; MTU не виводимо. `fragmentWriteLimit` — поточна максимальна довжина фрагмента разом із заголовком; останній фрагмент повідомлення може бути коротшим.
+
+#### Контракт лімітів gatt.status · protocol v1
+
+| Поле result | Тип | Значення та одиниці |
+| --- | --- | --- |
+| `maximumWriteWithResponse` | integer або null | Фактичний результат `maximumWriteValueLength(for: .withResponse)` у байтах значення характеристики; може дозволяти long write, тому самостійно не визначає розмір SAT-фрагмента |
+| `maximumWriteWithoutResponse` | integer або null | Фактичний результат `maximumWriteValueLength(for: .withoutResponse)` у байтах; консервативна межа звичайного ATT-запису, не команда змінити тип відправлення |
+| `fragmentWriteLimit` | integer або null | `max(0, min(512, maximumWriteWithResponse, maximumWriteWithoutResponse))`; максимальна довжина значення характеристики разом із двобайтовим заголовком SAT |
+| `fragmentPayloadLimit` | integer або null | `max(0, fragmentWriteLimit - 2)`; кількість корисних байтів SAT у повному фрагменті |
+| `maximumMessageSize` | integer | Постійно `1024`; максимум цілого повідомлення, незалежно від лімітів одного запису |
+
+Перші чотири поля — null, коли `CBPeripheral.state != .connected`. Якщо з’єднання є, але API повертає 0 або ліміт не вміщує заголовок і хоча б один байт даних, повертаємо виміряні числа та payload limit 0; не підставляємо 20/253/512 замість вимірювання. Самого `connected` недостатньо для надсилання: перевіряти `ready` і `canSend`.
+
+Обидва API-ліміти перечитуються під час status і перед кожним вихідним фрагментом. Це знімок на момент запиту, а не гарантований розмір наступного запису на весь сеанс. Не віднімати ще 3 байти ATT: API вже повертає довжину значення характеристики. Запис завжди `.withResponse`, наступний фрагмент — після didWriteValueFor попереднього.
+
+Приклад **умовних вхідних API-значень**, не оголошення гарантованого результату iOS для MTU 256:
+
+```json
+{"maximumWriteWithResponse":512,"maximumWriteWithoutResponse":253,"fragmentWriteLimit":253,"fragmentPayloadLimit":251,"maximumMessageSize":1024}
+```
+
+За таких значень 1024 байти утворюють 5 записів довжиною 253, 253, 253, 253, 22 байти. Поля є сумісним додаванням до v1: клієнт старої збірки має допускати відсутні нові поля, але не підміняти відсутність нулем або припущенням про MTU. Щоб відрізнити стару збірку з такою самою маркетинговою версією, використовувати appVersion з номером build.
+
+### Повторна перевірка TCP-затримки
+
+На Windows повторити той самий сценарій після встановлення збірки 1.0 (2). Зафіксувати hello/appVersion, версію стенда, час request/response за однаковим id і відступ від попереднього повідомлення телефона. Порівняти серії з відступами 1, 2, 3 мс та з більшим інтервалом. Не трактувати `gatt.sent` як TCP response на request: це окрема подія завершення BLE-запису. Для підтвердження саме мережевої причини потрібна TCP-траса; одиничний швидкий результат гіпотезу не доводить.
 
 ### Точний довідник подій v1
 
@@ -334,6 +369,13 @@ py -3 Tools/DevConsole/hardware_check.py 192.168.1.25 --handoff-root C:\path\SAT
 Скрипт запускає існуючий контрольний advertising (Product ID `0x0405`, Serial `1258`), знаходить валідного унікального кандидата, підключає iPhone, чекає SAT ready. Перевіряє Hello і шаблон 1024 байти в обидва боки: ESP32 length/CRC/prefix, повне ехо, окрему передачу ESP32 → iPhone. Перевіряє повторне підключення LAN без втрати BLE, потім явне BLE-відключення/підключення й повторний обмін. LAN та USB-чанки записуються в один хронологічний JSONL-журнал. Для приймання також звірити кількість accepted/terminal за журналом та перевірити вимкнення консолі/блокування екрана на iPhone.
 
 ## Перевірки реалізації
+
+### TCP noDelay та build number · 1.0 (2)
+
+- Збірки Debug для iPhone й симулятора та Release для симулятора успішні. У зібраному Debug-iphoneos Info.plist перевірено `CFBundleShortVersionString=1.0`, `CFBundleVersion=2`.
+- RunSomeTests: 11/11 DevConsoleTests пройдено.
+- На Mac піднято тимчасовий harness із поточним DevLANServer/DevSession. Доданий тільки діагностичний getter параметрів у тимчасову копію джерела, без зміни алгоритму адаптера. На двох прийнятих з’єднаннях перевірено `NWConnection.parameters` → TCP `noDelay=true`; реальний Python-клієнт виконав auth, ping/status і reconnect.
+- Ні Windows delayed ACK, ні зникнення затримки ~57 мс цей прогін не підтверджує. Повторний апаратний прогін залишається за embedded. Оновлену збірку 1.0 (2) в межах цієї перевірки на iPhone не встановлювали й поточний сеанс не перезапускали.
 
 ### Зняття обмеження 20 байт · 19.12.2026
 

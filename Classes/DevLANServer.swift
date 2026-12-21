@@ -136,7 +136,9 @@ final class DevLANServer {
         if listener != nil, boundAddress == address { return }
         cancelListener(reason: "Wi-Fi address changed")
         do {
-            let parameters = NWParameters.tcp
+            let tcpOptions = NWProtocolTCP.Options()
+            tcpOptions.noDelay = true
+            let parameters = NWParameters(tls: nil, tcp: tcpOptions)
             parameters.requiredInterfaceType = .wifi
             parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(address), port: port)
             // The port is already in requiredLocalEndpoint; passing it again
