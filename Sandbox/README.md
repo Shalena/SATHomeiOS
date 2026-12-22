@@ -25,7 +25,7 @@
 ## Знімки ітерацій
 
 Спільний UI-звіт: [Color Book · iOS · ітерація 16](Color-Book-I16-iOS.md).
-Спільний UI-звіт: [Typography Book · iOS · ітерація 17](Typography-I17-iOS.md).
+Спільний UI-звіт: [Typography Book · iOS · ітерація 17](../Sat%20iOS%20Coding%20iterations/Typography-I17-iOS.md).
 
 Останній знімок: [Розробка — ітерація 17, типографіка](Snapshots/Розробка-ітерація-17.md).
 Попередній знімок: [Розробка — 1 ітерація](Snapshots/Розробка-1-ітерація.md).

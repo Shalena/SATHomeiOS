@@ -8,7 +8,7 @@
 - Переданий документ `SAT_Home_I17_Typography_iOS.md`.
 - [Typography Book, Confluence](https://sat-systems.atlassian.net/wiki/spaces/SATSystems/pages/17694728/Typography+Book), опублікована версія 2.
 - [Typography Book, Figma](https://www.figma.com/design/uUN3xkTWjeQeodLV5E2LqE/SAT-Systems?node-id=395-3053), перевірені десять локальних стилів і зображення фрейма через get_design_context. Сам фрейм довідника й його декоративні SVG не є новим екраном застосунку.
-- [Color Book, попередній звіт](Color-Book-I16-iOS.md). Палітра й відомі зауваження до її контрасту залишені без змін.
+- [Color Book, попередній звіт](../Sandbox/Color-Book-I16-iOS.md). Палітра й відомі зауваження до її контрасту залишені без змін.
 
 ## Реалізація
 
@@ -82,11 +82,11 @@ BLE, TCP, формат SAT, права доступу, схеми, номер з
 
 ### Артефакти
 
-- [Покажчик UI-знімків і точні xcresult-джерела](Artifacts/Typography-I17/README.md): 26 PNG і 26 accessibility hierarchies, HOME / ADD / DEV на обох симуляторах.
-- [Збережений HOME, Grid, 375 pt, стандартний текст](Artifacts/Typography-I17/Components/HOME-saved-375-grid-standard.png).
-- [Збережений HOME, List, 375 pt, максимальний текст, після прокручування](Artifacts/Typography-I17/Components/HOME-saved-375-list-AX5-bottom.png).
-- [DDET identity card, максимальний текст](Artifacts/Typography-I17/Components/DDET-identity-component-AX5.png).
-- [Обидва типи кнопок, enabled, максимальний текст](Artifacts/Typography-I17/Components/Buttons-enabled-AX5.png); [disabled](Artifacts/Typography-I17/Components/Buttons-disabled-AX5.png).
+- [Покажчик UI-знімків і точні xcresult-джерела](../Sandbox/Artifacts/Typography-I17/README.md): 26 PNG і 26 accessibility hierarchies, HOME / ADD / DEV на обох симуляторах.
+- [Збережений HOME, Grid, 375 pt, стандартний текст](../Sandbox/Artifacts/Typography-I17/Components/HOME-saved-375-grid-standard.png).
+- [Збережений HOME, List, 375 pt, максимальний текст, після прокручування](../Sandbox/Artifacts/Typography-I17/Components/HOME-saved-375-list-AX5-bottom.png).
+- [DDET identity card, максимальний текст](../Sandbox/Artifacts/Typography-I17/Components/DDET-identity-component-AX5.png).
+- [Обидва типи кнопок, enabled, максимальний текст](../Sandbox/Artifacts/Typography-I17/Components/Buttons-enabled-AX5.png); [disabled](../Sandbox/Artifacts/Typography-I17/Components/Buttons-disabled-AX5.png).
 
 Папка Components містить ще 18 PNG: збережений HOME із довгою назвою у List/Grid на ширинах 375/393 pt, стандартний/максимальний текст і нижні картки після прокручування; identity card та обидва типи кнопок у двох масштабах і двох enabled-станах. Це нативні рендери наявних представлень з ізольованими даними тесту, а не фізичний onboarding. ImageRenderer не відображає вміст ScrollView, тому HOME знімається через UIHostingController; тест перевіряє, що знімок містить текстовий контент. Порожні початкові спроби рендера не залишені як фінальні артефакти.
 
