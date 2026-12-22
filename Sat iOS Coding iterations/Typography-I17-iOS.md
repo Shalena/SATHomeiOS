@@ -8,7 +8,7 @@
 - Переданий документ `SAT_Home_I17_Typography_iOS.md`.
 - [Typography Book, Confluence](https://sat-systems.atlassian.net/wiki/spaces/SATSystems/pages/17694728/Typography+Book), опублікована версія 2.
 - [Typography Book, Figma](https://www.figma.com/design/uUN3xkTWjeQeodLV5E2LqE/SAT-Systems?node-id=395-3053), перевірені десять локальних стилів і зображення фрейма через get_design_context. Сам фрейм довідника й його декоративні SVG не є новим екраном застосунку.
-- [Color Book, попередній звіт](../Sandbox/Color-Book-I16-iOS.md). Палітра й відомі зауваження до її контрасту залишені без змін.
+- [Color Book, попередній звіт](Color-Book-I16-iOS.md). Палітра й відомі зауваження до її контрасту залишені без змін.
 
 ## Реалізація
 
