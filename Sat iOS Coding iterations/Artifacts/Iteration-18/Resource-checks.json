@@ -1,0 +1,68 @@
+{
+  "baseCommit": "440e74c",
+  "svgSHA256": "054b92968592dc4dcfd0a6501083396b1868de471408cf0d5adfb0dbd6f1b778",
+  "appIconSHA256": "288feedce3f07a7213039dca82190008726154af31bfadd712b554b380f275fc",
+  "debugSimulator": {
+    "UILaunchStoryboardName": "LaunchScreen",
+    "hasUILaunchScreen": false,
+    "UIAppFonts": [
+      "Typography/NunitoSans-Variable.ttf",
+      "Typography/Montserrat-Variable.ttf"
+    ],
+    "CFBundleIcons": {
+      "CFBundlePrimaryIcon": {
+        "CFBundleIconFiles": [
+          "AppIcon60x60"
+        ],
+        "CFBundleIconName": "AppIcon"
+      }
+    },
+    "launchStoryboardCompiled": true,
+    "iconPNGs": [
+      "AppIcon60x60@2x.png",
+      "AppIcon76x76@2x~ipad.png"
+    ]
+  },
+  "Debug-iphoneos": {
+    "UILaunchStoryboardName": "LaunchScreen",
+    "hasUILaunchScreen": false,
+    "UIAppFonts": [
+      "Typography/NunitoSans-Variable.ttf",
+      "Typography/Montserrat-Variable.ttf"
+    ],
+    "CFBundleIcons": {
+      "CFBundlePrimaryIcon": {
+        "CFBundleIconFiles": [
+          "AppIcon60x60"
+        ],
+        "CFBundleIconName": "AppIcon"
+      }
+    },
+    "launchStoryboardCompiled": true,
+    "iconPNGs": [
+      "AppIcon60x60@2x.png",
+      "AppIcon76x76@2x~ipad.png"
+    ]
+  },
+  "Release-iphonesimulator": {
+    "UILaunchStoryboardName": "LaunchScreen",
+    "hasUILaunchScreen": false,
+    "UIAppFonts": [
+      "Typography/NunitoSans-Variable.ttf",
+      "Typography/Montserrat-Variable.ttf"
+    ],
+    "CFBundleIcons": {
+      "CFBundlePrimaryIcon": {
+        "CFBundleIconFiles": [
+          "AppIcon60x60"
+        ],
+        "CFBundleIconName": "AppIcon"
+      }
+    },
+    "launchStoryboardCompiled": true,
+    "iconPNGs": [
+      "AppIcon60x60@2x.png",
+      "AppIcon76x76@2x~ipad.png"
+    ]
+  }
+}

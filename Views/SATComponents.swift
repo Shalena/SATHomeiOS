@@ -1,6 +1,19 @@
 import SwiftUI
 import CoreText
 
+struct SATBrandLogo: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("SATLogo")
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityLabel(Text(verbatim: "SAT Systems"))
+    }
+}
+
 enum SATStyle {
     // Canonical sRGB values live only in the seven SAT Color Sets.
     static let accent = Color("SATRed")

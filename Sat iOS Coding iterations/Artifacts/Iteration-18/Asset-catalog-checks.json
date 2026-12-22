@@ -1,0 +1,64 @@
+[
+  {
+    "AssetType": "Icon Image",
+    "BitsPerComponent": 8,
+    "ColorModel": "RGB",
+    "Colorspace": "srgb",
+    "Compression": "lzfse",
+    "Encoding": "ARGB",
+    "Icon Index": 1,
+    "Idiom": "phone",
+    "Name": "AppIcon",
+    "NameIdentifier": 6849,
+    "Opaque": true,
+    "PixelHeight": 1024,
+    "PixelWidth": 1024,
+    "RenditionName": "AppIcon-1024.png",
+    "Scale": 1,
+    "SHA1Digest": "3194CA39612FC776F418756D7C3B02388341D11081453BB49BBC97E6DB51BB34",
+    "SizeOnDisk": 53558
+  },
+  {
+    "AssetType": "Image",
+    "BitsPerComponent": 8,
+    "ColorModel": "RGB",
+    "Colorspace": "srgb",
+    "Compression": "deepmap2",
+    "Encoding": "ARGB",
+    "Idiom": "universal",
+    "Name": "SATLogo",
+    "NameIdentifier": 6994,
+    "Opaque": false,
+    "PixelHeight": 150,
+    "PixelWidth": 150,
+    "Preserved Vector Representation": true,
+    "RenditionName": "SATLogo.svg",
+    "Scale": 3,
+    "SHA1Digest": "8C30777AFB4CE67174ED05829C8953289EA9679ADE8234F5E8CC84E9D9B1A411",
+    "SizeOnDisk": 6512
+  },
+  {
+    "AssetType": "MultiSized Image",
+    "Idiom": "phone",
+    "Name": "AppIcon",
+    "NameIdentifier": 6849,
+    "Scale": 1,
+    "SHA1Digest": "8E49D581FF1D34636A0ECFFD14AD9B1285DB705B1278A7F599E196C35454BDA3",
+    "SizeOnDisk": 236,
+    "Sizes": [
+      "1024x1024 index:1 idiom:phone"
+    ]
+  },
+  {
+    "AssetType": "Vector",
+    "Colorspace": "generic",
+    "Compression": "lzfse",
+    "Idiom": "universal",
+    "Name": "SATLogo",
+    "NameIdentifier": 6994,
+    "RenditionName": "SATLogo.svg",
+    "Scale": 1,
+    "SHA1Digest": "C1F3257056EA9E750DB999732A5AFFD101ACA6BE3E5B43689756C4D340611D3B",
+    "SizeOnDisk": 2769
+  }
+]

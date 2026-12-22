@@ -1,0 +1,39 @@
+Attributes: Application, 0x105912c30, pid: 70960, label: 'SATHomeiOS'
+Element subtree:
+ →Application, 0x105912c30, pid: 70960, label: 'SATHomeiOS'
+    Window (Main), 0x10590cba0, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x105913510, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x105913640, {{0.0, 0.0}, {393.0, 852.0}}
+          Other, 0x105913270, {{0.0, 0.0}, {393.0, 852.0}}
+            Other, 0x1059133a0, {{0.0, 0.0}, {393.0, 852.0}}
+              Other, 0x105913770, {{0.0, 0.0}, {393.0, 852.0}}
+                Other, 0x1059138a0, {{0.0, 0.0}, {393.0, 852.0}}
+                  Other, 0x1059139d0, {{0.0, 0.0}, {393.0, 852.0}}
+                    Other, 0x105913b00, {{0.0, 0.0}, {393.0, 852.0}}
+                      Other, 0x105913c30, {{0.0, 0.0}, {393.0, 852.0}}
+                        ScrollView, 0x105913d60, {{0.0, 0.0}, {393.0, 852.0}}
+                          Other, 0x105913e90, {{0.0, 59.0}, {393.0, 369.3}}
+                            Image, 0x105913fc0, {{24.0, 61.0}, {40.0, 40.0}}, identifier: 'satBrandLogo', label: 'SAT Systems'
+                            Button, 0x1059140f0, {{126.0, 59.0}, {155.0, 44.0}}, identifier: 'openDevConsole', label: 'Dev console'
+                              Image, 0x105914220, {{140.0, 73.3}, {18.7, 15.0}}, identifier: 'terminal', label: 'terminal'
+                              StaticText, 0x105914350, {{126.0, 59.0}, {155.0, 44.0}}, label: 'Dev console'
+                            Button, 0x105914480, {{291.0, 69.0}, {24.0, 24.0}}, label: 'Налаштування'
+                            Button, 0x1059145b0, {{331.0, 65.0}, {32.0, 32.0}}, label: 'Про SAT Home'
+                            StaticText, 0x1059146e0, {{71.3, 310.0}, {250.3, 33.0}}, label: 'У вас ще немає домів'
+                            StaticText, 0x105914810, {{42.2, 357.0}, {308.7, 39.3}}, label: 'Додайте перший пристрій або
+відкрийте запрошення від власника.'
+                          Other, 0x105914940, {{360.0, 55.0}, {30.0, 611.0}}, label: 'Вертикальна смуга прокручування, 1 сторінка', value: 0%
+                            Other, 0x105914a70, {{387.0, 295.7}, {3.0, 367.3}}
+                          Other, 0x105914ba0, {{360.0, 55.0}, {30.0, 611.0}}, label: 'Вертикальна смуга прокручування, 1 сторінка', value: 0%
+                            Other, 0x105914cd0, {{387.0, 295.7}, {3.0, 367.3}}
+                        Button, 0x105914e00, {{24.0, 686.0}, {345.0, 54.0}}, label: 'Відновити доступ', Disabled
+                        Button, 0x105914f30, {{24.0, 752.0}, {345.0, 54.0}}, label: 'Додати пристрій'
+                Other, 0x105915060, {{0.0, 0.0}, {393.0, 852.0}}
+                  Other, 0x105915190, {{0.0, 0.0}, {393.0, 852.0}}
+Path to element:
+ →Application, 0x105912c30, pid: 70960, label: 'SATHomeiOS'
+Query chain:
+ →Find: Target Application 'Ostrozhynska.SATHomeiOS'
+  Output: {
+    Application, 0x10551bc00, pid: 70960, label: 'SATHomeiOS'
+  }

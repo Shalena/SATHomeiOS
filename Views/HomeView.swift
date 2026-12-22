@@ -88,16 +88,8 @@ struct HomeView: View {
     }
 
     private var brand: some View {
-        HStack(alignment: .top, spacing: 2) {
-            Text("SAT").satFont(.screenTitle)
-            RoundedRectangle(cornerRadius: 3)
-                .fill(SATStyle.accent)
-                .frame(width: 7, height: 7)
-                .padding(.top, 4)
-                .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("SAT Home")
+        SATBrandLogo(size: 40)
+            .accessibilityIdentifier("satBrandLogo")
     }
 
     private var headerActions: some View {

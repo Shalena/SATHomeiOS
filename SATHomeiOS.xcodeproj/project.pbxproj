@@ -29,6 +29,7 @@
 		81FCA96F307530BA0067BBE6 /* Coordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA958307530BA0067BBE6 /* Coordinator.swift */; };
 		81FCA98D307E70820067BBE6 /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81FCA98C307E707D0067BBE6 /* Services.swift */; };
 		A01700000000000000000001 /* Typography in Resources */ = {isa = PBXBuildFile; fileRef = A01700000000000000000002 /* Typography */; };
+		A01800000000000000000001 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = A01800000000000000000002 /* LaunchScreen.storyboard */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +76,7 @@
 		81FCA964307530BA0067BBE6 /* SATHomeiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATHomeiOSApp.swift; sourceTree = "<group>"; };
 		81FCA98C307E707D0067BBE6 /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		A01700000000000000000002 /* Typography */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Typography; path = Resources/Typography; sourceTree = "<group>"; };
+		A01800000000000000000002 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = Resources/LaunchScreen.storyboard; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -207,6 +209,7 @@
 		81FCA965307530BA0067BBE6 /* SATHomeiOS */ = {
 			isa = PBXGroup;
 			children = (
+				A01800000000000000000002 /* LaunchScreen.storyboard */,
 				A01700000000000000000002 /* Typography */,
 				81444ED430BB461D000C83F8 /* InfoPlist.xcstrings */,
 				81444ED530BB461D000C83F8 /* Localizable.xcstrings */,
@@ -341,6 +344,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A01800000000000000000001 /* LaunchScreen.storyboard in Resources */,
 				A01700000000000000000001 /* Typography in Resources */,
 				81444ED630BB461D000C83F8 /* Localizable.xcstrings in Resources */,
 				81444ED730BB461D000C83F8 /* InfoPlist.xcstrings in Resources */,
@@ -555,7 +559,6 @@
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app requires access to Bluetooth devices.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -587,7 +590,6 @@
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app requires access to Bluetooth devices.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (

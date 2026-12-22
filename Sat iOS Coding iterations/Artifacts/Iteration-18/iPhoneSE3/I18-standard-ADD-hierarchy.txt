@@ -1,0 +1,43 @@
+Attributes: Application, 0x103c2b700, pid: 71931, label: 'SATHomeiOS'
+Element subtree:
+ →Application, 0x103c2b700, pid: 71931, label: 'SATHomeiOS'
+    Window (Main), 0x103c2aff0, {{0.0, 0.0}, {375.0, 667.0}}
+      Other, 0x103c29200, {{0.0, 0.0}, {375.0, 667.0}}
+        Other, 0x103c2a400, {{0.0, 0.0}, {375.0, 667.0}}
+          Other, 0x103c2cb50, {{0.0, 0.0}, {375.0, 667.0}}
+            Other, 0x103c2ba70, {{0.0, 0.0}, {375.0, 667.0}}
+              Other, 0x103c2e010, {{0.0, 0.0}, {375.0, 667.0}}
+                NavigationBar, 0x103c2e140, {{0.0, 20.0}, {375.0, 54.0}}, identifier: 'Додати пристрій'
+                  Button, 0x103c2e270, {{16.0, 20.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Назад'
+                  StaticText, 0x103c2e3a0, {{105.5, 28.0}, {164.0, 28.0}}, label: 'Додати пристрій'
+                    Other, 0x103c2e4d0, {{105.5, 28.0}, {164.0, 28.0}}
+                      StaticText, 0x103c2e600, {{105.5, 28.2}, {164.0, 27.5}}, label: 'Додати пристрій'
+                  Other, 0x103c2e730, {{311.0, 24.0}, {44.0, 36.0}}, label: 'Про SAT Home'
+                    Other, 0x103c2e860, {{311.0, 24.0}, {44.0, 36.0}}
+                      Button, 0x103c2e990, {{311.0, 20.0}, {44.0, 44.0}}, label: 'Про SAT Home'
+                Other, 0x103c2eac0, {{0.0, 0.0}, {375.0, 667.0}}
+                  Other, 0x103c2ebf0, {{0.0, 0.0}, {375.0, 667.0}}
+                    Other, 0x103c2ed20, {{0.0, 0.0}, {375.0, 667.0}}
+                      Other, 0x103c2ee50, {{0.0, 0.0}, {375.0, 667.0}}
+                        ScrollView, 0x103c313a0, {{0.0, 0.0}, {375.0, 667.0}}
+                          Other, 0x103c314d0, {{0.0, 0.0}, {375.0, 667.0}}
+                            Other, 0x103c31600, {{0.0, 0.0}, {375.0, 128.8}}
+                          Other, 0x103c31730, {{0.0, 0.0}, {375.0, 667.0}}
+                          Other, 0x103c31860, {{0.0, 74.0}, {375.0, 202.5}}
+                            StaticText, 0x103c31990, {{24.0, 106.0}, {182.5, 33.0}}, label: 'Пристрої поруч'
+                            StaticText, 0x103c31ac0, {{41.5, 180.0}, {267.0, 18.4}}, label: 'Bluetooth is not available on this device.'
+                            StaticText, 0x103c31bf0, {{40.0, 207.0}, {270.0, 29.5}}, label: 'Для пошуку фізичного пристрою запустіть застосунок на iPhone.'
+                          Other, 0x103c31d20, {{342.0, 74.0}, {30.0, 507.0}}, label: 'Вертикальна смуга прокручування, 1 сторінка', value: 0%
+                            Other, 0x103c31e50, {{369.0, 381.5}, {3.0, 196.5}}
+                          Other, 0x103c31f80, {{342.0, 74.0}, {30.0, 507.0}}, label: 'Вертикальна смуга прокручування, 1 сторінка', value: 0%
+                            Other, 0x103c320b0, {{369.0, 381.5}, {3.0, 196.5}}
+                        Button, 0x103c321e0, {{24.0, 601.0}, {327.0, 54.0}}, label: 'Повторити пошук', Disabled
+                Other, 0x103c32310, {{0.0, 0.0}, {375.0, 667.0}}
+                  Other, 0x103c32440, {{0.0, 0.0}, {375.0, 667.0}}
+Path to element:
+ →Application, 0x103c2b700, pid: 71931, label: 'SATHomeiOS'
+Query chain:
+ →Find: Target Application 'Ostrozhynska.SATHomeiOS'
+  Output: {
+    Application, 0x103c32570, pid: 71931, label: 'SATHomeiOS'
+  }
