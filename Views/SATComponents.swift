@@ -17,16 +17,84 @@ enum SATStyle {
     @MainActor static func icon(_ name: String) -> Image {
         Image(uiImage: SATIconMask.image(named: name)).renderingMode(.template)
     }
+}
 
-    static func font(_ size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) -> Font {
-        // Inter is a variable font; set its weight axis explicitly on iOS.
-        let axisWeight: CGFloat = weight == .bold ? 700 : weight == .semibold ? 600 : weight == .medium ? 500 : 400
+/// Approved Typography Book. Point sizes are the standard Dynamic Type sizes.
+enum SATTypography: String, CaseIterable {
+    case homeTitle, screenTitle, navigation, section, device
+    case body, secondary, caption, metric, button
+
+    var pointSize: CGFloat {
+        switch self {
+        case .homeTitle: 28
+        case .screenTitle: 24
+        case .navigation: 20
+        case .section: 18
+        case .device, .body, .button: 16
+        case .secondary: 14
+        case .caption: 12
+        case .metric: 32
+        }
+    }
+
+    var textStyle: Font.TextStyle {
+        switch self {
+        case .homeTitle: .title
+        case .screenTitle: .title2
+        case .navigation: .headline
+        case .section: .title3
+        case .device: .headline
+        case .body, .button: .body
+        case .secondary: .subheadline
+        case .caption: .caption
+        case .metric: .largeTitle
+        }
+    }
+
+    var isHeading: Bool {
+        switch self {
+        case .homeTitle, .screenTitle, .navigation, .section, .device: true
+        default: false
+        }
+    }
+
+    var postScriptName: String { isHeading ? "NunitoSans-12ptExtraLight" : "Montserrat-Thin" }
+    var weight: CGFloat { isHeading ? 700 : self == .button ? 600 : 400 }
+
+    func uiFont(at size: CGFloat? = nil) -> UIFont {
+        // The bundled files are variable fonts whose default weights are 200/100.
+        // Set wght explicitly; do not rely on synthetic bold or the default instance.
+        var axes: [NSNumber: NSNumber] = [NSNumber(value: 0x77676874): NSNumber(value: Double(weight))]
+        if isHeading {
+            axes[NSNumber(value: 0x77647468)] = 100 // wdth
+            axes[NSNumber(value: 0x6F70737A)] = 12  // opsz
+            axes[NSNumber(value: 0x59544C43)] = 500 // YTLC, matching Figma
+        }
         let descriptor = UIFontDescriptor(fontAttributes: [
-            .name: "InterVariable",
-            UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [NSNumber(value: 0x77676874): NSNumber(value: Double(axisWeight))]
+            .name: postScriptName,
+            UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): axes
         ])
-        let font = UIFont(descriptor: descriptor, size: size)
-        return Font(UIFontMetrics(forTextStyle: .body).scaledFont(for: font))
+        return UIFont(descriptor: descriptor, size: size ?? pointSize)
+    }
+}
+
+private struct SATFontModifier: ViewModifier {
+    let typography: SATTypography
+    @ScaledMetric private var pointSize: CGFloat
+
+    init(_ typography: SATTypography) {
+        self.typography = typography
+        _pointSize = ScaledMetric(wrappedValue: typography.pointSize, relativeTo: typography.textStyle)
+    }
+
+    func body(content: Content) -> some View {
+        content.font(Font(typography.uiFont(at: pointSize)))
+    }
+}
+
+extension View {
+    func satFont(_ typography: SATTypography) -> some View {
+        modifier(SATFontModifier(typography))
     }
 }
 
@@ -83,7 +151,10 @@ struct SATPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(SATStyle.font(16, weight: .semibold))
+            .satFont(.button)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 22)
             .padding(.vertical, 16)
             .foregroundStyle(isEnabled ? SATStyle.surface : SATStyle.secondary)
@@ -97,7 +168,10 @@ struct SATSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(SATStyle.font(16, weight: .semibold))
+            .satFont(.button)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 22)
             .padding(.vertical, 16)
             .foregroundStyle(isEnabled ? SATStyle.ink : SATStyle.secondary)
@@ -122,7 +196,9 @@ struct SATProductPlaceholder: View {
 
     var body: some View {
         Text("SAT")
-            .font(SATStyle.font(size * 0.23, weight: .bold))
+            // This hidden decorative placeholder behaves like an image; its
+            // lettering stays inside the existing product silhouette until I18.
+            .font(Font(SATTypography.device.uiFont(at: size * 0.23)))
             .foregroundStyle(SATStyle.secondary)
             .frame(width: size, height: size)
             .background(SATStyle.border, in: RoundedRectangle(cornerRadius: 14))
@@ -133,16 +209,20 @@ struct SATProductPlaceholder: View {
 struct SATDeviceIdentityView: View {
     let serialNumber: UInt32?
     let productID: UInt16?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 16) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(spacing: 16))
+        layout {
             SATProductPlaceholder(size: 92)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Пристрій SAT")
-                    .font(SATStyle.font(23, weight: .bold, relativeTo: .title2))
+                    .satFont(.device)
                 if let serialNumber {
                     Text("S/N: \(serialNumber.formatted(.number.grouping(.never)))")
-                        .font(SATStyle.font(14))
+                        .satFont(.caption)
                         .foregroundStyle(SATStyle.secondary)
                 }
             }
@@ -164,7 +244,8 @@ struct SATConnectionCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 16) {
                 Text(title)
-                    .font(SATStyle.font(16, weight: .semibold))
+                    .satFont(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
                 if phase == .ready {
                     SATStyle.icon("SATBluetooth")
                             .resizable()
@@ -178,7 +259,7 @@ struct SATConnectionCard: View {
             }
             if let error = bluetoothManager.connectionErrors[device.id] {
                 Text(error)
-                    .font(SATStyle.font(13))
+                    .satFont(.caption)
                     .foregroundStyle(SATStyle.secondary)
             }
         }
@@ -207,7 +288,7 @@ struct SATInfoButton: View {
             showsInfo = true
         } label: {
             Text("i")
-                .font(SATStyle.font(16, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .frame(width: 32, height: 32)
                 .foregroundStyle(SATStyle.ink)
                 .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 14))
@@ -233,7 +314,7 @@ struct SATNavigationTitle: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(title)
-                        .font(SATStyle.font(20, weight: .bold, relativeTo: .headline))
+                        .satFont(.navigation)
                         .foregroundStyle(SATStyle.ink)
                 }
             }

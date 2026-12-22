@@ -1,0 +1,44 @@
+Attributes: Application, 0x1061a2a20, pid: 20487, label: 'SATHomeiOS'
+Element subtree:
+ →Application, 0x1061a2a20, pid: 20487, label: 'SATHomeiOS'
+    Window (Main), 0x106198100, {{0.0, 0.0}, {375.0, 667.0}}
+      Other, 0x10619d0a0, {{0.0, 0.0}, {375.0, 667.0}}
+        Other, 0x10618d780, {{0.0, 0.0}, {375.0, 667.0}}
+          Other, 0x10618b240, {{0.0, 0.0}, {375.0, 667.0}}
+            Other, 0x106197c80, {{0.0, 0.0}, {375.0, 667.0}}
+              Other, 0x1061a1b50, {{0.0, 0.0}, {375.0, 667.0}}
+                NavigationBar, 0x1061a12f0, {{0.0, 20.0}, {375.0, 54.0}}, identifier: 'Dev console'
+                  Button, 0x1061a0ed0, {{16.0, 20.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Назад'
+                  StaticText, 0x1061a0ab0, {{121.0, 25.5}, {132.5, 33.0}}, label: 'Dev console'
+                    Other, 0x1061a0690, {{121.0, 25.5}, {132.5, 33.0}}
+                      StaticText, 0x1061a0270, {{121.0, 25.8}, {132.5, 32.5}}, label: 'Dev console'
+                Other, 0x10619fe50, {{0.0, 0.0}, {375.0, 667.0}}
+                  Other, 0x10619fa30, {{0.0, 0.0}, {375.0, 667.0}}
+                    Other, 0x10619f610, {{0.0, 0.0}, {375.0, 667.0}}
+                      Other, 0x10619f1f0, {{0.0, 0.0}, {375.0, 667.0}}
+                        ScrollView, 0x106190ff0, {{0.0, 0.0}, {375.0, 667.0}}
+                          Other, 0x10618f2f0, {{0.0, 0.0}, {375.0, 667.0}}
+                            Other, 0x1061a87a0, {{0.0, 0.0}, {375.0, 128.8}}
+                          Other, 0x1061a88d0, {{0.0, 0.0}, {375.0, 667.0}}
+                          Other, 0x1061a8a00, {{0.0, 74.0}, {375.0, 1012.5}}
+                            StaticText, 0x1061a8b30, {{24.0, 97.9}, {288.0, 148.5}}, label: 'Керування зі стенда через LAN'
+                            StaticText, 0x1061a8c60, {{31.0, 261.4}, {133.0, 51.5}}, label: 'DEBUG'
+                            StaticText, 0x1061a8d90, {{44.0, 357.6}, {258.0, 94.0}}, identifier: 'devConsoleStatus', label: 'Консоль вимкнена'
+                            SegmentedControl, 0x1061a8ec0, {{24.0, 487.5}, {327.0, 31.0}}
+                              Button, 0x1061a8ff0, {{24.0, 487.5}, {163.0, 32.0}}, label: 'Підключення'
+                              Button, 0x1061a9120, {{187.0, 487.5}, {164.0, 32.0}}, label: 'Події сеансу', Selected
+                            Other, 0x1061a9250, {{24.0, 538.6}, {287.0, 274.5}}
+                              StaticText, 0x1061a9380, {{24.0, 538.6}, {287.0, 274.5}}, label: 'Події з’являться після ввімкнення консолі.'
+                          Other, 0x1061a94b0, {{342.0, 74.0}, {30.0, 593.0}}, label: 'Вертикальна смуга прокручування, 2 сторінки', value: 0%
+                            Other, 0x1061a95e0, {{369.0, 77.0}, {3.0, 154.0}}
+                          Other, 0x1061a9710, {{342.0, 74.0}, {30.0, 593.0}}, label: 'Вертикальна смуга прокручування, 2 сторінки', value: 0%
+                            Other, 0x1061a9840, {{369.0, 77.0}, {3.0, 154.0}}
+                Other, 0x1061a9970, {{0.0, 0.0}, {375.0, 667.0}}
+                  Other, 0x1061a9aa0, {{0.0, 0.0}, {375.0, 667.0}}
+Path to element:
+ →Application, 0x1061a2a20, pid: 20487, label: 'SATHomeiOS'
+Query chain:
+ →Find: Target Application 'Ostrozhynska.SATHomeiOS'
+  Output: {
+    Application, 0x1061a7800, pid: 20487, label: 'SATHomeiOS'
+  }

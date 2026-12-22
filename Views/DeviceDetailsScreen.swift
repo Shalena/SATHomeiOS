@@ -21,17 +21,17 @@ struct DeviceDetailsScreen: View {
                 if isSaved, let home = coordinator.home {
                     SATCard {
                         Text("Дім")
-                            .font(SATStyle.font(12))
+                            .satFont(.caption)
                             .foregroundStyle(SATStyle.secondary)
                         Text(home.name)
-                            .font(SATStyle.font(18, weight: .semibold))
+                            .satFont(.section)
                     }
                 } else {
                     SATCard {
                         Text("Додавання до дому")
-                            .font(.headline)
+                            .satFont(.section)
                         Text(addingDescription)
-                            .font(.subheadline)
+                            .satFont(.body)
                             .foregroundStyle(SATStyle.secondary)
                     }
                 }
@@ -66,6 +66,7 @@ struct DeviceDetailsScreen: View {
                     Button("Від’єднатися", role: .destructive) {
                         bluetooth.disconnect(device.peripheral)
                     }
+                    .satFont(.button)
                     .foregroundStyle(SATStyle.accent)
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -109,22 +110,29 @@ private struct CreateHomeSheet: View {
         NavigationStack {
             Form {
                 if let home = coordinator.home {
-                    Section("Дім") {
+                    Section {
                         Text(home.name)
+                            .satFont(.body)
+                    } header: {
+                        Text("Дім").satFont(.caption)
                     }
                 } else {
                     Section {
                         TextField("Назва дому", text: $homeName, prompt: Text("Назва дому").foregroundStyle(SATStyle.secondary))
+                            .satFont(.body)
                             .textInputAutocapitalization(.sentences)
                     } header: {
                         Text("Назва дому")
+                            .satFont(.caption)
                     } footer: {
                         Text("Від 1 до 50 символів.")
+                            .satFont(.caption)
                             .foregroundStyle(SATStyle.secondary)
                     }
                 }
                 Section {
                     Label("Пристрій SAT", systemImage: "sensor")
+                        .satFont(.device)
                     Button("Додати пристрій") {
                         guard coordinator.addDeviceToHome(device, named: homeName) else {
                             showError = true
@@ -135,6 +143,7 @@ private struct CreateHomeSheet: View {
                         dismiss()
                         coordinator.path = []
                     }
+                    .satFont(.button)
                     .disabled(!canAdd)
                 }
             }
@@ -143,6 +152,12 @@ private struct CreateHomeSheet: View {
             .foregroundStyle(SATStyle.ink)
             .navigationTitle(coordinator.home == nil ? "Створити дім" : "Додати до дому")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(coordinator.home == nil ? "Створити дім" : "Додати до дому")
+                        .satFont(.navigation)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Скасувати") { dismiss() }

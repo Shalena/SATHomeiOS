@@ -1,0 +1,55 @@
+Attributes: Application, 0x10623e890, pid: 18552, label: 'SATHomeiOS'
+Element subtree:
+ →Application, 0x10623e890, pid: 18552, label: 'SATHomeiOS'
+    Window (Main), 0x10623e250, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x10623de30, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x10623ec90, {{0.0, 0.0}, {393.0, 852.0}}
+          Other, 0x10623d190, {{0.0, 0.0}, {393.0, 852.0}}
+            Other, 0x106237d00, {{0.0, 0.0}, {393.0, 852.0}}
+              Other, 0x10623c2f0, {{0.0, 0.0}, {393.0, 852.0}}
+                NavigationBar, 0x10623cd70, {{0.0, 59.0}, {393.0, 54.0}}, identifier: 'Dev console'
+                  Button, 0x10623fb50, {{16.0, 59.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Назад'
+                  StaticText, 0x10623fc80, {{140.0, 67.3}, {113.0, 27.3}}, label: 'Dev console'
+                    Other, 0x10623fdb0, {{140.0, 67.3}, {113.0, 27.3}}
+                      StaticText, 0x10623fee0, {{140.0, 67.3}, {113.0, 27.3}}, label: 'Dev console'
+                Other, 0x106240010, {{0.0, 0.0}, {393.0, 852.0}}
+                  Other, 0x106240140, {{0.0, 0.0}, {393.0, 852.0}}
+                    Other, 0x106240270, {{0.0, 0.0}, {393.0, 852.0}}
+                      Other, 0x1062403a0, {{0.0, 0.0}, {393.0, 852.0}}
+                        ScrollView, 0x1062404d0, {{0.0, 0.0}, {393.0, 852.0}}
+                          Other, 0x106240600, {{0.0, 0.0}, {393.0, 852.0}}
+                            Other, 0x106240730, {{0.0, 0.0}, {393.0, 167.8}}
+                          Other, 0x106240860, {{0.0, 0.0}, {393.0, 852.0}}
+                          Other, 0x106240990, {{0.0, 113.0}, {393.0, 723.0}}
+                            StaticText, 0x106240ac0, {{24.0, 142.5}, {227.3, 17.3}}, label: 'Керування зі стенда через LAN'
+                            StaticText, 0x106240bf0, {{324.7, 144.0}, {37.3, 14.3}}, label: 'DEBUG'
+                            StaticText, 0x106240d20, {{41.3, 201.3}, {189.3, 24.7}}, identifier: 'devConsoleStatus', label: 'Консоль вимкнена'
+                            SegmentedControl, 0x106240e50, {{24.0, 262.0}, {345.0, 31.0}}
+                              Button, 0x106240f80, {{24.0, 262.0}, {172.0, 32.0}}, label: 'Підключення', Selected
+                              Button, 0x1062410b0, {{196.0, 262.0}, {173.0, 32.0}}, label: 'Події сеансу'
+                            StaticText, 0x1062411e0, {{40.0, 329.0}, {58.3, 14.7}}, label: 'IP iPhone'
+                            StaticText, 0x106241310, {{40.0, 363.5}, {136.7, 20.3}}, label: '192.168.10.44'
+                            Button, 0x106241440, {{309.0, 351.7}, {44.0, 44.0}}, identifier: 'doc.on.doc', label: 'Копіювати'
+                            StaticText, 0x106241570, {{24.0, 431.7}, {36.7, 17.3}}, label: 'Порт'
+                            TextField, 0x1062416a0, {{24.0, 457.0}, {345.0, 34.0}}, identifier: 'devConsolePort', placeholderValue: '8765', value: 8765
+                            StaticText, 0x1062417d0, {{24.0, 511.0}, {95.7, 17.3}}, label: 'Токен сеансу'
+                            SecureTextField, 0x106241900, {{24.0, 536.3}, {345.0, 34.0}}, identifier: 'devConsoleToken', placeholderValue: 'Введіть токен'
+                            Switch, 0x106241a30, {{24.0, 590.3}, {345.0, 34.3}}, label: 'Не гасити екран, поки DEV Console увімкнена', value: 1
+                              StaticText, 0x106241b60, {{24.0, 590.3}, {201.0, 34.3}}, label: 'Не гасити екран, поки DEV Console увімкнена'
+                              Switch, 0x106241c90, {{308.0, 593.7}, {63.0, 28.0}}, value: 1
+                            Button, 0x106241dc0, {{24.0, 644.7}, {345.0, 54.0}}, identifier: 'devConsoleToggle', label: 'Увімкнути DEV Console'
+                            StaticText, 0x106241ef0, {{24.0, 718.7}, {339.0, 44.0}}, label: 'ПК підключається до IP і порту цього iPhone. Залишайте застосунок відкритим; можна переходити між його екранами.'
+                            StaticText, 0x106242020, {{24.0, 782.7}, {318.7, 29.3}}, label: 'Використовуйте лише довірену локальну мережу. TCP-трафік не зашифрований.'
+                          Other, 0x106242150, {{360.0, 113.0}, {30.0, 684.0}}, label: 'Вертикальна смуга прокручування, 2 сторінки', value: 0%
+                            Other, 0x106242280, {{387.0, 116.0}, {3.0, 669.7}}
+                          Other, 0x1062423b0, {{360.0, 113.0}, {30.0, 684.0}}, label: 'Вертикальна смуга прокручування, 2 сторінки', value: 0%
+                            Other, 0x1062424e0, {{387.0, 116.0}, {3.0, 669.7}}
+                Other, 0x106242610, {{0.0, 0.0}, {393.0, 852.0}}
+                  Other, 0x106242740, {{0.0, 0.0}, {393.0, 852.0}}
+Path to element:
+ →Application, 0x10623e890, pid: 18552, label: 'SATHomeiOS'
+Query chain:
+ →Find: Target Application 'Ostrozhynska.SATHomeiOS'
+  Output: {
+    Application, 0x10644e390, pid: 18552, label: 'SATHomeiOS'
+  }

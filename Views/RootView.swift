@@ -27,7 +27,7 @@ struct RootView: View {
         .tint(SATStyle.ink)
         .foregroundStyle(SATStyle.ink)
         .background(SATStyle.surface)
-        .font(SATStyle.font(15))
+        .satFont(.body)
         .preferredColorScheme(.light)
         #if DEBUG
         .onChange(of: scenePhase) { _, phase in

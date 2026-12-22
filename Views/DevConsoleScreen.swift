@@ -4,15 +4,16 @@ import SwiftUI
 struct DevConsoleScreen: View {
     @Bindable var model: DevConsoleModel
     @State private var selectedTab = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack {
+                headerLayout {
                     Text("Керування зі стенда через LAN")
-                        .font(.subheadline)
+                        .satFont(.secondary)
                         .foregroundStyle(SATStyle.secondary)
-                    Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                     Text("DEBUG")
                         .font(.caption.monospaced())
                         .padding(7)
@@ -40,10 +41,16 @@ struct DevConsoleScreen: View {
         .task { model.refreshAddress() }
     }
 
+    private var headerLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout())
+    }
+
     private var status: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label {
-                Text(model.stateTitle).font(.headline)
+                Text(model.stateTitle).satFont(.caption)
             } icon: {
                 Image(systemName: model.state == .connected ? "checkmark.circle.fill" : "network")
             }
@@ -55,7 +62,7 @@ struct DevConsoleScreen: View {
                     .textSelection(.enabled)
             }
             if let error = model.networkError {
-                Text(error).font(.footnote).foregroundStyle(SATStyle.accent)
+                Text(error).satFont(.caption).foregroundStyle(SATStyle.accent)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -73,7 +80,7 @@ private struct DevConsoleConnectionForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SATCard {
-                Text("IP iPhone").font(.caption).foregroundStyle(SATStyle.secondary)
+                Text("IP iPhone").satFont(.caption).foregroundStyle(SATStyle.secondary)
                 HStack {
                     Text(model.address ?? String(localized: "Wi-Fi недоступна"))
                         .font(.body.monospaced())
@@ -90,7 +97,7 @@ private struct DevConsoleConnectionForm: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Порт").font(.subheadline)
+                Text("Порт").satFont(.secondary)
                 TextField("8765", text: $model.portText, prompt: Text("8765").foregroundStyle(SATStyle.secondary))
                     .focused($focusedField, equals: .port)
                     .keyboardType(.numberPad)
@@ -99,7 +106,7 @@ private struct DevConsoleConnectionForm: View {
                     .disabled(model.enabled)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Токен сеансу").font(.subheadline)
+                Text("Токен сеансу").satFont(.secondary)
                 SecureField("Введіть токен", text: $model.token, prompt: Text("Введіть токен").foregroundStyle(SATStyle.secondary))
                     .focused($focusedField, equals: .token)
                     .submitLabel(.done)
@@ -113,10 +120,10 @@ private struct DevConsoleConnectionForm: View {
                     .disabled(model.enabled)
             }
             Toggle("Не гасити екран, поки DEV Console увімкнена", isOn: $model.keepAwake)
-                .font(.subheadline)
+                .satFont(.secondary)
                 .tint(SATStyle.accent)
             if let error = model.validationError {
-                Text(error).foregroundStyle(SATStyle.accent).font(.footnote)
+                Text(error).foregroundStyle(SATStyle.accent).satFont(.caption)
             }
             Button {
                 focusedField = nil
@@ -127,10 +134,10 @@ private struct DevConsoleConnectionForm: View {
             .buttonStyle(SATPrimaryButtonStyle())
             .accessibilityIdentifier("devConsoleToggle")
             Text("ПК підключається до IP і порту цього iPhone. Залишайте застосунок відкритим; можна переходити між його екранами.")
-                .font(.footnote)
+                .satFont(.caption)
                 .foregroundStyle(SATStyle.secondary)
             Text("Використовуйте лише довірену локальну мережу. TCP-трафік не зашифрований.")
-                .font(.footnote)
+                .satFont(.caption)
                 .foregroundStyle(SATStyle.secondary)
         }
         .toolbar {
@@ -162,7 +169,7 @@ private struct DevConsoleJournal: View {
                 Divider().overlay(SATStyle.border)
             }
             Text("Останні 200 подій. Повний JSONL-журнал зберігається на комп’ютері.")
-                .font(.footnote)
+                .satFont(.caption)
                 .foregroundStyle(SATStyle.secondary)
         }
     }

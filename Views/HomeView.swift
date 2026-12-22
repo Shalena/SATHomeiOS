@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     let coordinator: Coordinator
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showSearchSuggestion = false
     @State private var showSettings = false
     @AppStorage("homeDeviceLayout") private var isGrid = false
@@ -61,36 +62,46 @@ struct HomeView: View {
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .center, spacing: 0) {
-            HStack(alignment: .top, spacing: 2) {
-                Text("SAT")
-                    .font(SATStyle.font(25, weight: .bold, relativeTo: .title2))
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(SATStyle.accent)
-                    .frame(width: 7, height: 7)
-                    .padding(.top, 4)
-                    .accessibilityHidden(true)
+    @ViewBuilder private var header: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 0) {
+                    brand
+                    Spacer()
+                    headerActions
+                }
+                #if DEBUG
+                devConsoleButton
+                #endif
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("SAT Home")
-            Spacer()
-            #if DEBUG
-            Button { coordinator.path.append(.devConsole) } label: {
-                Label("Dev console", systemImage: "terminal")
-                    .font(.caption.weight(.semibold))
-                    .frame(minHeight: 44)
-                    .padding(.horizontal, 12)
-                    .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(SATStyle.border, lineWidth: 1)
-                    }
-                    .contentShape(Rectangle())
+        } else {
+            HStack(spacing: 0) {
+                brand
+                Spacer()
+                #if DEBUG
+                devConsoleButton
+                #endif
+                headerActions
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("openDevConsole")
-            #endif
+            .frame(minHeight: 44)
+        }
+    }
+
+    private var brand: some View {
+        HStack(alignment: .top, spacing: 2) {
+            Text("SAT").satFont(.screenTitle)
+            RoundedRectangle(cornerRadius: 3)
+                .fill(SATStyle.accent)
+                .frame(width: 7, height: 7)
+                .padding(.top, 4)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("SAT Home")
+    }
+
+    private var headerActions: some View {
+        HStack(spacing: 0) {
             Button { showSettings = true } label: {
                 SATStyle.icon("SATSettings")
                     .frame(width: 24, height: 24)
@@ -100,8 +111,27 @@ struct HomeView: View {
             .accessibilityLabel("Налаштування")
             SATInfoButton()
         }
-        .frame(minHeight: 44)
     }
+
+    #if DEBUG
+    private var devConsoleButton: some View {
+        Button { coordinator.path.append(.devConsole) } label: {
+            Label("Dev console", systemImage: "terminal")
+                .satFont(.button)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                .padding(.horizontal, 12)
+                .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(SATStyle.border, lineWidth: 1)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("openDevConsole")
+    }
+    #endif
 
     private var emptyHome: some View {
         VStack(spacing: 0) {
@@ -109,10 +139,12 @@ struct HomeView: View {
                 .frame(width: 48, height: 48)
                 .accessibilityHidden(true)
             Text("У вас ще немає домів")
-                .font(SATStyle.font(23, weight: .bold, relativeTo: .title2))
+                .satFont(.screenTitle)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 27)
             Text("Додайте перший пристрій або\nвідкрийте запрошення від власника.")
-                .font(SATStyle.font(15))
+                .satFont(.body)
                 .foregroundStyle(SATStyle.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 14)
@@ -125,20 +157,19 @@ struct HomeView: View {
     private func savedDevices(_ home: SATHome) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             Text(home.name)
-                .font(SATStyle.font(28, weight: .bold, relativeTo: .title))
-            HStack {
-                Text("Збережені пристрої")
-                    .font(SATStyle.font(18, weight: .semibold))
-                Spacer()
-                Picker("Вигляд пристроїв", selection: $isGrid) {
-                    Image(systemName: "list.bullet").tag(false)
-                    Image(systemName: "square.grid.2x2").tag(true)
+                .satFont(.homeTitle)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    savedDevicesTitle
+                    Spacer()
+                    layoutPicker
                 }
-                .pickerStyle(.segmented)
-                .tint(SATStyle.accent)
-                .frame(maxWidth: 100)
+                VStack(alignment: .leading, spacing: 12) {
+                    savedDevicesTitle
+                    layoutPicker
+                }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: isGrid ? 2 : 1), spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: isGrid && !dynamicTypeSize.isAccessibilitySize ? 2 : 1), spacing: 12) {
                 ForEach(home.devices) { saved in
                     Button {
                         if let device = coordinator.bluetoothManager.savedPeripheral(saved) {
@@ -152,20 +183,11 @@ struct HomeView: View {
                                 SATProductPlaceholder(size: 64)
                                     .frame(maxWidth: .infinity)
                                 Text("Пристрій SAT")
-                                    .font(SATStyle.font(16, weight: .semibold))
+                                    .satFont(.device)
                                     .frame(maxWidth: .infinity)
                             }
                         } else {
-                            HStack(spacing: 16) {
-                                SATProductPlaceholder(size: 56)
-                                Text("Пристрій SAT")
-                                    .font(SATStyle.font(16, weight: .semibold))
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundStyle(SATStyle.secondary)
-                            }
-                            .padding(14)
-                            .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 14))
+                            savedDeviceListLabel
                         }
                     }
                     .buttonStyle(.plain)
@@ -174,5 +196,43 @@ struct HomeView: View {
         }
         .padding(.top, 24)
         .padding(.bottom, 24)
+    }
+
+    private var savedDevicesTitle: some View {
+        Text("Збережені пристрої")
+            .satFont(.section)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var savedDeviceListLabel: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 16) {
+                SATProductPlaceholder(size: 56)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text("Пристрій SAT").satFont(.device)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(SATStyle.secondary)
+            }
+            if dynamicTypeSize.isAccessibilitySize {
+                Text("Пристрій SAT")
+                    .satFont(.device)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var layoutPicker: some View {
+        Picker("Вигляд пристроїв", selection: $isGrid) {
+            Image(systemName: "list.bullet").tag(false)
+            Image(systemName: "square.grid.2x2").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .tint(SATStyle.accent)
+        .frame(width: 100)
     }
 }

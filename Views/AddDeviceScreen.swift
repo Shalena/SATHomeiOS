@@ -9,17 +9,18 @@ struct AddDeviceScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Пристрої поруч")
-                    .font(SATStyle.font(24, weight: .bold, relativeTo: .title2))
+                    .satFont(.screenTitle)
                 if !bluetooth.bluetoothAvailable {
                     SATCard {
                         Label {
                             Text(bluetooth.statusMessage)
+                                .satFont(.caption)
                         } icon: {
                             Image(systemName: "antenna.radiowaves.left.and.right.slash")
                         }
                         #if targetEnvironment(simulator)
                         Text("Для пошуку фізичного пристрою запустіть застосунок на iPhone.")
-                            .font(SATStyle.font(12))
+                            .satFont(.caption)
                             .foregroundStyle(SATStyle.secondary)
                         #endif
                     }
@@ -27,13 +28,16 @@ struct AddDeviceScreen: View {
                     HStack {
                         ProgressView()
                         Text("Пошук SAT-пристроїв…")
+                            .satFont(.caption)
                     }
                 } else if bluetooth.discoveredDevices.isEmpty {
-                    ContentUnavailableView(
-                        "Пристроїв SAT не знайдено",
-                        systemImage: "sensor",
-                        description: Text("Перевірте, чи пристрій увімкнений і перебуває поруч.")
-                    )
+                    ContentUnavailableView {
+                        Label("Пристроїв SAT не знайдено", systemImage: "sensor")
+                            .satFont(.section)
+                    } description: {
+                        Text("Перевірте, чи пристрій увімкнений і перебуває поруч.")
+                            .satFont(.secondary)
+                    }
                 }
 
                 ForEach(bluetooth.discoveredDevices) { device in
@@ -77,18 +81,18 @@ private struct DiscoveredSATRow: View {
                 HStack {
                     SATProductPlaceholder(size: 64)
                     Text("Пристрій SAT")
-                        .font(SATStyle.font(16, weight: .semibold))
+                        .satFont(.device)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .foregroundStyle(SATStyle.secondary)
                 }
                 if let metadata = device.metadata {
                     Text("S/N: \(metadata.serialNumber.formatted(.number.grouping(.never)))")
-                        .font(SATStyle.font(12))
+                        .satFont(.caption)
                         .foregroundStyle(SATStyle.secondary)
                 }
                 Text(discoveryStatus)
-                    .font(SATStyle.font(12))
+                    .satFont(.caption)
                     .foregroundStyle(SATStyle.secondary)
             }
         }

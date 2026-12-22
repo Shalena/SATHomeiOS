@@ -4,7 +4,8 @@
 <dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Resources/InterVariable.ttf</string>
+		<string>Typography/NunitoSans-Variable.ttf</string>
+		<string>Typography/Montserrat-Variable.ttf</string>
 	</array>
 </dict>
 </plist>

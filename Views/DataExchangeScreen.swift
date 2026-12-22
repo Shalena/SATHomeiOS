@@ -25,7 +25,7 @@ struct DataExchangeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Пристрій SAT")
-                    .font(SATStyle.font(23, weight: .bold, relativeTo: .title2))
+                    .satFont(.device)
                 SATConnectionCard(bluetoothManager: bluetoothManager, device: device)
                 if !isReady {
                     Button("Підключитися") {
@@ -38,14 +38,14 @@ struct DataExchangeScreen: View {
                 if let rx = bluetoothManager.satRX(on: device.peripheral),
                    let status = bluetoothManager.status(for: rx, on: device.peripheral) {
                     Text(status)
-                        .font(SATStyle.font(13))
+                        .satFont(.caption)
                         .foregroundStyle(SATStyle.secondary)
                 }
                 ReplyStatusView(phase: bluetoothManager.replyPhases[device.id] ?? .idle)
 
                 HStack {
                     Text("Повідомлення")
-                        .font(SATStyle.font(18, weight: .bold))
+                        .satFont(.section)
                     Spacer()
                     Text(messages.count.formatted())
                         .foregroundStyle(SATStyle.secondary)
@@ -77,7 +77,7 @@ struct DataExchangeScreen: View {
                 .tint(SATStyle.accent)
                 TextField(format == .text ? "Повідомлення" : "48 65 6C 6C 6F", text: $message, axis: .vertical)
                     .lineLimit(1...4)
-                    .font(SATStyle.font(16))
+                    .modifier(SATMessageInputFont(isHex: format == .hex))
                     .padding(14)
                     .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 12))
                     .textInputAutocapitalization(.never)
@@ -90,7 +90,7 @@ struct DataExchangeScreen: View {
                         Text("Введіть повні HEX-пари, наприклад 48 65.")
                     }
                 }
-                .font(SATStyle.font(12))
+                .satFont(.caption)
                 .foregroundStyle((payload?.count ?? 1025) > 1024 ? SATStyle.accent : SATStyle.secondary)
                 Button("Надіслати") {
                     guard let payload else { return }
@@ -142,6 +142,17 @@ enum MessageFormat: Hashable {
     }
 }
 
+private struct SATMessageInputFont: ViewModifier {
+    let isHex: Bool
+    @ScaledMetric(relativeTo: .body) private var pointSize: CGFloat = 16
+
+    func body(content: Content) -> some View {
+        content.font(isHex
+            ? .system(size: pointSize, design: .monospaced)
+            : Font(SATTypography.body.uiFont(at: pointSize)))
+    }
+}
+
 private struct ReplyStatusView: View {
     let phase: SATReplyPhase
 
@@ -151,17 +162,17 @@ private struct ReplyStatusView: View {
             EmptyView()
         case .waiting:
             Label("Очікуємо повідомлення від пристрою…", systemImage: "clock")
-                .font(SATStyle.font(13))
+                .satFont(.caption)
         case .received:
             Label("Отримано повідомлення від пристрою", systemImage: "arrow.down.circle")
-                .font(SATStyle.font(13))
+                .satFont(.caption)
         case .noResponse:
             Text("Повідомлення від пристрою ще не надійшло. Автоматичного повтору не було.")
-                .font(SATStyle.font(13))
+                .satFont(.caption)
                 .foregroundStyle(SATStyle.secondary)
         case .unknown:
             Text("Результат обміну невідомий. Повідомлення не надсилалося повторно.")
-                .font(SATStyle.font(13))
+                .satFont(.caption)
                 .foregroundStyle(SATStyle.secondary)
         }
     }
@@ -177,14 +188,14 @@ private struct ExchangeMessageRow: View {
                     message.direction == .outgoing ? "З телефона" : "Від пристрою",
                     systemImage: message.direction == .outgoing ? "arrow.up.right" : "arrow.down.left"
                 )
-                .font(SATStyle.font(12, weight: .semibold))
+                .satFont(.caption)
                 Spacer()
                 Text(message.date, style: .time)
-                    .font(SATStyle.font(12))
+                    .satFont(.caption)
                     .foregroundStyle(SATStyle.secondary)
             }
             Text(message.value)
-                .font(SATStyle.font(17))
+                .satFont(.body)
                 .textSelection(.enabled)
             Text(message.data.map { String(format: "%02X", $0) }.joined(separator: " "))
                 .font(.caption.monospaced())
@@ -192,7 +203,7 @@ private struct ExchangeMessageRow: View {
                 .textSelection(.enabled)
             if message.direction == .outgoing {
                 Text(deliveryText)
-                    .font(SATStyle.font(12))
+                    .satFont(.caption)
                     .foregroundStyle(SATStyle.secondary)
             }
         }
