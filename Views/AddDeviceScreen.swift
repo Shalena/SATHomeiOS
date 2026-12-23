@@ -7,7 +7,7 @@ struct AddDeviceScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text("Пристрої поруч")
                     .satFont(.screenTitle)
                 if !bluetooth.bluetoothAvailable {
@@ -26,7 +26,7 @@ struct AddDeviceScreen: View {
                     }
                 } else if bluetooth.isScanning {
                     HStack {
-                        ProgressView()
+                        SATLoader(isActive: bluetooth.isScanning)
                         Text("Пошук SAT-пристроїв…")
                             .satFont(.caption)
                     }
@@ -49,22 +49,23 @@ struct AddDeviceScreen: View {
                     }
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 32)
+            .padding(.horizontal, 12)
+            .padding(.top, 0)
             .padding(.bottom, 24)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
         .modifier(SATNavigationTitle(title: "Додати пристрій"))
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { SATInfoButton() } }
         .safeAreaInset(edge: .bottom) {
             Button("Повторити пошук") { bluetooth.startScan() }
                 .buttonStyle(SATPrimaryButtonStyle())
                 .disabled(!bluetooth.bluetoothAvailable || bluetooth.isScanning)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 12)
                 .padding(.vertical, 12)
-                .background(SATStyle.surface)
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
         }
+        .background(SATScreenBackground(showsHeaderMolecule: true))
         .task { bluetooth.startScan() }
         .onDisappear { bluetooth.stopScan() }
     }
@@ -75,26 +76,51 @@ private struct DiscoveredSATRow: View {
     let hasConflict: Bool
     let select: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var availableAction: Bool { device.isConnectable && !hasConflict }
+    private var readyForAdding: Bool {
+        availableAction && device.metadata?.isValid == true && device.metadata?.isOpenForAdding == true
+    }
+
     var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
         Button(action: select) {
-            SATCard {
-                HStack {
-                    SATProductPlaceholder(size: 64)
-                    Text("Пристрій SAT")
-                        .satFont(.device)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(SATStyle.secondary)
-                }
-                if let metadata = device.metadata {
-                    Text("S/N: \(metadata.serialNumber.formatted(.number.grouping(.never)))")
-                        .satFont(.caption)
-                        .foregroundStyle(SATStyle.secondary)
-                }
-                Text(discoveryStatus)
-                    .satFont(.caption)
+            layout {
+                SATStyle.icon("SATBluetooth")
+                    .resizable()
+                    .frame(width: 16, height: 25)
                     .foregroundStyle(SATStyle.secondary)
+                    .frame(width: 50, height: 50)
+                    .background(SATStyle.disabled, in: RoundedRectangle(cornerRadius: 13))
+                    .accessibilityHidden(true)
+                if dynamicTypeSize.isAccessibilitySize {
+                    Rectangle().fill(SATStyle.border).frame(height: 1)
+                } else {
+                    Rectangle().fill(SATStyle.border).frame(width: 1, height: 64)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Пристрій SAT").satFont(.device)
+                    if let metadata = device.metadata {
+                        Text("S/N: \(metadata.serialNumber.formatted(.number.grouping(.never)))")
+                            .satFont(.caption).foregroundStyle(SATStyle.secondary)
+                    }
+                    Text(discoveryStatus)
+                        .satFont(.status)
+                        .foregroundStyle(readyForAdding ? SATStyle.addReady : SATStyle.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if availableAction {
+                    Image(systemName: "chevron.right").foregroundStyle(SATStyle.secondary)
+                        .accessibilityHidden(true)
+                }
             }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
+            .satCardSurface()
         }
         .buttonStyle(.plain)
         .disabled(!device.isConnectable || hasConflict)

@@ -15,64 +15,98 @@ struct SATBrandLogo: View {
 }
 
 enum SATStyle {
-    // Canonical sRGB values live only in the seven SAT Color Sets.
+    // Canonical sRGB values and Any/Dark variants live in the Asset Catalog.
     static let accent = Color("SATRed")
-    static let ink = Color("SATBlack")
-    static let surface = Color("SATWhite")
-    static let secondary = Color("SATGraphite")
-    static let information = Color("SATTeal")
-    static let border = Color("SATGray")
-    static let card = Color("SATLightGray")
-    static let control = card
+    static let fixedWhite = Color("SATWhite")
+    static let background = Color("SATBackground")
+    static let surface = Color("SATSurface")
+    static let ink = Color("SATPrimaryText")
+    static let secondary = Color("SATSecondaryText")
+    static let information = Color("SATOperationalAccent")
+    static let border = Color("SATDivider")
+    static let card = surface
+    static let control = Color("SATSegmentedBackground")
+    static let selected = Color("SATSegmentedSelected")
+    static let disabled = Color("SATDisabledControl")
+    static let unavailable = Color("SATUnavailableStatus")
     static let connected = information.opacity(0.08)
-    static let connectedText = information
+    static let connectedText = Color("SATActiveStatus")
+    static let addReady = Color("SATAddReadyStatus")
+    static let warningSurface = Color("SATWarningSurface")
+    static let warningTitle = Color("SATWarningTitle")
+    static let warningBody = Color("SATWarningBody")
+    static let warningDivider = Color("SATWarningDivider")
+    static let warningButton = Color("SATWarningButton")
+    static let warningButtonBorder = Color("SATWarningButtonBorder")
 
     @MainActor static func icon(_ name: String) -> Image {
         Image(uiImage: SATIconMask.image(named: name)).renderingMode(.template)
     }
 }
 
-/// Approved Typography Book. Point sizes are the standard Dynamic Type sizes.
+/// I19 Typography Book. Point sizes are the standard Dynamic Type sizes.
 enum SATTypography: String, CaseIterable {
-    case homeTitle, screenTitle, navigation, section, device
-    case body, secondary, caption, metric, button
+    case homeTitle, screenTitle, navigation, section, device, alertTitle, deviceGrid
+    case metric, metricGrid, unit, button, body, secondary, smallButton, caption, status
 
     var pointSize: CGFloat {
         switch self {
-        case .homeTitle: 28
-        case .screenTitle: 24
+        case .homeTitle, .screenTitle: 22
         case .navigation: 20
         case .section: 18
-        case .device, .body, .button: 16
-        case .secondary: 14
-        case .caption: 12
-        case .metric: 32
+        case .device, .button: 16
+        case .alertTitle: 15
+        case .deviceGrid, .body: 14
+        case .metric: 25
+        case .metricGrid: 21
+        case .unit: 19
+        case .secondary, .smallButton: 11.5
+        case .caption: 10.5
+        case .status: 11
         }
     }
 
     var textStyle: Font.TextStyle {
         switch self {
-        case .homeTitle: .title
-        case .screenTitle: .title2
-        case .navigation: .headline
+        case .homeTitle, .screenTitle: .title2
+        case .navigation, .device, .deviceGrid, .alertTitle: .headline
         case .section: .title3
-        case .device: .headline
+        case .metric: .largeTitle
+        case .metricGrid: .title
+        case .unit: .title3
         case .body, .button: .body
         case .secondary: .subheadline
-        case .caption: .caption
-        case .metric: .largeTitle
+        case .smallButton, .caption, .status: .caption
         }
     }
 
     var isHeading: Bool {
         switch self {
-        case .homeTitle, .screenTitle, .navigation, .section, .device: true
+        case .homeTitle, .screenTitle, .navigation, .section, .device, .alertTitle, .deviceGrid: true
         default: false
         }
     }
 
+    var lineHeightMultiple: CGFloat {
+        switch self {
+        case .body: 1.5
+        case .secondary: 1.45
+        case .caption, .status: 1.4
+        case .homeTitle: 1.15
+        case .alertTitle: 1.22
+        default: 1.2
+        }
+    }
+
     var postScriptName: String { isHeading ? "NunitoSans-12ptExtraLight" : "Montserrat-Thin" }
-    var weight: CGFloat { isHeading ? 700 : self == .button ? 600 : 400 }
+    var weight: CGFloat {
+        if isHeading { return 800 }
+        switch self {
+        case .button, .smallButton, .status: return 600
+        case .caption: return 500
+        default: return 400
+        }
+    }
 
     func uiFont(at size: CGFloat? = nil) -> UIFont {
         // The bundled files are variable fonts whose default weights are 200/100.
@@ -101,7 +135,9 @@ private struct SATFontModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.font(Font(typography.uiFont(at: pointSize)))
+        let font = typography.uiFont(at: pointSize)
+        content.font(Font(font))
+            .lineSpacing(max(0, pointSize * typography.lineHeightMultiple - font.lineHeight))
     }
 }
 
@@ -169,9 +205,9 @@ struct SATPrimaryButtonStyle: ButtonStyle {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 22)
-            .padding(.vertical, 16)
-            .foregroundStyle(isEnabled ? SATStyle.surface : SATStyle.secondary)
-            .background(isEnabled ? SATStyle.accent : SATStyle.border, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.vertical, 12)
+            .foregroundStyle(isEnabled ? SATStyle.fixedWhite : SATStyle.secondary)
+            .background(isEnabled ? SATStyle.accent : SATStyle.disabled, in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -186,9 +222,9 @@ struct SATSecondaryButtonStyle: ButtonStyle {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 22)
-            .padding(.vertical, 16)
+            .padding(.vertical, 12)
             .foregroundStyle(isEnabled ? SATStyle.ink : SATStyle.secondary)
-            .background(isEnabled ? SATStyle.control : SATStyle.border, in: RoundedRectangle(cornerRadius: 12))
+            .background(isEnabled ? SATStyle.control : SATStyle.disabled, in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -200,7 +236,7 @@ struct SATCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 16))
+            .satCardSurface()
     }
 }
 
@@ -210,7 +246,7 @@ struct SATProductPlaceholder: View {
     var body: some View {
         Text("SAT")
             // This hidden decorative placeholder behaves like an image; its
-            // lettering stays inside the existing product silhouette until I18.
+            // lettering stays inside the existing fallback product silhouette.
             .font(Font(SATTypography.device.uiFont(at: size * 0.23)))
             .foregroundStyle(SATStyle.secondary)
             .frame(width: size, height: size)
@@ -243,7 +279,7 @@ struct SATDeviceIdentityView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 16))
+        .satCardSurface()
     }
 }
 
@@ -257,7 +293,7 @@ struct SATConnectionCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 16) {
                 Text(title)
-                    .satFont(.caption)
+                    .satFont(.status)
                     .fixedSize(horizontal: false, vertical: true)
                 if phase == .ready {
                     SATStyle.icon("SATBluetooth")
@@ -265,21 +301,20 @@ struct SATConnectionCard: View {
                         .frame(width: 14, height: 22)
                         .accessibilityHidden(true)
                 } else if phase == .connecting || phase == .preparing {
-                    ProgressView()
-                        .controlSize(.small)
+                    SATLoader(isActive: phase == .connecting || phase == .preparing)
                 }
                 Spacer(minLength: 0)
             }
             if let error = bluetoothManager.connectionErrors[device.id] {
                 Text(error)
                     .satFont(.caption)
-                    .foregroundStyle(SATStyle.secondary)
+                    .foregroundStyle(phase == .failed ? SATStyle.warningBody : SATStyle.secondary)
             }
         }
-        .foregroundStyle(phase == .ready ? SATStyle.connectedText : phase == .failed ? SATStyle.accent : SATStyle.ink)
+        .foregroundStyle(phase == .ready ? SATStyle.connectedText : phase == .failed ? SATStyle.warningTitle : SATStyle.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(phase == .ready ? SATStyle.connected : phase == .failed ? SATStyle.accent.opacity(0.08) : SATStyle.card, in: RoundedRectangle(cornerRadius: 12))
+        .satWarningSurface(isWarning: phase == .failed, normal: phase == .ready ? SATStyle.connected : SATStyle.card)
     }
 
     private var title: LocalizedStringKey {
@@ -293,30 +328,6 @@ struct SATConnectionCard: View {
     }
 }
 
-struct SATInfoButton: View {
-    @State private var showsInfo = false
-
-    var body: some View {
-        Button {
-            showsInfo = true
-        } label: {
-            Text("i")
-                .font(.system(size: 16, weight: .bold))
-                .frame(width: 32, height: 32)
-                .foregroundStyle(SATStyle.ink)
-                .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 14))
-                .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Про SAT Home")
-        .alert("SAT Home", isPresented: $showsInfo) {
-            Button("Гаразд", role: .cancel) {}
-        } message: {
-            Text("Додавайте SAT-пристрої до дому та обмінюйтеся з ними даними через Bluetooth.")
-        }
-    }
-}
-
 struct SATNavigationTitle: ViewModifier {
     let title: LocalizedStringKey
 
@@ -324,14 +335,47 @@ struct SATNavigationTitle: ViewModifier {
         content
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(title)
-                        .satFont(.navigation)
-                        .foregroundStyle(SATStyle.ink)
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                SATNavigationHeader(title: title)
             }
-            .toolbarBackground(SATStyle.surface, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+    }
+}
+
+/// Shared app chrome; the underlying NavigationStack still owns the route
+/// and interactive pop gesture. No UIKit appearance or gesture delegates.
+private struct SATNavigationHeader: View {
+    let title: LocalizedStringKey
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack {
+            Text(title)
+                .satFont(.navigation)
+                .foregroundStyle(SATStyle.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 66)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Button { dismiss() } label: {
+                    Image("SATBack")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 7, height: 13)
+                        .foregroundStyle(SATStyle.ink)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Назад")
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+        }
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .padding(.vertical, 5)
+        .background(SATStyle.background)
     }
 }

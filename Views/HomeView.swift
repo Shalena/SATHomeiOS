@@ -2,58 +2,44 @@ import SwiftUI
 
 struct HomeView: View {
     let coordinator: Coordinator
-    @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showSearchSuggestion = false
-    @State private var showSettings = false
     @AppStorage("homeDeviceLayout") private var isGrid = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
+            VStack(alignment: .leading, spacing: 14) {
+                SATHomeHeader(homeName: coordinator.home?.name) { coordinator.path.append(.settings) }
                 if coordinator.storageError {
                     Label("Не вдалося відкрити збережені дані дому.", systemImage: "exclamationmark.triangle")
+                        .satFont(.body)
                         .foregroundStyle(SATStyle.accent)
-                        .padding(.top, 32)
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .satCardSurface()
                 } else if let home = coordinator.home {
-                    savedDevices(home)
+                    SATSavedDevicesSection(home: home, bluetooth: coordinator.bluetoothManager, isGrid: $isGrid) { saved in
+                        if let device = coordinator.bluetoothManager.savedPeripheral(saved) {
+                            coordinator.path.append(.deviceDetails(device))
+                        } else {
+                            showSearchSuggestion = true
+                        }
+                    }
                 } else {
-                    emptyHome
+                    SATEmptyHome()
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 24)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(SATStyle.surface)
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 12) {
-                if coordinator.home == nil && !coordinator.storageError {
-                    // Recovery is outside SC-001; keep the design affordance inactive.
-                    Button("Відновити доступ") {}
-                        .buttonStyle(SATSecondaryButtonStyle())
-                        .disabled(true)
-                        .accessibilityHint("Відновлення доступу поки недоступне")
-                }
-                Button("Додати пристрій") {
-                    coordinator.path.append(.addDevice)
-                }
-                .buttonStyle(SATPrimaryButtonStyle())
-                .disabled(coordinator.storageError)
+            SATHomeActions(homeMissing: coordinator.home == nil, storageError: coordinator.storageError) {
+                coordinator.path.append(.addDevice)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 12)
-            .background(SATStyle.surface)
         }
-        .confirmationDialog("Налаштування", isPresented: $showSettings, titleVisibility: .visible) {
-            Button("Налаштування Bluetooth і мови") {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-            }
-            Button("Скасувати", role: .cancel) {}
-        }
+        .background(SATScreenBackground(showsHeaderMolecule: true))
         .alert("Знайдіть пристрій поблизу", isPresented: $showSearchSuggestion) {
             Button("Знайти пристрій") { coordinator.path.append(.addDevice) }
             Button("Скасувати", role: .cancel) {}
@@ -61,170 +47,165 @@ struct HomeView: View {
             Text("Увімкніть Bluetooth і повторіть пошук цього SAT-пристрою.")
         }
     }
+}
 
-    @ViewBuilder private var header: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 0) {
-                    brand
-                    Spacer()
-                    headerActions
+private struct SATHomeHeader: View {
+    let homeName: String?
+    let settings: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
+                SATBrandLogo(size: 40).accessibilityIdentifier("satBrandLogo")
+                if let homeName, !dynamicTypeSize.isAccessibilitySize {
+                    Rectangle().fill(SATStyle.border).frame(width: 1, height: 32)
+                        .accessibilityHidden(true)
+                    SATHomeName(name: homeName)
                 }
-                #if DEBUG
-                devConsoleButton
-                #endif
-            }
-        } else {
-            HStack(spacing: 0) {
-                brand
-                Spacer()
-                #if DEBUG
-                devConsoleButton
-                #endif
-                headerActions
+                Spacer(minLength: 0)
+                Button(action: settings) {
+                    Image("SATSettingsVector")
+                        .renderingMode(.template)
+                        .resizable()
+                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Налаштування")
             }
             .frame(minHeight: 44)
-        }
-    }
-
-    private var brand: some View {
-        SATBrandLogo(size: 40)
-            .accessibilityIdentifier("satBrandLogo")
-    }
-
-    private var headerActions: some View {
-        HStack(spacing: 0) {
-            Button { showSettings = true } label: {
-                SATStyle.icon("SATSettings")
-                    .frame(width: 24, height: 24)
-                    .frame(width: 44, height: 44)
+            if let homeName, dynamicTypeSize.isAccessibilitySize {
+                SATHomeName(name: homeName)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Налаштування")
-            SATInfoButton()
         }
     }
+}
 
-    #if DEBUG
-    private var devConsoleButton: some View {
-        Button { coordinator.path.append(.devConsole) } label: {
-            Label("Dev console", systemImage: "terminal")
-                .satFont(.button)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
-                .padding(.horizontal, 12)
-                .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 12))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(SATStyle.border, lineWidth: 1)
-                }
-                .contentShape(Rectangle())
+private struct SATHomeActions: View {
+    let homeMissing: Bool
+    let storageError: Bool
+    let add: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if homeMissing && !storageError {
+                Button("Відновити доступ") {}
+                    .buttonStyle(SATSecondaryButtonStyle())
+                    .disabled(true)
+                    .accessibilityHint("Відновлення доступу поки недоступне")
+            }
+            Button("Додати пристрій", action: add)
+                .buttonStyle(SATPrimaryButtonStyle())
+                .disabled(storageError)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("openDevConsole")
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity)
     }
-    #endif
+}
 
-    private var emptyHome: some View {
-        VStack(spacing: 0) {
+private struct SATEmptyHome: View {
+    var body: some View {
+        VStack(spacing: 14) {
             SATStyle.icon("SATEmptyHome")
                 .frame(width: 48, height: 48)
                 .accessibilityHidden(true)
-            Text("У вас ще немає домів")
-                .satFont(.screenTitle)
-                .multilineTextAlignment(.center)
+            Text("У вас ще немає домів").satFont(.screenTitle)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 27)
             Text("Додайте перший пристрій або\nвідкрийте запрошення від власника.")
-                .satFont(.body)
-                .foregroundStyle(SATStyle.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.top, 14)
+                .satFont(.body).foregroundStyle(SATStyle.secondary)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.top, 132)
+        .padding(.top, 80)
         .padding(.bottom, 32)
     }
+}
 
-    private func savedDevices(_ home: SATHome) -> some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Text(home.name)
-                .satFont(.homeTitle)
+private struct SATSavedDevicesSection: View {
+    let home: SATHome
+    let bluetooth: BluetoothManager
+    @Binding var isGrid: Bool
+    let select: (SavedSATDevice) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private let registry = SATProductRegistry()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
             ViewThatFits(in: .horizontal) {
                 HStack {
-                    savedDevicesTitle
+                    SATSavedDevicesTitle()
                     Spacer()
-                    layoutPicker
+                    SATLayoutControl(isGrid: $isGrid)
                 }
-                VStack(alignment: .leading, spacing: 12) {
-                    savedDevicesTitle
-                    layoutPicker
+                VStack(alignment: .leading, spacing: 10) {
+                    SATSavedDevicesTitle()
+                    SATLayoutControl(isGrid: $isGrid)
                 }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: isGrid && !dynamicTypeSize.isAccessibilitySize ? 2 : 1), spacing: 12) {
+            .padding(.top, 8)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+                                    count: isGrid && !dynamicTypeSize.isAccessibilitySize ? 2 : 1),
+                      spacing: isGrid ? 10 : 14) {
                 ForEach(home.devices) { saved in
-                    Button {
-                        if let device = coordinator.bluetoothManager.savedPeripheral(saved) {
-                            coordinator.path.append(.deviceDetails(device))
-                        } else {
-                            showSearchSuggestion = true
-                        }
-                    } label: {
-                        if isGrid {
-                            SATCard {
-                                SATProductPlaceholder(size: 64)
-                                    .frame(maxWidth: .infinity)
-                                Text("Пристрій SAT")
-                                    .satFont(.device)
-                                    .frame(maxWidth: .infinity)
-                            }
-                        } else {
-                            savedDeviceListLabel
-                        }
+                    Button { select(saved) } label: {
+                        SATHomeDeviceCard(product: registry.presentation(for: saved.productID),
+                                          phase: bluetooth.connectionPhases[saved.peripheralID], isGrid: isGrid)
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .padding(.top, 24)
-        .padding(.bottom, 24)
     }
+}
 
-    private var savedDevicesTitle: some View {
-        Text("Збережені пристрої")
-            .satFont(.section)
+private struct SATSavedDevicesTitle: View {
+    var body: some View {
+        Text("Збережені пристрої").satFont(.section)
             .fixedSize(horizontal: false, vertical: true)
     }
+}
 
-    private var savedDeviceListLabel: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 16) {
-                SATProductPlaceholder(size: 56)
-                if !dynamicTypeSize.isAccessibilitySize {
-                    Text("Пристрій SAT").satFont(.device)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(SATStyle.secondary)
+private struct SATHomeDeviceCard: View {
+    let product: SATProductRegistry.Presentation?
+    let phase: SATConnectionPhase?
+    let isGrid: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var connecting: Bool { phase == .connecting || phase == .preparing }
+
+    var body: some View {
+        let vertical = isGrid || dynamicTypeSize.isAccessibilitySize
+        let layout = vertical
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+        layout {
+            SATProductArtwork(artwork: product?.artwork, isOperating: connecting)
+                .frame(maxWidth: vertical ? .infinity : nil)
+            if !vertical {
+                Rectangle().fill(SATStyle.border).frame(width: 1, height: 53)
+                    .accessibilityHidden(true)
             }
-            if dynamicTypeSize.isAccessibilitySize {
-                Text("Пристрій SAT")
-                    .satFont(.device)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(product?.name ?? "Пристрій SAT")
+                    .satFont(isGrid ? .deviceGrid : .device)
                     .fixedSize(horizontal: false, vertical: true)
+                if connecting {
+                    Text("Підключення…").satFont(.status)
+                        .foregroundStyle(SATStyle.connectedText)
+                }
+                // No production metric source exists in SC-001.
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !isGrid {
+                Image(systemName: "chevron.right").foregroundStyle(SATStyle.secondary)
+                    .accessibilityHidden(true)
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 14))
-    }
-
-    private var layoutPicker: some View {
-        Picker("Вигляд пристроїв", selection: $isGrid) {
-            Image(systemName: "list.bullet").tag(false)
-            Image(systemName: "square.grid.2x2").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .tint(SATStyle.accent)
-        .frame(width: 100)
+        .padding(isGrid ? 9 : 6)
+        .padding(.trailing, isGrid ? 0 : 6)
+        .frame(maxWidth: .infinity, minHeight: isGrid ? 153 : 113, alignment: .leading)
+        .satCardSurface()
     }
 }

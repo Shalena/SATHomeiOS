@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @State private var coordinator = Coordinator()
+    @AppStorage("appearanceMode") private var appearanceMode = SATAppearanceMode.system.rawValue
     #if DEBUG
     @Environment(\.scenePhase) private var scenePhase
     #endif
@@ -17,6 +18,12 @@ struct RootView: View {
                     #endif
                     case .addDevice:
                         AddDeviceScreen(coordinator: coordinator)
+                    case .settings:
+                        SATSettingsScreen(coordinator: coordinator)
+                    case .theme:
+                        SATThemeScreen()
+                    case .about:
+                        SATAboutScreen()
                     case .deviceDetails(let device):
                         DeviceDetailsScreen(coordinator: coordinator, device: device)
                     case .exchange(let device):
@@ -24,11 +31,11 @@ struct RootView: View {
                     }
                 }
         }
-        .tint(SATStyle.ink)
+        .tint(SATStyle.information)
         .foregroundStyle(SATStyle.ink)
-        .background(SATStyle.surface)
+        .background(SATStyle.background)
         .satFont(.body)
-        .preferredColorScheme(.light)
+        .preferredColorScheme(SATAppearanceMode.resolve(appearanceMode).colorScheme)
         #if DEBUG
         .onChange(of: scenePhase) { _, phase in
             if phase == .active || phase == .background {

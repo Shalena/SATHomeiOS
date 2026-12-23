@@ -74,7 +74,7 @@ struct DataExchangeScreen: View {
                     Text("HEX").tag(MessageFormat.hex)
                 }
                 .pickerStyle(.segmented)
-                .tint(SATStyle.accent)
+                .tint(SATStyle.information)
                 TextField(format == .text ? "Повідомлення" : "48 65 6C 6C 6F", text: $message, axis: .vertical)
                     .lineLimit(1...4)
                     .modifier(SATMessageInputFont(isHex: format == .hex))
@@ -144,11 +144,12 @@ enum MessageFormat: Hashable {
 
 private struct SATMessageInputFont: ViewModifier {
     let isHex: Bool
-    @ScaledMetric(relativeTo: .body) private var pointSize: CGFloat = 16
+    @ScaledMetric(relativeTo: .body) private var pointSize: CGFloat = SATTypography.body.pointSize
+    @ScaledMetric(relativeTo: .body) private var hexPointSize: CGFloat = 16
 
     func body(content: Content) -> some View {
         content.font(isHex
-            ? .system(size: pointSize, design: .monospaced)
+            ? .system(size: hexPointSize, design: .monospaced)
             : Font(SATTypography.body.uiFont(at: pointSize)))
     }
 }

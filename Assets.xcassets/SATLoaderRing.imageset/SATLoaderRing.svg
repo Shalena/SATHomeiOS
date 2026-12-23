@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-16 -30 820 820"><g id="sat-ring-geometry" fill="#12879F">
+      <path d="M335.4171 84.1349 A301.6091676 301.6091676 0 0 1 692.2963 335.4193" fill="none" stroke="#12879F" stroke-width="48" stroke-linecap="round" />
+      <path d="M145.1382 209.6008 A301.6091676 301.6091676 0 0 0 525.7434 651.3149" fill="none" stroke="#12879F" stroke-width="48" stroke-linecap="round" />
+      <g transform="translate(-1.0196 -1.4131)">
+        <path d="M615 584 L639.5 557" fill="none" stroke="#12879F" stroke-width="48" stroke-linecap="round" />
+        <path fill-rule="evenodd" d="M635 626 A63.5 63.5 0 1 0 508 626 A63.5 63.5 0 1 0 635 626 Z M593.5 626 A22 22 0 1 0 549.5 626 A22 22 0 1 0 593.5 626 Z" />
+      </g>
+      <circle cx="694.2794" cy="408.2908" r="20" />
+    </g>
+  </svg>

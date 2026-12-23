@@ -6,6 +6,9 @@ enum Route: Hashable {
     case devConsole
     #endif
     case addDevice
+    case settings
+    case theme
+    case about
     case deviceDetails(DiscoveredDevice)
     case exchange(DiscoveredDevice)
 }

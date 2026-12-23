@@ -35,7 +35,7 @@ struct DevConsoleScreen: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(SATStyle.surface)
+        .background(SATStyle.background)
         .scrollDismissesKeyboard(.immediately)
         .modifier(SATNavigationTitle(title: "Dev console"))
         .task { model.refreshAddress() }
@@ -50,25 +50,25 @@ struct DevConsoleScreen: View {
     private var status: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label {
-                Text(model.stateTitle).satFont(.caption)
+                Text(model.stateTitle).satFont(.status)
             } icon: {
                 Image(systemName: model.state == .connected ? "checkmark.circle.fill" : "network")
             }
             .accessibilityIdentifier("devConsoleStatus")
-            .foregroundStyle(model.state == .connected ? SATStyle.information : model.networkError != nil ? SATStyle.accent : SATStyle.ink)
+            .foregroundStyle(model.state == .connected ? SATStyle.information : model.networkError != nil ? SATStyle.warningTitle : SATStyle.ink)
             if let peer = model.peerAddress {
                 Text("Комп’ютер: \(peer)")
                     .font(.subheadline.monospaced())
                     .textSelection(.enabled)
             }
             if let error = model.networkError {
-                Text(error).satFont(.caption).foregroundStyle(SATStyle.accent)
+                Text(error).satFont(.caption).foregroundStyle(SATStyle.warningBody)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(model.state == .connected ? SATStyle.connected : model.networkError != nil ? SATStyle.accent.opacity(0.08) : SATStyle.card,
-                    in: RoundedRectangle(cornerRadius: 14))
+        .satWarningSurface(isWarning: model.networkError != nil,
+                           normal: model.state == .connected ? SATStyle.connected : SATStyle.card)
     }
 }
 
@@ -121,7 +121,7 @@ private struct DevConsoleConnectionForm: View {
             }
             Toggle("Не гасити екран, поки DEV Console увімкнена", isOn: $model.keepAwake)
                 .satFont(.secondary)
-                .tint(SATStyle.accent)
+                .tint(SATStyle.information)
             if let error = model.validationError {
                 Text(error).foregroundStyle(SATStyle.accent).satFont(.caption)
             }

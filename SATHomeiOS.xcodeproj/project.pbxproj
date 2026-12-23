@@ -15,6 +15,9 @@
 		8108DF0230D6FB5E00ADE9E0 /* DevBLEModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DF0130D6FB5E00ADE9E0 /* DevBLEModule.swift */; };
 		8108DF0430D6FBA700ADE9E0 /* DevConsoleModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DF0330D6FBA700ADE9E0 /* DevConsoleModel.swift */; };
 		8108DF0630D6FBA700ADE9E0 /* DevConsoleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DF0530D6FBA700ADE9E0 /* DevConsoleScreen.swift */; };
+		813BB14230DBAF3D00A4F532 /* SATSettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813BB14130DBAF3D00A4F532 /* SATSettingsScreen.swift */; };
+		813BB14430DBAF3E00A4F532 /* SATPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813BB14330DBAF3E00A4F532 /* SATPresentation.swift */; };
+		813BB14630DBAF7800A4F532 /* SATMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813BB14530DBAF7800A4F532 /* SATMotion.swift */; };
 		81444ED630BB461D000C83F8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 81444ED530BB461D000C83F8 /* Localizable.xcstrings */; };
 		81444ED730BB461D000C83F8 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 81444ED430BB461D000C83F8 /* InfoPlist.xcstrings */; };
 		81FCA966307530BA0067BBE6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 81FCA963307530BA0067BBE6 /* Assets.xcassets */; };
@@ -58,6 +61,9 @@
 		8108DF0130D6FB5E00ADE9E0 /* DevBLEModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevBLEModule.swift; sourceTree = "<group>"; };
 		8108DF0330D6FBA700ADE9E0 /* DevConsoleModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevConsoleModel.swift; sourceTree = "<group>"; };
 		8108DF0530D6FBA700ADE9E0 /* DevConsoleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevConsoleScreen.swift; sourceTree = "<group>"; };
+		813BB14130DBAF3D00A4F532 /* SATSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATSettingsScreen.swift; sourceTree = "<group>"; };
+		813BB14330DBAF3E00A4F532 /* SATPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATPresentation.swift; sourceTree = "<group>"; };
+		813BB14530DBAF7800A4F532 /* SATMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATMotion.swift; sourceTree = "<group>"; };
 		81444ED430BB461D000C83F8 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		81444ED530BB461D000C83F8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8194B91F30738940002DCE88 /* SATHomeiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SATHomeiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -202,6 +208,9 @@
 				8108DEF930D5BE4800ADE9E0 /* AddDeviceScreen.swift */,
 				8108DEFB30D5BE8B00ADE9E0 /* DataExchangeScreen.swift */,
 				8108DF0530D6FBA700ADE9E0 /* DevConsoleScreen.swift */,
+				813BB14130DBAF3D00A4F532 /* SATSettingsScreen.swift */,
+				813BB14330DBAF3E00A4F532 /* SATPresentation.swift */,
+				813BB14530DBAF7800A4F532 /* SATMotion.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -381,16 +390,19 @@
 				8108DF0630D6FBA700ADE9E0 /* DevConsoleScreen.swift in Sources */,
 				8108DEFC30D5BE8B00ADE9E0 /* DataExchangeScreen.swift in Sources */,
 				8108DF0030D6FAFD00ADE9E0 /* DevLANServer.swift in Sources */,
+				813BB14430DBAF3E00A4F532 /* SATPresentation.swift in Sources */,
 				8108DF0430D6FBA700ADE9E0 /* DevConsoleModel.swift in Sources */,
 				8108DEFA30D5BE4800ADE9E0 /* AddDeviceScreen.swift in Sources */,
 				81FCA96C307530BA0067BBE6 /* SATHomeiOSApp.swift in Sources */,
 				81FCA96D307530BA0067BBE6 /* DiscoveredDevice.swift in Sources */,
 				81FCA96E307530BA0067BBE6 /* BlueManager.swift in Sources */,
+				813BB14630DBAF7800A4F532 /* SATMotion.swift in Sources */,
 				8108DF0230D6FB5E00ADE9E0 /* DevBLEModule.swift in Sources */,
 				81FCA98D307E70820067BBE6 /* Services.swift in Sources */,
 				8108DEF830D5BE4700ADE9E0 /* SATComponents.swift in Sources */,
 				8108DEFE30D6FAC000ADE9E0 /* DevConsoleCore.swift in Sources */,
 				81FCA96F307530BA0067BBE6 /* Coordinator.swift in Sources */,
+				813BB14230DBAF3D00A4F532 /* SATSettingsScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

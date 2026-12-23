@@ -37,11 +37,14 @@ struct TypographyTests {
 
     @Test func stylesMatchApprovedSizesAndDistinctRoles() {
         let expected: [(SATTypography, CGFloat, CGFloat, Font.TextStyle)] = [
-            (.homeTitle, 28, 700, .title), (.screenTitle, 24, 700, .title2),
-            (.navigation, 20, 700, .headline), (.section, 18, 700, .title3),
-            (.device, 16, 700, .headline), (.body, 16, 400, .body),
-            (.secondary, 14, 400, .subheadline), (.caption, 12, 400, .caption),
-            (.metric, 32, 400, .largeTitle), (.button, 16, 600, .body)
+            (.homeTitle, 22, 800, .title2), (.screenTitle, 22, 800, .title2),
+            (.navigation, 20, 800, .headline), (.section, 18, 800, .title3),
+            (.device, 16, 800, .headline), (.alertTitle, 15, 800, .headline),
+            (.deviceGrid, 14, 800, .headline), (.body, 14, 400, .body),
+            (.secondary, 11.5, 400, .subheadline), (.caption, 10.5, 500, .caption),
+            (.metric, 25, 400, .largeTitle), (.metricGrid, 21, 400, .title),
+            (.unit, 19, 400, .title3), (.button, 16, 600, .body),
+            (.smallButton, 11.5, 600, .caption), (.status, 11, 600, .caption)
         ]
         #expect(SATTypography.allCases.count == expected.count)
         for (style, size, weight, textStyle) in expected {

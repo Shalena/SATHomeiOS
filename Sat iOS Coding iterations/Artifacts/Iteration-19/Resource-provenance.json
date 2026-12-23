@@ -1,0 +1,79 @@
+{
+  "baseCommit": "5cbd6599fab577ac3afbd687bb2ceeb933819001",
+  "remoteDocumentationCommit": "9c88c0b",
+  "sources": {
+    "SAT_Home_I19_Redesign_iOS.md": {
+      "expectedSHA256": "8155e7b68c0e3471eed33305205df18143315f07571216e61a685e086504d91c",
+      "actualSHA256": "8155e7b68c0e3471eed33305205df18143315f07571216e61a685e086504d91c"
+    },
+    "assets/SAT_Loader_v8_Search.svg": {
+      "expectedSHA256": "50cff5286f4b7ba609888689782d65d67f4a812aa5faa04680294fd975a2a4a4",
+      "actualSHA256": "50cff5286f4b7ba609888689782d65d67f4a812aa5faa04680294fd975a2a4a4"
+    },
+    "assets/SAT_Logo.svg": {
+      "expectedSHA256": "054b92968592dc4dcfd0a6501083396b1868de471408cf0d5adfb0dbd6f1b778",
+      "actualSHA256": "054b92968592dc4dcfd0a6501083396b1868de471408cf0d5adfb0dbd6f1b778"
+    },
+    "assets/brand-molecule-traced.svg": {
+      "expectedSHA256": "a199d55addeb5ebf9a117f151843b15dacfa272996094fcc3cb209841a02188b",
+      "actualSHA256": "a199d55addeb5ebf9a117f151843b15dacfa272996094fcc3cb209841a02188b"
+    },
+    "assets/brand_molecule_mask_reference.webp": {
+      "expectedSHA256": "539e7e9924782c6120e84681ff3f622c2581c4ea14193da694edcb057b2aaff4",
+      "actualSHA256": "539e7e9924782c6120e84681ff3f622c2581c4ea14193da694edcb057b2aaff4"
+    },
+    "assets/footer_texture_reference.webp": {
+      "expectedSHA256": "cbfb94a019081d1382278f308b456e606c34b4cceae28d2c4998ee8978acd412",
+      "actualSHA256": "cbfb94a019081d1382278f308b456e606c34b4cceae28d2c4998ee8978acd412"
+    },
+    "assets/product_boiler.webp": {
+      "expectedSHA256": "f407962b263ac611b67b3c253ea9b77b0d4ef75f6603473b5ff0cd671467b80c",
+      "actualSHA256": "f407962b263ac611b67b3c253ea9b77b0d4ef75f6603473b5ff0cd671467b80c"
+    },
+    "assets/product_thermostat_stub.png": {
+      "expectedSHA256": "45667ab08048bb4267fa144f785e6897e9a6a5b6346a570817f3bcfc45aa024f",
+      "actualSHA256": "45667ab08048bb4267fa144f785e6897e9a6a5b6346a570817f3bcfc45aa024f"
+    },
+    "assets/product_wattmeter_stub.png": {
+      "expectedSHA256": "e2dbe13cd68b0bf1068585b031dd5902766ea55665b9fef6ddc2068bebaeb7fd",
+      "actualSHA256": "e2dbe13cd68b0bf1068585b031dd5902766ea55665b9fef6ddc2068bebaeb7fd"
+    },
+    "reference/Figma_Corrections_pending.md": {
+      "expectedSHA256": "bae25fa46e5b7ebb6894a1f50bc5e6f16c125c6c927c4fdd73ff79ec97a89e51",
+      "actualSHA256": "bae25fa46e5b7ebb6894a1f50bc5e6f16c125c6c927c4fdd73ff79ec97a89e51"
+    },
+    "reference/approved_Figma_spec.md": {
+      "expectedSHA256": "f815fd39a797ec43edfbe0ce485bd6b829255198d186cf77c7c889be26cd908e",
+      "actualSHA256": "f815fd39a797ec43edfbe0ce485bd6b829255198d186cf77c7c889be26cd908e"
+    },
+    "reference/prototype.html": {
+      "expectedSHA256": "2031ce3e8e24c8d550a3a13e4bd9d36f54e31043efcc655dbba29d28db7c8000",
+      "actualSHA256": "2031ce3e8e24c8d550a3a13e4bd9d36f54e31043efcc655dbba29d28db7c8000"
+    }
+  },
+  "derivedAssets": {
+    "Assets.xcassets/SATLoaderAnchor.imageset/SATLoaderAnchor.svg": {
+      "sha256": "a0166266bfe4d33ba790a65d4623f3c8e18b9a0ef1f4138e50f076b628207bbb",
+      "viewBox": "-16 -30 820 820",
+      "width": "256",
+      "height": "256"
+    },
+    "Assets.xcassets/SATLoaderRing.imageset/SATLoaderRing.svg": {
+      "sha256": "2bd5222a737f1f20d8421b0d9381b18c174f876b1c8a28b2198ae2e0d20597b6",
+      "viewBox": "-16 -30 820 820",
+      "width": "256",
+      "height": "256"
+    },
+    "Assets.xcassets/SATProductBoiler.imageset/product_boiler.png": {
+      "sha256": "749aefb822bf0ec89da5fb66d25c61b4e542eadf7856a6d9464fd8883e060d1b"
+    },
+    "Assets.xcassets/SATFooterTexture.imageset/footer_texture.png": {
+      "sha256": "a202325e8d2809769c89fd169df7931eec1ba85b7bc690784eb7a8d3ec28ebfe"
+    }
+  },
+  "tests": "not run — explicit confirmation not received",
+  "brandingI18": {
+    "Assets.xcassets/SATLogo.imageset/SATLogo.svg": "054b92968592dc4dcfd0a6501083396b1868de471408cf0d5adfb0dbd6f1b778",
+    "Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png": "288feedce3f07a7213039dca82190008726154af31bfadd712b554b380f275fc"
+  }
+}

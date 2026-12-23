@@ -237,7 +237,7 @@ private struct ReadCharacteristicView: View {
                 bluetoothManager.readValue(for: characteristic, from: peripheral)
             }
             .satFont(.button)
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(SATPrimaryButtonStyle())
         }
         .onAppear {
             bluetoothManager.readValue(for: characteristic, from: peripheral)
@@ -288,7 +288,7 @@ private struct WriteCharacteristicView: View {
                     }
                 }
                 .satFont(.button)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SATPrimaryButtonStyle())
                 .disabled(message.isEmpty || !bluetoothManager.canSend(to: characteristic, on: peripheral))
 
                 if let status = bluetoothManager.status(for: characteristic, on: peripheral) {
@@ -394,7 +394,7 @@ private struct SubscriptionCharacteristicView: View {
                 )
             }
             .satFont(.button)
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(SATPrimaryButtonStyle())
 
             if let status = bluetoothManager.status(for: characteristic, on: peripheral) {
                 Text(status)

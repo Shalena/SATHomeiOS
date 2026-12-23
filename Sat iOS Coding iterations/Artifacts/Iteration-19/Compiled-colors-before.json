@@ -1,0 +1,101 @@
+[
+  {
+    "AssetType": "Color",
+    "Color components": [
+      0.9411764740943909,
+      0.9490196108818054,
+      0.9529411792755127,
+      0.00392156862745098
+    ],
+    "Colorspace": "srgb",
+    "Idiom": "universal",
+    "Name": "SATBackground",
+    "NameIdentifier": 14668,
+    "Scale": 1,
+    "SHA1Digest": "70DED6004EE7F1CFEE9B5C4082C7D09A01CDE21CBBF8238F3C7A7BADEDAF5DA8",
+    "SizeOnDisk": 260
+  },
+  {
+    "Appearance": "UIAppearanceDark",
+    "AssetType": "Color",
+    "Color components": [
+      0.13333334028720856,
+      0.14901961386203766,
+      0.16078431904315948,
+      0.00392156862745098
+    ],
+    "Colorspace": "srgb",
+    "Idiom": "universal",
+    "Name": "SATBackground",
+    "NameIdentifier": 14668,
+    "Scale": 1,
+    "SHA1Digest": "6B62C598CAE22D86E18E40D0A6A30CAE411D5F4256D426222C34F414D18EA888",
+    "SizeOnDisk": 260
+  },
+  {
+    "AssetType": "Color",
+    "Color components": [
+      0.12156862765550613,
+      0.1411764770746231,
+      0.15294118225574493,
+      0.00392156862745098
+    ],
+    "Colorspace": "srgb",
+    "Idiom": "universal",
+    "Name": "SATPrimaryText",
+    "NameIdentifier": 34895,
+    "Scale": 1,
+    "SHA1Digest": "B022F41193B7D84A52760A2F3E46A811A41E2F654198463C225885DD02A4A32B",
+    "SizeOnDisk": 260
+  },
+  {
+    "Appearance": "UIAppearanceDark",
+    "AssetType": "Color",
+    "Color components": [
+      0.9647058844566345,
+      0.9686274528503418,
+      0.9686274528503418,
+      0.00392156862745098
+    ],
+    "Colorspace": "srgb",
+    "Idiom": "universal",
+    "Name": "SATPrimaryText",
+    "NameIdentifier": 34895,
+    "Scale": 1,
+    "SHA1Digest": "254296461C885EB300E6787E114FA8705AFAD76F24300EDBF7E0489CBD3677F8",
+    "SizeOnDisk": 260
+  },
+  {
+    "AssetType": "Color",
+    "Color components": [
+      1,
+      1,
+      1,
+      0.00392156862745098
+    ],
+    "Colorspace": "srgb",
+    "Idiom": "universal",
+    "Name": "SATSurface",
+    "NameIdentifier": 3788,
+    "Scale": 1,
+    "SHA1Digest": "9804DE779C0E447429E1DA18FBBFDAA6C59CE1BB975B07E9279EA510A3B73560",
+    "SizeOnDisk": 260
+  },
+  {
+    "Appearance": "UIAppearanceDark",
+    "AssetType": "Color",
+    "Color components": [
+      0.1882352977991104,
+      0.2078431397676468,
+      0.21960784494876862,
+      0.00392156862745098
+    ],
+    "Colorspace": "srgb",
+    "Idiom": "universal",
+    "Name": "SATSurface",
+    "NameIdentifier": 3788,
+    "Scale": 1,
+    "SHA1Digest": "494B27C69E8767F9B8E270EF9E9216E1422CBE2272CB6DF4213FD2001BC93983",
+    "SizeOnDisk": 260
+  }
+]

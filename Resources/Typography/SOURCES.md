@@ -12,13 +12,13 @@ there is no runtime download.
 
 CoreText reports base PostScript names `NunitoSans-12ptExtraLight` and
 `Montserrat-Thin`. These names identify the variable fonts, not the weight
-used by the UI. SATTypography explicitly sets `wght` to 700 for Nunito Sans,
-400 for Montserrat text, and 600 for Montserrat buttons. Nunito Sans also
+used by the UI. SATTypography explicitly sets `wght` to 800 for Nunito Sans,
+400 for Montserrat text/metrics, 500 for captions, and 600 for buttons/statuses (I19). Nunito Sans also
 uses `wdth=100`, `opsz=12`, `YTLC=500` to match the approved Figma styles.
 
 Nunito Sans axes: wght 200–1000 (default 200), wdth 75–125 (100),
 opsz 6–12 (12), YTLC 440–540 (500). Montserrat: wght 100–900 (100).
-Native iOS tests verify the effective axes, including default axes omitted
+Native iOS tests are maintained to verify the effective axes, including default axes omitted
 from CTFontCopyVariation, registration, glyph fallback, and Dynamic Type.
 
 The Typography folder is copied as a folder resource into the app target,

@@ -44,6 +44,7 @@ struct DeviceDetailsScreen: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
+        .background(SATStyle.background.ignoresSafeArea())
         .modifier(SATNavigationTitle(title: "Інформація про пристрій"))
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 12) {
@@ -73,7 +74,7 @@ struct DeviceDetailsScreen: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
-            .background(SATStyle.surface)
+            .background(SATStyle.background)
         }
         .task {
             if phase == .disconnected { bluetooth.connect(device.peripheral) }
@@ -148,7 +149,7 @@ private struct CreateHomeSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(SATStyle.card)
+            .background(SATStyle.background)
             .foregroundStyle(SATStyle.ink)
             .navigationTitle(coordinator.home == nil ? "Створити дім" : "Додати до дому")
             .navigationBarTitleDisplayMode(.inline)
@@ -169,7 +170,7 @@ private struct CreateHomeSheet: View {
                 Text("Перевірте підключення та назву дому й спробуйте ще раз.")
             }
         }
-        .tint(SATStyle.accent)
+        .tint(SATStyle.information)
     }
 
     private var canAdd: Bool {

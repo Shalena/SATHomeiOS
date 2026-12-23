@@ -61,7 +61,7 @@ final class LogoUITests: XCTestCase {
         XCTAssertEqual(logo.firstMatch.frame.width, 40, accuracy: 0.5)
         XCTAssertEqual(logo.firstMatch.frame.height, 40, accuracy: 0.5)
         XCTAssertTrue(app.buttons["Налаштування"].isHittable)
-        XCTAssertTrue(app.buttons["Про SAT Home"].isHittable)
+        XCTAssertFalse(app.buttons["Про SAT Home"].exists) // I19 moves global Info into Settings/About.
         XCTAssertTrue(app.buttons["openDevConsole"].isHittable)
         XCTAssertEqual(app.buttons["openDevConsole"].label, "Dev console")
         capture(app, named: "I18-\(suffix)-HOME")
