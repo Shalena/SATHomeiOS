@@ -173,6 +173,30 @@
         }
       }
     },
+    "appLanguage.system" : {
+      "comment" : "App Language option that follows the iPhone language.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "System"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Системный"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Системна"
+          }
+        }
+      }
+    },
     "BLE write acknowledged by the peripheral (transport only)." : {
       "comment" : "BLE write acknowledgment message.",
       "extractionState" : "stale",

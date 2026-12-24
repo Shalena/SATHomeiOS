@@ -78,31 +78,49 @@ struct SATThemeScreen: View {
 /// In-app language choice. Each name is written in its own language and is
 /// never translated. The choice is stored as the app's `AppleLanguages`
 /// override, which iOS applies to the bundle on the next launch.
+///
+/// `.system` (the default) stores nothing, so iOS picks the first of uk/ru/en
+/// from the iPhone's language list; with no match it falls back to the
+/// development region, which Info.plist sets to `uk`.
 enum SATAppLanguage: String, CaseIterable, Identifiable {
-    case uk, ru, en
+    case system, uk, ru, en
     var id: String { rawValue }
 
-    var nativeName: String {
+    var title: Text {
         switch self {
-        case .uk: "Українська"
-        case .ru: "Русский"
-        case .en: "English"
+        // Separate key from the theme's «Системна»: the Russian form differs
+        // («Системный» язык vs «Системная» тема).
+        case .system: Text(String(localized: "appLanguage.system", defaultValue: "System",
+                                  comment: "App Language option that follows the iPhone language."))
+        case .uk: Text(verbatim: "Українська")
+        case .ru: Text(verbatim: "Русский")
+        case .en: Text(verbatim: "English")
         }
     }
 
     private static let overrideKey = "AppleLanguages"
 
-    /// The language the app will use: the stored override (or the system
-    /// preference list) resolved against the supported localizations.
-    static func current(defaults: UserDefaults = .standard) -> Self {
-        let preferences = defaults.stringArray(forKey: overrideKey) ?? Locale.preferredLanguages
-        let supported = allCases.map(\.rawValue)
-        let resolved = Bundle.preferredLocalizations(from: supported, forPreferences: preferences).first
-        return resolved.flatMap(Self.init(rawValue:)) ?? .uk
+    /// The stored choice. Only a manual choice is written to the app's own
+    /// defaults domain; the standard search list also contains the iPhone's
+    /// global `AppleLanguages`, so the app domain is read directly.
+    static func current(defaults: UserDefaults = .standard,
+                        domain: String? = Bundle.main.bundleIdentifier) -> Self {
+        guard let domain,
+              let stored = defaults.persistentDomain(forName: domain)?[overrideKey] as? [String],
+              let first = stored.first,
+              let code = Locale.Language(identifier: first).languageCode?.identifier,
+              let language = Self(rawValue: code), language != .system
+        else { return .system }
+        return language
     }
 
     func select(defaults: UserDefaults = .standard) {
-        defaults.set([rawValue], forKey: Self.overrideKey)
+        if self == .system {
+            // Removing the app-level override makes iOS use the iPhone list again.
+            defaults.removeObject(forKey: Self.overrideKey)
+        } else {
+            defaults.set([rawValue], forKey: Self.overrideKey)
+        }
     }
 }
 
@@ -114,7 +132,7 @@ struct SATLanguageScreen: View {
         SATSettingsPage(topSpacing: 26) {
             VStack(spacing: 14) {
                 ForEach(SATAppLanguage.allCases) { language in
-                    SATChoiceCard(title: Text(verbatim: language.nativeName),
+                    SATChoiceCard(title: language.title,
                                   isSelected: selected == language) {
                         guard language != selected else { return }
                         language.select()
