@@ -22,6 +22,8 @@ struct RootView: View {
                         SATSettingsScreen(coordinator: coordinator)
                     case .theme:
                         SATThemeScreen()
+                    case .language:
+                        SATLanguageScreen()
                     case .about:
                         SATAboutScreen()
                     case .deviceDetails(let device):

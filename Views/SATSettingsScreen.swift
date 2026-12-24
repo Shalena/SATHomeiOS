@@ -25,7 +25,6 @@ enum SATAppearanceMode: String, CaseIterable, Identifiable {
 
 struct SATSettingsScreen: View {
     let coordinator: Coordinator
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         SATSettingsPage(topSpacing: 26) {
@@ -36,8 +35,9 @@ struct SATSettingsScreen: View {
                     coordinator.path.append(.theme)
                 }
                 SATSettingsRowDivider()
-                // Language is still switched by iOS on the app's system page.
-                SATSettingsRow(title: "Мова застосунку", symbol: "globe", action: openApplicationSettings)
+                SATSettingsRow(title: "Мова застосунку", symbol: "globe") {
+                    coordinator.path.append(.language)
+                }
                 SATSettingsRowDivider()
                 SATSettingsRow(title: "Про застосунок", symbol: "info.circle") {
                     coordinator.path.append(.about)
@@ -53,10 +53,6 @@ struct SATSettingsScreen: View {
             .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: 17))
         }
         .modifier(SATNavigationTitle(title: "Налаштування"))
-    }
-
-    private func openApplicationSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 }
 
@@ -76,6 +72,63 @@ struct SATThemeScreen: View {
             }
         }
         .modifier(SATNavigationTitle(title: "Тема оформлення"))
+    }
+}
+
+/// In-app language choice. Each name is written in its own language and is
+/// never translated. The choice is stored as the app's `AppleLanguages`
+/// override, which iOS applies to the bundle on the next launch.
+enum SATAppLanguage: String, CaseIterable, Identifiable {
+    case uk, ru, en
+    var id: String { rawValue }
+
+    var nativeName: String {
+        switch self {
+        case .uk: "Українська"
+        case .ru: "Русский"
+        case .en: "English"
+        }
+    }
+
+    private static let overrideKey = "AppleLanguages"
+
+    /// The language the app will use: the stored override (or the system
+    /// preference list) resolved against the supported localizations.
+    static func current(defaults: UserDefaults = .standard) -> Self {
+        let preferences = defaults.stringArray(forKey: overrideKey) ?? Locale.preferredLanguages
+        let supported = allCases.map(\.rawValue)
+        let resolved = Bundle.preferredLocalizations(from: supported, forPreferences: preferences).first
+        return resolved.flatMap(Self.init(rawValue:)) ?? .uk
+    }
+
+    func select(defaults: UserDefaults = .standard) {
+        defaults.set([rawValue], forKey: Self.overrideKey)
+    }
+}
+
+struct SATLanguageScreen: View {
+    @State private var selected = SATAppLanguage.current()
+    @State private var showsRestartNotice = false
+
+    var body: some View {
+        SATSettingsPage(topSpacing: 26) {
+            VStack(spacing: 14) {
+                ForEach(SATAppLanguage.allCases) { language in
+                    SATChoiceCard(title: Text(verbatim: language.nativeName),
+                                  isSelected: selected == language) {
+                        guard language != selected else { return }
+                        language.select()
+                        selected = language
+                        showsRestartNotice = true
+                    }
+                    .accessibilityIdentifier("appLanguage-\(language.rawValue)")
+                }
+            }
+        }
+        .modifier(SATNavigationTitle(title: "Мова застосунку"))
+        .alert("Мова зміниться після перезапуску застосунку.", isPresented: $showsRestartNotice) {
+            Button("Гаразд", role: .cancel) {}
+        }
     }
 }
 
@@ -160,7 +213,7 @@ private struct SATSettingsRowDivider: View {
     }
 }
 
-/// Selectable card used by Appearance (and the future language list).
+/// Selectable card used by Appearance and App Language.
 struct SATChoiceCard: View {
     let title: Text
     let isSelected: Bool
@@ -244,6 +297,14 @@ private struct SATPressableRowStyle: ButtonStyle {
 
 #Preview("Тема оформлення — темна") {
     NavigationStack { SATThemeScreen() }.preferredColorScheme(.dark)
+}
+
+#Preview("Мова застосунку — світла") {
+    NavigationStack { SATLanguageScreen() }.preferredColorScheme(.light)
+}
+
+#Preview("Мова застосунку — темна") {
+    NavigationStack { SATLanguageScreen() }.preferredColorScheme(.dark)
 }
 
 #Preview("Про застосунок — світла") {

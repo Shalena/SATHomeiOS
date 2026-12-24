@@ -8,6 +8,7 @@ enum Route: Hashable {
     case addDevice
     case settings
     case theme
+    case language
     case about
     case deviceDetails(DiscoveredDevice)
     case exchange(DiscoveredDevice)
