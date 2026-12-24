@@ -7,10 +7,9 @@
 - Для ітерацій 01–04 окремих MD-знімків у перевірених джерелах не знайдено; ітерація 15 представлена Figma handoff, а не окремим знімком.
 - Це історичний архів; старі рішення можуть бути замінені наступними ітераціями. Поточна специфікація — Confluence та актуальна Figma. Для продовження роботи почати зі знімка останньої ітерації.
 
-## Поточна ітерація — 16
+## Поточна ітерація — 21
 
-- [Знімок ітерації 16](SAT_Home_Iteration_16_Snapshot.md)
-- [Завдання Codex: Color Book iOS](SAT_Home_I16_Color_Book_iOS.md)
+- [Знімок ітерації 21](SAT_Home_Iteration_21_Snapshot.md)
 
 ## Файли архіву
 
@@ -78,6 +77,14 @@
 
 - [SAT_Home_I16_Color_Book_iOS.md](SAT_Home_I16_Color_Book_iOS.md)
 - [SAT_Home_Iteration_16_Snapshot.md](SAT_Home_Iteration_16_Snapshot.md)
+
+### Ітерація 19
+
+- [SAT_Home_Iteration_19_Snapshot.md](SAT_Home_Iteration_19_Snapshot.md)
+
+### Ітерація 21
+
+- [SAT_Home_Iteration_21_Snapshot.md](SAT_Home_Iteration_21_Snapshot.md)
 
 ## Джерела
 
