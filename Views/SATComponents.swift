@@ -229,6 +229,29 @@ struct SATSecondaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Style Book single-choice indicator: a 24 pt ring, filled with a centred
+/// dot when selected. Purely decorative — the containing control carries the
+/// label and the `.isSelected` trait for VoiceOver.
+struct SATRadio: View {
+    let isSelected: Bool
+
+    var body: some View {
+        ZStack {
+            // strokeBorder keeps the outer diameter at exactly 24 pt.
+            Circle()
+                .strokeBorder(isSelected ? SATStyle.information : SATStyle.border,
+                              lineWidth: isSelected ? 2.2 : 1.8)
+            if isSelected {
+                Circle()
+                    .fill(SATStyle.information)
+                    .frame(width: 11.2, height: 11.2)
+            }
+        }
+        .frame(width: 24, height: 24)
+        .accessibilityHidden(true)
+    }
+}
+
 struct SATCard<Content: View>: View {
     @ViewBuilder let content: Content
 

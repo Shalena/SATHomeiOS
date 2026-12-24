@@ -227,15 +227,10 @@ struct SATChoiceCard: View {
                     .foregroundStyle(SATStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if isSelected {
-                    Text(verbatim: "✓")
-                        .satFont(.section)
-                        .foregroundStyle(SATStyle.accent)
-                        .accessibilityHidden(true)
-                }
+                SATRadio(isSelected: isSelected)
             }
             .padding(.leading, 20)
-            .padding(.trailing, 23)
+            .padding(.trailing, 20)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 54)
             .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: 17))
