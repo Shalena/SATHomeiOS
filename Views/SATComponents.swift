@@ -241,18 +241,41 @@ struct SATCard<Content: View>: View {
 }
 
 struct SATProductPlaceholder: View {
-    var size: CGFloat = 64
+    // Same frame as approved product artwork in `SATProductArtwork`.
+    var width: CGFloat = 88
+    var height: CGFloat = 90
+
+    /// The PDF canvas is centred, but its baked-in soft shadow sits below the
+    /// device, so the solid body is drawn up and to the left of the canvas
+    /// centre (measured: 1.8% of the side horizontally, 5% vertically). Shift
+    /// it back so the body is centred like the other product artwork.
+    private static let bodyCentreCorrection = CGSize(width: 0.018, height: 0.05)
 
     var body: some View {
-        Text("SAT")
-            // This hidden decorative placeholder behaves like an image; its
-            // lettering stays inside the existing fallback product silhouette.
-            .font(Font(SATTypography.device.uiFont(at: size * 0.23)))
-            .foregroundStyle(SATStyle.secondary)
-            .frame(width: size, height: size)
-            .background(SATStyle.border, in: RoundedRectangle(cornerRadius: 14))
+        // Decorative artwork for an unrecognized device; the SAT lettering is
+        // part of the vector asset itself.
+        let side = min(width, height)
+        Image(.satUnknownDevice)
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .offset(x: side * Self.bodyCentreCorrection.width,
+                    y: side * Self.bodyCentreCorrection.height)
+            .frame(width: width, height: height)
             .accessibilityHidden(true)
     }
+}
+
+#Preview("Unknown device artwork — call sites") {
+    VStack(spacing: 16) {
+        HStack(spacing: 24) {
+            SATProductArtwork(artwork: nil, isOperating: true)
+            SATProductArtwork(artwork: .thermostat, isOperating: true)
+        }
+        SATDeviceIdentityView(serialNumber: 123456, productID: nil)
+    }
+    .padding(16)
+    .background(SATScreenBackground())
 }
 
 struct SATDeviceIdentityView: View {
@@ -265,7 +288,7 @@ struct SATDeviceIdentityView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             : AnyLayout(HStackLayout(spacing: 16))
         layout {
-            SATProductPlaceholder(size: 92)
+            SATProductPlaceholder()
             VStack(alignment: .leading, spacing: 8) {
                 Text("Пристрій SAT")
                     .satFont(.device)

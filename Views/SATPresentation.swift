@@ -164,7 +164,7 @@ struct SATProductArtwork: View {
                     .frame(width: 88, height: 90)
                     .shadow(color: Color("SATDeviceShadow"), radius: 2.5, x: 0, y: 5)
             } else {
-                SATProductPlaceholder(size: 64)
+                SATProductPlaceholder()
             }
         }
         .frame(width: 100, height: 100)
