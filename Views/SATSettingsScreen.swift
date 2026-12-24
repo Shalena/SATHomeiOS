@@ -28,32 +28,30 @@ struct SATSettingsScreen: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        List {
-            Button { coordinator.path.append(.theme) } label: {
-                SATSettingsLabel(title: "Тема оформлення", symbol: "circle.lefthalf.filled")
-            }.satSettingsRow()
-            Button(action: openApplicationSettings) {
-                SATSettingsLabel(title: "Bluetooth", symbol: nil)
-            }.satSettingsRow()
-            Button(action: openApplicationSettings) {
-                SATSettingsLabel(title: "Мова застосунку", symbol: "globe")
-            }.satSettingsRow()
-            Button { coordinator.path.append(.about) } label: {
-                SATSettingsLabel(title: "Про застосунок", symbol: "info.circle")
-            }.satSettingsRow()
-            #if DEBUG
-            Button { coordinator.path.append(.devConsole) } label: {
-                SATSettingsLabel(verbatim: "Dev Console", symbol: "terminal")
+        SATSettingsPage(topSpacing: 26) {
+            // One shared card; rows are separated by inset dividers and the
+            // last row has none.
+            VStack(spacing: 0) {
+                SATSettingsRow(title: "Тема оформлення", symbol: "circle.lefthalf.filled") {
+                    coordinator.path.append(.theme)
+                }
+                SATSettingsRowDivider()
+                // Language is still switched by iOS on the app's system page.
+                SATSettingsRow(title: "Мова застосунку", symbol: "globe", action: openApplicationSettings)
+                SATSettingsRowDivider()
+                SATSettingsRow(title: "Про застосунок", symbol: "info.circle") {
+                    coordinator.path.append(.about)
+                }
+                #if DEBUG
+                SATSettingsRowDivider()
+                SATSettingsRow(title: "Консоль розробника", symbol: "terminal") {
+                    coordinator.path.append(.devConsole)
+                }
+                .accessibilityIdentifier("openDevConsole")
+                #endif
             }
-            .accessibilityIdentifier("openDevConsole")
-            .satSettingsRow()
-            #endif
+            .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: 17))
         }
-        .satFont(.body)
-        .foregroundStyle(SATStyle.ink)
-        .listRowBackground(SATStyle.surface)
-        .scrollContentBackground(.hidden)
-        .background(SATStyle.background)
         .modifier(SATNavigationTitle(title: "Налаштування"))
     }
 
@@ -62,105 +60,196 @@ struct SATSettingsScreen: View {
     }
 }
 
-private struct SATSettingsLabel: View {
-    let title: Text
-    let symbol: String?
-
-    init(title: LocalizedStringKey, symbol: String?) {
-        self.title = Text(title)
-        self.symbol = symbol
-    }
-
-    init(verbatim title: String, symbol: String?) {
-        self.title = Text(verbatim: title)
-        self.symbol = symbol
-    }
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Group {
-                if let symbol {
-                    Image(systemName: symbol).font(.system(size: 21, weight: .regular))
-                } else {
-                    SATBluetoothGlyph().stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-                        .frame(width: 13, height: 22)
-                }
-            }
-            .frame(width: 28, height: 28)
-            .accessibilityHidden(true)
-            title.fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(SATStyle.ink)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-}
-
-private struct SATBluetoothGlyph: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.height * 0.25))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.height * 0.75))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.height * 0.25))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.height * 0.75))
-        return path
-    }
-}
-
 struct SATThemeScreen: View {
     @AppStorage("appearanceMode") private var rawMode = SATAppearanceMode.system.rawValue
 
     var body: some View {
-        List(SATAppearanceMode.allCases) { mode in
-            Button { rawMode = mode.rawValue } label: {
-                HStack {
-                    Text(mode.title)
-                    Spacer()
-                    if SATAppearanceMode.resolve(rawMode) == mode {
-                        Image(systemName: "checkmark").foregroundStyle(SATStyle.information)
+        SATSettingsPage(topSpacing: 26) {
+            VStack(spacing: 14) {
+                ForEach(SATAppearanceMode.allCases) { mode in
+                    SATChoiceCard(title: Text(mode.title),
+                                  isSelected: SATAppearanceMode.resolve(rawMode) == mode) {
+                        rawMode = mode.rawValue
                     }
+                    .accessibilityIdentifier("appearanceMode-\(mode.rawValue)")
                 }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
-            .accessibilityAddTraits(SATAppearanceMode.resolve(rawMode) == mode ? .isSelected : [])
-            .accessibilityIdentifier("appearanceMode-\(mode.rawValue)")
-            .listRowBackground(SATStyle.surface)
         }
-        .satFont(.body)
-        .foregroundStyle(SATStyle.ink)
-        .scrollContentBackground(.hidden)
-        .background(SATStyle.background)
         .modifier(SATNavigationTitle(title: "Тема оформлення"))
     }
 }
 
 struct SATAboutScreen: View {
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+    }
+    private var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+    }
+
     var body: some View {
-        List {
-            Text(verbatim: "SAT Home").satFont(.screenTitle).satSettingsRow()
-            LabeledContent("Версія", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—").satSettingsRow()
-            LabeledContent("Збірка", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—").satSettingsRow()
-            LabeledContent("Виробник", value: "—").satSettingsRow()
-            LabeledContent("Підтримка", value: "—").satSettingsRow()
-            Text("Додавайте SAT-пристрої до дому та обмінюйтеся з ними даними через Bluetooth.")
-                .foregroundStyle(SATStyle.secondary)
-                .satSettingsRow()
+        SATSettingsPage(topSpacing: 26) {
+            VStack(spacing: 14) {
+                SATInfoCard(title: "Назва застосунку", value: "SAT Home")
+                SATInfoCard(title: "Версія", value: version)
+                SATInfoCard(title: "Номер збірки", value: build)
+                // No approved manufacturer or support data yet.
+                SATInfoCard(title: "Виробник", value: "—")
+                SATInfoCard(title: "Контакти підтримки", value: "—")
+            }
         }
-        .satFont(.body)
-        .foregroundStyle(SATStyle.ink)
-        .listRowBackground(SATStyle.surface)
-        .scrollContentBackground(.hidden)
-        .background(SATStyle.background)
         .modifier(SATNavigationTitle(title: "Про застосунок"))
     }
 }
 
-extension View {
-    fileprivate func satSettingsRow() -> some View {
-        listRowBackground(SATStyle.surface).listRowSeparatorTint(SATStyle.border)
+// MARK: - Settings building blocks
+
+/// Full-screen Background with scrollable content, 12 pt side insets.
+struct SATSettingsPage<Content: View>: View {
+    let topSpacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            content
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 12)
+                .padding(.top, topSpacing)
+                .padding(.bottom, 24)
+        }
+        .background(SATStyle.background.ignoresSafeArea())
     }
+}
+
+private struct SATSettingsRow: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 0) {
+                Image(systemName: symbol)
+                    .font(.system(size: 21, weight: .regular))
+                    .frame(width: 26, height: 26)
+                    .padding(.leading, 17)
+                    .padding(.trailing, 15) // text starts 58 pt from the card edge
+                    .accessibilityHidden(true)
+                Text(title)
+                    .satFont(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 16)
+            }
+            .foregroundStyle(SATStyle.ink)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 74)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SATPressableRowStyle())
+    }
+}
+
+private struct SATSettingsRowDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(SATStyle.border)
+            .frame(height: 1)
+            .padding(.leading, 58)
+            .padding(.trailing, 16)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Selectable card used by Appearance (and the future language list).
+struct SATChoiceCard: View {
+    let title: Text
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                title
+                    .satFont(.body)
+                    .foregroundStyle(SATStyle.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if isSelected {
+                    Text(verbatim: "✓")
+                        .satFont(.section)
+                        .foregroundStyle(SATStyle.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 23)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: 17))
+            .contentShape(RoundedRectangle(cornerRadius: 17))
+        }
+        .buttonStyle(SATPressableRowStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct SATInfoCard: View {
+    let title: LocalizedStringKey
+    let value: String
+
+    var body: some View {
+        // Figma: label box at 9 pt, value box at 32 pt; native text has no
+        // extra half-leading on a single line, so the insets are adjusted.
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .satFont(.secondary)
+                .foregroundStyle(SATStyle.secondary)
+            Text(verbatim: value)
+                .satFont(.body)
+                .foregroundStyle(SATStyle.ink)
+                .textSelection(.enabled)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 18)
+        .padding(.trailing, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 15)
+        .frame(maxWidth: .infinity, minHeight: 66, alignment: .topLeading)
+        .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: 17))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct SATPressableRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+// MARK: - Previews
+
+#Preview("Налаштування — світла") {
+    NavigationStack { SATSettingsScreen(coordinator: Coordinator()) }
+        .preferredColorScheme(.light)
+}
+
+#Preview("Налаштування — темна") {
+    NavigationStack { SATSettingsScreen(coordinator: Coordinator()) }
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Тема оформлення — світла") {
+    NavigationStack { SATThemeScreen() }.preferredColorScheme(.light)
+}
+
+#Preview("Тема оформлення — темна") {
+    NavigationStack { SATThemeScreen() }.preferredColorScheme(.dark)
+}
+
+#Preview("Про застосунок — світла") {
+    NavigationStack { SATAboutScreen() }.preferredColorScheme(.light)
+}
+
+#Preview("Про застосунок — темна") {
+    NavigationStack { SATAboutScreen() }.preferredColorScheme(.dark)
 }
