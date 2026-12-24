@@ -27,7 +27,7 @@
 | 18 | Logo / Splash / App Icon iOS | Реалізовано; max AX, пошук і dark/tinted потребують погодженої перевірки | [Звіт](Iteration-18-Logo-iOS.md) |
 | 19 | Redesign / themes / motion iOS | Код і збірки готові; тести й візуальне приймання очікують підтвердження | [Звіт](Iteration-19-Redesign-iOS.md) |
 | 20 | Redesign fixes iOS | Додаткові правки встановлені на iPhone; тести не змінені й пропущені; повне приймання попереду | [Звіт](Iteration-20-Redesign-Fixes-iOS.md) |
-| 21 | Settings screens iOS | 5 екранів готові, Debug/Release збираються; переклади en/ru неповні; тести пропущені | [Звіт](Iteration-21-Settings-Screens-iOS.md) |
+| 21 | Settings screens iOS | 5 екранів готові, застосунок локалізовано en/ru/uk; Debug/Release збираються; тести пропущені | [Звіт](Iteration-21-Settings-Screens-iOS.md) |
 
 Правила погоджені 2026-12-22. Того ж дня звіти 16/17 перейменовано, артефакти 17 перенесено до цієї папки; історичні результати перевірок залишено без змін.
 
