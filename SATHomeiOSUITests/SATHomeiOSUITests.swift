@@ -24,7 +24,7 @@ final class SATHomeiOSUITests: XCTestCase {
 
         addDevice.tap()
 
-        XCTAssertTrue(app.navigationBars["Додати пристрій"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Додати пристрій"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Пристрої поруч"].exists)
         let simulatorExplanation = app.staticTexts[
             "Для пошуку фізичного пристрою запустіть застосунок на iPhone."
@@ -37,8 +37,8 @@ final class SATHomeiOSUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Пристрій SAT"].exists)
         capture(app, named: "SC-001 Discovery Unavailable")
 
-        let back = app.navigationBars["Додати пристрій"].buttons.element(boundBy: 0)
-        XCTAssertTrue(back.isHittable)
+        let back = app.satBackButton()
+        XCTAssertTrue(back.isHittable, app.debugDescription)
         back.tap()
 
         XCTAssertTrue(app.staticTexts["У вас ще немає домів"].waitForExistence(timeout: 5))
@@ -52,9 +52,7 @@ final class SATHomeiOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(uk)", "-AppleLocale", "uk_UA"]
         app.launch()
-        let entry = app.buttons["openDevConsole"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
+        app.satOpenDevConsole()
         let toggle = app.buttons["devConsoleToggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         toggle.tap()
@@ -68,8 +66,7 @@ final class SATHomeiOSUITests: XCTestCase {
         app.swipeUp()
         toggle.tap()
         XCTAssertFalse(app.textFields["devConsolePort"].isEnabled, app.debugDescription)
-        let back = app.navigationBars["Dev console"].buttons.element(boundBy: 0)
-        back.tap()
+        app.satBackButton().tap()
         XCTAssertTrue(app.buttons["openDevConsole"].isHittable, app.debugDescription)
         app.buttons["openDevConsole"].tap()
         XCTAssertTrue(app.buttons["Вимкнути DEV Console"].waitForExistence(timeout: 5))
@@ -77,7 +74,9 @@ final class SATHomeiOSUITests: XCTestCase {
         capture(app, named: "DEV Console enabled")
         app.buttons["devConsoleToggle"].tap()
         XCTAssertTrue(app.textFields["devConsolePort"].isEnabled)
-        XCTAssertTrue(app.staticTexts["Консоль вимкнена"].exists)
+        let status = app.descendants(matching: .any)["devConsoleStatus"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(status.label.contains("Консоль вимкнена"), app.debugDescription)
     }
 
     @MainActor

@@ -50,7 +50,8 @@ final class TypographyUITests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", size
         ]
         app.launch()
-        let add = app.buttons["Додати пристрій"]
+        let text = SATUILabels(language: language)
+        let add = app.buttons[text.addDevice]
         XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(add.isHittable, app.debugDescription)
         capture(app, named: "\(label)-HOME-top")
@@ -60,8 +61,8 @@ final class TypographyUITests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
                 .press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
             capture(app, named: "\(label)-HOME-scrolled")
-            let paragraph = app.staticTexts["Додайте перший пристрій або\nвідкрийте запрошення від власника."]
-            let footer = app.buttons["Відновити доступ"]
+            let paragraph = app.staticTexts[text.emptyHomeHint]
+            let footer = app.buttons[text.recoverAccess]
             for _ in 0..<8 where paragraph.frame.maxY > footer.frame.minY {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
                     .press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
@@ -72,9 +73,9 @@ final class TypographyUITests: XCTestCase {
         }
         XCTAssertTrue(add.isHittable, app.debugDescription)
         add.tap()
-        let title = app.staticTexts["Пристрої поруч"]
+        let title = app.staticTexts[text.nearbyDevices]
         XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
-        let retry = app.buttons["Повторити пошук"]
+        let retry = app.buttons[text.searchAgain]
         XCTAssertTrue(retry.exists, app.debugDescription)
         XCTAssertFalse(retry.isEnabled)
         XCTAssertFalse(app.buttons["Пристрій SAT"].exists)
@@ -83,14 +84,11 @@ final class TypographyUITests: XCTestCase {
             app.swipeUp()
             capture(app, named: "\(label)-ADD-scrolled")
         }
-        let back = app.navigationBars.buttons.element(boundBy: 0)
+        let back = app.satBackButton(text)
         XCTAssertTrue(back.isHittable, app.debugDescription)
         back.tap()
-        let console = app.buttons["openDevConsole"]
-        XCTAssertTrue(console.waitForExistence(timeout: 5), app.debugDescription)
-        for _ in 0..<8 where !console.isHittable { app.swipeDown() }
-        XCTAssertTrue(console.isHittable, app.debugDescription)
-        console.tap()
+        // Dev console is reached through Settings.
+        app.satOpenDevConsole(text)
         let toggle = app.buttons["devConsoleToggle"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), app.debugDescription)
         capture(app, named: "\(label)-DEV-top")
@@ -102,7 +100,7 @@ final class TypographyUITests: XCTestCase {
             toggle.tap()
             XCTAssertTrue(app.staticTexts["Введіть токен сеансу (до 256 байтів)."].exists)
             capture(app, named: "\(label)-DEV-validation")
-            let journal = app.segmentedControls.buttons["Події сеансу"]
+            let journal = app.buttons["devConsoleTab-journal"]
             for _ in 0..<8 where !journal.isHittable { app.swipeDown() }
             XCTAssertTrue(journal.isHittable, app.debugDescription)
             journal.tap()

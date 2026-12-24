@@ -13,7 +13,7 @@ final class RedesignUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(uk)", "-AppleLocale", "uk_UA"]
         app.launch()
         app.buttons["Налаштування"].tap()
-        XCTAssertTrue(app.navigationBars["Налаштування"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Налаштування"].waitForExistence(timeout: 5), app.debugDescription)
         app.buttons["Тема оформлення"].tap()
         for mode in ["dark", "light", "system"] {
             let choice = app.buttons["appearanceMode-\(mode)"]
@@ -29,11 +29,13 @@ final class RedesignUITests: XCTestCase {
         app.buttons["Тема оформлення"].tap()
         XCTAssertTrue(app.buttons["appearanceMode-dark"].isSelected)
         app.buttons["appearanceMode-system"].tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.satBackButton().tap()
         app.buttons["Про застосунок"].tap()
-        XCTAssertTrue(app.staticTexts["SAT Home"].exists)
-        XCTAssertTrue(app.staticTexts["Версія"].exists)
-        XCTAssertTrue(app.staticTexts["Збірка"].exists)
+        // Info cards read title and value as one element.
+        XCTAssertTrue(app.satElement(labelStartingWith: "Назва застосунку").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.satElement(labelStartingWith: "Назва застосунку").label.contains("SAT Home"))
+        XCTAssertTrue(app.satElement(labelStartingWith: "Версія").exists)
+        XCTAssertTrue(app.satElement(labelStartingWith: "Номер збірки").exists)
         capture(app, name: "I19-about")
     }
 
@@ -50,8 +52,8 @@ final class RedesignUITests: XCTestCase {
             app.buttons["Налаштування"].tap()
             app.buttons["Тема оформлення"].tap()
             app.buttons["appearanceMode-\(mode)"].tap()
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.satBackButton().tap()
+            app.satBackButton().tap()
             XCTAssertTrue(app.descendants(matching: .any)["satBrandLogo"].exists)
             XCTAssertFalse(app.buttons["Про SAT Home"].exists)
             let add = app.buttons["Додати пристрій"]
@@ -61,7 +63,7 @@ final class RedesignUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Пристрої поруч"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.buttons["Повторити пошук"].isEnabled)
             capture(app, name: "I19-ADD-AX5-\(mode)")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
+            app.satBackButton().tap()
         }
         app.buttons["Налаштування"].tap()
         app.buttons["Тема оформлення"].tap()

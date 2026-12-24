@@ -62,16 +62,16 @@ final class LogoUITests: XCTestCase {
         XCTAssertEqual(logo.firstMatch.frame.height, 40, accuracy: 0.5)
         XCTAssertTrue(app.buttons["Налаштування"].isHittable)
         XCTAssertFalse(app.buttons["Про SAT Home"].exists) // I19 moves global Info into Settings/About.
-        XCTAssertTrue(app.buttons["openDevConsole"].isHittable)
-        XCTAssertEqual(app.buttons["openDevConsole"].label, "Dev console")
+        // Dev console now lives in Settings, not on Home.
+        XCTAssertFalse(app.buttons["openDevConsole"].exists)
         capture(app, named: "I18-\(suffix)-HOME")
         let add = app.buttons["Додати пристрій"]
         XCTAssertTrue(add.isHittable, app.debugDescription)
         add.tap()
         XCTAssertTrue(app.staticTexts["Пристрої поруч"].waitForExistence(timeout: 5))
         capture(app, named: "I18-\(suffix)-ADD")
-        let back = app.navigationBars.buttons.element(boundBy: 0)
-        XCTAssertTrue(back.isHittable)
+        let back = app.satBackButton()
+        XCTAssertTrue(back.isHittable, app.debugDescription)
         back.tap()
         XCTAssertTrue(logo.firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(logo.count, 1)
