@@ -49,7 +49,8 @@
 | «Системна»: симулятор iPhone 16 Pro, iOS 18.3, нове встановлення, мову iPhone змінено через `defaults -g` | uk-UA → [українська](Artifacts/Iteration-21/language-system/1-uk.png); ru-UA → [російська](Artifacts/Iteration-21/language-system/2-ru.png); en-GB → [англійська](Artifacts/Iteration-21/language-system/3-en.png); лише de-DE → [українська](Artifacts/Iteration-21/language-system/4-de.png); de-DE, uk-UA → [українська](Artifacts/Iteration-21/language-system/5-de-uk.png). Запис мови в домені застосунку не з’являвся |
 | Оновлення й повернення (той самий симулятор, iPhone uk-UA) | Збережене `ru` + встановлення нової збірки поверх → [російська](Artifacts/Iteration-21/language-system/6-upgrade-ru.png), запис лишився. Запис `en` → [англійська](Artifacts/Iteration-21/language-system/7-manual-en.png). Запис видалено (як робить «Системна») → українська, і після ще одного перезапуску [та сама](Artifacts/Iteration-21/language-system/9-system-relaunch.png). Записи робилися через `defaults`, а не натисканнями; що натискання робить саме це, перевірено на тимчасовому UserDefaults (рядок вище). Після перевірки симулятору повернуто мови `en-UA, uk-UA, ru-UA`, застосунок видалено, симулятор вимкнено |
 | «Системна»: Preview | [Світла, uk](Artifacts/Iteration-21/language-system/screen-light-uk.png), [світла, en](Artifacts/Iteration-21/language-system/screen-light-en.png), [темна, ru](Artifacts/Iteration-21/language-system/screen-dark-ru.png) — чотири картки, позначено лише «Системна» |
-| Автоматичні тести | **Не запускалися**: підтвердження користувачки на обсяг не отримано |
+| UI-тести (2026-12-24, за згодою користувачки; лише `SATHomeiOSUITests`, симулятор iPhone 17 Pro, iOS 26.3.1) | **0 пройдено, 12 впало, 1 пропущено** з 13. Жоден провал не пов’язаний з I21-010: усі тести передають мову через `-AppleLanguages`, і вона спрацювала (en/ru/uk видно в дереві елементів). Причини — застарілі тести, див. нижче. Unit-тести не запускалися |
+| Автоматичні тести (решта) | **Не запускалися**: підтвердження користувачки на обсяг не отримано |
 | Ручна навігація, перезапуск, BLE, DEV Console на пристрої | **Не виконувалися** |
 
 На скриншотах Dev console видно локальну IP-адресу Mac, на якому рендерився Preview (приватна адреса LAN).
@@ -61,6 +62,13 @@
 - `TypographyUITests.swift:105` шукає `app.segmentedControls`, а тепер власний перемикач. Сегменти мають ідентифікатори `devConsoleTab-connection` / `devConsoleTab-journal`.
 - `LogoUITests.swift:66` очікує мітку `"Dev console"` для `openDevConsole`. Тепер «Консоль розробника» (uk) / «Dev Console» (en); і до I21 мітка була «Dev Console», тож тест, імовірно, вже не проходив.
 - `ColorBookTests.swift:30` посилається на `SATSettings`, а цей asset видалено ще до I21.
+
+**Фактичний прогін UI-тестів (2026-12-24).** Тестові файли не змінювалися. Причини провалів:
+- **Кнопка консолі вже не на головному екрані** (перенесено в Налаштування в 876f133, до I21): `LogoUITests.swift:65` (обидва тести логотипа), `SATHomeiOSUITests.swift:56`.
+- **Власна шапка `SATNavigationTitle` замість `navigationBars`** (була до I21): `RedesignUITests.swift:16` і тест AX у темах (`navigationBars.buttons`), `SATHomeiOSUITests.swift:27`, `TypographyUITests.swift:87` (uk, обидва розміри).
+- **Тести en/ru шукають українські підписи** (`app.buttons["Додати пристрій"]`, `TypographyUITests.swift:54`), а після локалізації I21-008 там «Add Device» / «Добавить устройство». 4 тести.
+- `LogoUITests/testAppIconOnHomeScreenAndSearch` пропущено умовою самого тесту.
+Наступні перевірки в цих тестах (наприклад, «Збірка» в `RedesignUITests.swift:36`, `segmentedControls`) не виконалися, бо тести зупинилися раніше. Для зеленого прогону тести треба оновити під нову навігацію й локалізацію — окреме завдання.
 
 Не перевірено: натискання карток мови в живому застосунку (перевірено логіку й стан після запису, але не дотик); зміна мови на фізичному iPhone; реакція на зміну мови iPhone під час роботи застосунку (iOS сам перезапускає застосунки, перевірено лише новий запуск); переходи всіх 4 рядків і «назад» у живому застосунку; збереження теми після перезапуску; пошук і підключення пристроїв; увімкнення й вимкнення DEV Console, обидві вкладки; VoiceOver на власному перемикачі.
 
