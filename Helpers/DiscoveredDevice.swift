@@ -19,15 +19,6 @@ struct SATDiscoveryData: Equatable, Codable {
         protocolVersion = bytes[10]
     }
 
-    // SC-001 cached identity for a locally saved device; never a trust proof.
-    init(productID: UInt16, serialNumber: UInt32) {
-        self.productID = productID
-        self.serialNumber = serialNumber
-        flags = 1
-        homeHint = 0
-        protocolVersion = 0
-    }
-
     var isValid: Bool {
         serialNumber != 0 && flags & 0x03 != 0x03
     }

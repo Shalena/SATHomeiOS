@@ -55,8 +55,14 @@ Debug LAN console and Windows/macOS stand instructions: [SC-002](Sandbox/SC-002-
 ├── SATHomeiOSTests/
 ├── SATHomeiOSUITests/
 ├── Classes/
-│   ├── BlueManager.swift       # CBCentralManager and CBPeripheral delegates
+│   ├── Bluetooth/
+│   │   ├── BluetoothManager.swift            # State, scanning, connection
+│   │   ├── BluetoothManager+Messaging.swift  # SAT message exchange
+│   │   ├── BluetoothManager+Delegates.swift  # CBCentralManager and CBPeripheral delegates
+│   │   ├── BluetoothModels.swift             # Messages and phases
+│   │   └── SATTransport.swift                # SAT UUIDs, write limits, fragments
 │   └── Coordinator.swift       # Navigation path and shared Bluetooth manager
+├── Scenarios/                  # Stubs that let a scenario run before the real implementation exists
 ├── Helpers/
 │   └── DiscoveredDevice.swift  # Identifiable BLE peripheral model
 ├── Views/

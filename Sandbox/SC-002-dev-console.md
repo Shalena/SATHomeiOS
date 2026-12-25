@@ -97,7 +97,7 @@ asyncio.run(main())
 | --- | --- | --- |
 | Ядро | `Classes/DevConsoleCore.swift` | Реєстр команд, схеми аргументів, JSONL, авторизація, відповіді, `seq`, HEX/CRC-32 |
 | LAN | `Classes/DevLANServer.swift` | NWListener, Wi-Fi-адреса, один клієнт, дедлайни, черга запису, повторне очікування |
-| BLE-модуль | `Classes/DevBLEModule.swift`, Debug-хуки в `Classes/BlueManager.swift` | Ті самі операції BluetoothManager і точні події приймання/завершення передач |
+| BLE-модуль | `Classes/DevBLEModule.swift`, Debug-хуки в `Classes/Bluetooth/BluetoothManager.swift` (до I24 — `Classes/BlueManager.swift`) | Ті самі операції BluetoothManager і точні події приймання/завершення передач |
 | Стан та UI | `Classes/DevConsoleModel.swift`, `Views/DevConsoleScreen.swift`, Home/Root/Coordinator | Екран, навігація, IP ПК, журнал, idle timer, foreground |
 | Стенд | `Tools/DevConsole/sat_console.py`, `hardware_check.py` | Інтерактивний і сценарний клієнт, спільний журнал LAN/USB |
 

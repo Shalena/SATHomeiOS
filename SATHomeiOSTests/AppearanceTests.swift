@@ -4,7 +4,7 @@ import Testing
 @testable import SATHomeiOS
 
 @MainActor
-struct RedesignTests {
+struct AppearanceTests {
     @Test func semanticColorsMatchBothApprovedThemes() throws {
         let colors: [(String, UInt32, UInt32)] = [
             ("Background", 0xF0F2F3, 0x222629), ("Surface", 0xFFFFFF, 0x303538),

@@ -197,7 +197,7 @@ private struct SATHomeDeviceCard: View {
                     Text("Підключення…").satFont(.status)
                         .foregroundStyle(SATStyle.connectedText)
                 }
-                // No production metric source exists in SC-001.
+                // No production metric source exists in SC-001 (stubs: Scenarios/SC001/).
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !isGrid {

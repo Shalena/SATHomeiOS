@@ -28,31 +28,6 @@ struct SATHome: Identifiable, Codable {
     var devices: [SavedSATDevice]
 }
 
-struct ScenarioPassport {
-    enum Role { case owner }
-    let role: Role
-}
-
-/// SC-001 replaces only the passport and membership operations.
-/// This service never sends onboarding or authorization commands to hardware.
-struct ScenarioOnboardingService {
-    func loadPassport() -> ScenarioPassport {
-        ScenarioPassport(role: .owner)
-    }
-
-    func createHome(named name: String) -> SATHome {
-        SATHome(id: UUID(), name: name, devices: [])
-    }
-
-    func addDevice(_ device: SavedSATDevice, to home: SATHome) -> SATHome {
-        var updated = home
-        if !updated.devices.contains(where: { $0.id == device.id }) {
-            updated.devices.append(device)
-        }
-        return updated
-    }
-}
-
 @MainActor
 @Observable
 final class Coordinator {

@@ -1,7 +1,7 @@
 import XCTest
 import XCUIAutomation
 
-final class RedesignUITests: XCTestCase {
+final class AppearanceUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     @MainActor
