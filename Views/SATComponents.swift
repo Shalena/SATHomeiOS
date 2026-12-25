@@ -125,7 +125,7 @@ enum SATTypography: String, CaseIterable {
     }
 }
 
-/// I24 Layout Book: spacing, corner radii and sizes in points. Views use these
+/// I23 (part 2) Layout Book: spacing, corner radii and sizes in points. Views use these
 /// tokens instead of literal numbers. Values shared by several screens are
 /// named by role; values that belong to one component live under its name.
 enum SATLayout {
