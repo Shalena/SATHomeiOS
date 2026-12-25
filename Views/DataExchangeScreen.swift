@@ -59,8 +59,8 @@ struct DataExchangeScreen: View {
                     }
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 24)
+            .padding(.horizontal, 12)
+            .padding(.top, 16)
             .padding(.bottom, 24)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
@@ -68,7 +68,7 @@ struct DataExchangeScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .modifier(SATNavigationTitle(title: "Обмін даними"))
         .safeAreaInset(edge: .bottom) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 Picker("Формат повідомлення", selection: $format) {
                     Text("Текст").tag(MessageFormat.text)
                     Text("HEX").tag(MessageFormat.hex)
@@ -102,9 +102,9 @@ struct DataExchangeScreen: View {
                 .buttonStyle(SATPrimaryButtonStyle())
                 .disabled(!canSend)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 12)
             .padding(.vertical, 12)
-            .background(SATStyle.surface)
+            .background(SATStyle.background)
         }
         .onChange(of: format) { oldValue, newValue in
             if let data = oldValue.decode(message) {

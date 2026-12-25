@@ -11,7 +11,7 @@ struct DeviceDetailsScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 SATDeviceIdentityView(
                     serialNumber: device.metadata?.serialNumber,
                     productID: device.metadata?.productID
@@ -38,8 +38,8 @@ struct DeviceDetailsScreen: View {
 
 
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
             .padding(.bottom, 24)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
@@ -72,7 +72,7 @@ struct DeviceDetailsScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 12)
             .padding(.vertical, 12)
             .background(SATStyle.background)
         }
