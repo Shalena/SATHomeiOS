@@ -27,7 +27,7 @@ struct ColorBookTests {
     }
 
     @Test func legacyIconMasksKeepDimensionsAndTransparentBackground() throws {
-        for (name, width, height) in [("SATSettings", 24, 24), ("SATBluetooth", 14, 22), ("SATEmptyHome", 48, 48)] {
+        for (name, width, height) in [("SATBluetooth", 14, 22), ("SATEmptyHome", 48, 48)] {
             let content = SATStyle.icon(name)
                 .foregroundStyle(SATStyle.information)
                 .frame(width: CGFloat(width), height: CGFloat(height))

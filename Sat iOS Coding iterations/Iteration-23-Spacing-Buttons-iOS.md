@@ -25,6 +25,7 @@
 | --- | --- | --- |
 | I23-005 | **Тло «Обміну даними».** На `ScrollView` додано `.background(SATStyle.background.ignoresSafeArea())`, як у `DeviceDetailsScreen`: вміст, шапка й нижня панель одного тону в обох темах | `Views/DataExchangeScreen.swift` |
 | I23-006 | **Шапка, прозора до прокручування.** `SATNavigationTitle` отримав необов’язковий параметр `transparentUntilScrolled` (за замовчуванням `false`). Коли він увімкнений, тло `SATNavigationHeader` прозоре, поки вміст не прокручено, і стає `SATStyle.background`, щойно вміст заходить під шапку. Положення береться через `onScrollGeometryChange` (`contentOffset.y + contentInsets.top > 0`). Параметр увімкнено лише в `DeviceDetailsScreen`; решта екранів передають `false` і мають непрозору шапку, як раніше. Відступ згори 4, тінь і радіус картки не змінено | `Views/SATComponents.swift`, `Views/DeviceDetailsScreen.swift` |
+| I23-007 | **Тест `ColorBookTests`.** Зі списку `legacyIconMasksKeepDimensionsAndTransparentBackground()` прибрано `SATSettings`: такого ассета немає з I21, а нова іконка `SATSettingsVector` (SVG) малюється напряму через `Image`, не через `SATStyle.icon` / `SATIconMask`, тож цей тест її не стосується. Перевіряються `SATBluetooth` і `SATEmptyHome` (рішення користувачки, варіант 2) | `SATHomeiOSTests/ColorBookTests.swift` |
 
 ## Перевірки
 
@@ -40,7 +41,7 @@
 | Доповнення: «Інформація про пристрій» (копія верстки зі справжнім `SATNavigationTitle`, iPhone 17 Pro) | Не прокручено: [світла](Artifacts/Iteration-23/addendum-device-details-top-light.png), [темна](Artifacts/Iteration-23/addendum-device-details-top-dark.png), [збільшено](Artifacts/Iteration-23/addendum-device-details-top-shadow-zoom.png) — тінь першої картки видно повністю, без різкого краю. Прокручено: [світла](Artifacts/Iteration-23/addendum-device-details-scrolled-light.png), [темна](Artifacts/Iteration-23/addendum-device-details-scrolled-dark.png) — шапка непрозора, текст крізь неї не просвічує. Перехід між станами під час прокручування пальцем не перевірявся |
 | Доповнення: «Обмін даними» (копія верстки) | [Світла](Artifacts/Iteration-23/addendum-data-exchange-light.png), [темна](Artifacts/Iteration-23/addendum-data-exchange-dark.png): шапка, вміст і панель одного тону, межі немає |
 | UI-тести (2026-12-25, за згодою користувачки; набір `SATHomeiOSUITests`, симулятор iPhone 17 Pro, iOS 26.3.1; після доповнення, HEAD `f0a6a0d`) | **13 тестів: 12 пройдено, 0 впало, 1 пропущено.** Пропущено `LogoUITests/testAppIconOnHomeScreenAndSearch` власною умовою тесту (пошук SpringBoard недоступний), як і раніше. Після тестів активний пункт запуску повернуто на iPhone користувачки |
-| Unit-тести (`SATHomeiOSTests`) | **Не запускалися** — за вибором користувачки |
+| Unit-тести (`SATHomeiOSTests`) | Повний набір не запускався. Користувачка запустила його сама й показала знайомий збій `ColorBookTests` (`SATSettings`). Після I23-007 за згодою запущено лише цей тест (симулятор iPhone 17 Pro): **1 пройдено**. Після тесту пункт запуску повернуто на iPhone користувачки |
 | Фізичний iPhone, справжні екрани пристрою | **Не перевірялося**; пристрій SAT зараз не працює (I22) |
 
 Усі тимчасові Preview після перевірки видалено; `Views/SATComponents.swift` збігається з версією до них, крім змін I23-001, I23-002 і I23-006.
