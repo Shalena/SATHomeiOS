@@ -62,7 +62,7 @@
 | 1 | Відступи й кнопки, доповнення (тло «Обміну даними», прозора шапка), виправлення `ColorBookTests` | `77efbcf`, `67f371e`, `f0a6a0d`, `6b24d1d`, `f070516` | цей звіт |
 | 2 (раніше 24) | Layout Book `SATLayout` | `8e1937a`, `145aac8` | [I23.2](Iteration-23-Part-2-Layout-Book-iOS.md) |
 | 3 (раніше 25) | Молекула й бордова текстура на всіх екранах | `3271066` (правила для рішень із запізненням в `AGENTS.md` — окремо, `a034b11`) | [I23.3](Iteration-23-Part-3-Screen-Background-iOS.md) |
-| 4 | Молекула як у Figma, відступи «Додати пристрій» | див. нижче | [I23.4](Iteration-23-Part-4-Molecule-Add-Device-iOS.md) |
+| 4 | Молекула як у Figma, відступи «Додати пристрій» | `f9c6f59` | [I23.4](Iteration-23-Part-4-Molecule-Add-Device-iOS.md) |
 
 ## Наступний крок
 
