@@ -393,15 +393,22 @@ struct SATNavigationTitle: ViewModifier {
 private struct SATNavigationHeader: View {
     let title: LocalizedStringKey
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ZStack {
+            // One line at standard text sizes, shrinking slightly on narrow
+            // iPhones; accessibility sizes may wrap so the text stays legible.
+            // The 58 pt side insets clear the 14 + 44 pt back button on both
+            // sides, keeping the title centred.
             Text(title)
                 .satFont(.navigation)
                 .foregroundStyle(SATStyle.ink)
                 .multilineTextAlignment(.center)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.9)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 66)
+                .padding(.horizontal, 58)
                 .accessibilityAddTraits(.isHeader)
             HStack {
                 Button { dismiss() } label: {
