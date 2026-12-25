@@ -139,6 +139,9 @@ enum SATLayout {
         static let maxContentWidth: CGFloat = 600
         /// Gap between cards (and other top-level blocks) in a column.
         static let cardSpacing: CGFloat = 14
+        /// Distance from the screen edge to free-standing text (screen
+        /// titles, status lines); cards and buttons keep `horizontalInset`.
+        static let textInset: CGFloat = 16
     }
 
     /// Bottom panel with the screen's actions (`safeAreaInset(edge: .bottom)`).
@@ -250,17 +253,13 @@ enum SATLayout {
     }
 
     /// Decorative molecule in the top-right corner of every screen.
-    /// I20 reference normalised to a 390 pt screen.
+    /// Figma position for a 390 pt screen, measured from the top-right
+    /// corner of the screen; the same on every iPhone, no safe-area lift.
     enum HeaderMolecule {
-        static let size = CGSize(width: 180.03, height: 176.49)
-        static let offset = CGSize(width: -25.8, height: -104.77)
-        /// Window top inset at which the molecule's visible part ends just
-        /// above the screen title (standard text size). With a smaller inset
-        /// the molecule moves up by the difference, so it clears the title
-        /// on every iPhone.
-        static let titleClearanceTopInset: CGFloat = 84
+        static let size = CGSize(width: 146, height: 143.1)
+        static let offset = CGSize(width: -51, height: -110)
         static let pivot = UnitPoint(x: 0.552, y: 0.544)
-        static let rotation: Double = -14.5667
+        static let rotation: Double = -58
     }
 
     enum LayoutControl {
@@ -279,13 +278,35 @@ enum SATLayout {
         static let minHeight: (grid: CGFloat, list: CGFloat) = (153, 113)
     }
 
+    /// "Add device" screen. Vertical gaps are measured between blocks.
+    enum AddDevice {
+        /// Design: 24 and 20. A Nunito Sans line is taller in SwiftUI than
+        /// in Figma, so the code uses 2 pt less to keep the visible gaps.
+        static let titleTopInset: CGFloat = 22
+        static let titleToSearch: CGFloat = 18
+        static let searchToFirstCard: CGFloat = 16
+        /// From the title to the first card when no search is running,
+        /// also to the "Bluetooth unavailable" card.
+        static let titleToFirstCard: CGFloat = 18
+        static let searchSpacing: CGFloat = 10
+        static let notFoundSpacing: CGFloat = 14
+        static let notFoundTopInset: CGFloat = 184
+        static let notFoundTopInsetAccessibility: CGFloat = 24
+    }
+
     enum DiscoveryRow {
+        /// Gap between the text column and the chevron, and between blocks
+        /// in the accessibility (vertical) layout.
         static let spacing: CGFloat = 10
+        static let iconToDivider: CGFloat = 16
+        static let dividerToText: CGFloat = 10
+        static let textSpacing: CGFloat = 6
         static let glyph = CGSize(width: 16, height: 25)
         static let iconTile: CGFloat = 50
-        static let dividerHeight: CGFloat = 64
-        static let padding: CGFloat = 12
+        static let dividerHeight: CGFloat = 56
+        static let padding: CGFloat = 16
         static let minHeight: CGFloat = 110
+        static let chevron: CGFloat = 12
     }
 
     enum DeviceDetails {

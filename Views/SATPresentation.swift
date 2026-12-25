@@ -40,48 +40,15 @@ struct SATScreenBackground: View {
     }
 }
 
-extension EnvironmentValues {
-    /// Top safe-area inset of the window (status bar / Dynamic Island).
-    /// Set once at the root by `satScreenMetrics()`. The default (used only
-    /// outside the app hierarchy, e.g. isolated previews) leaves the molecule
-    /// unlifted.
-    @Entry var satWindowTopInset: CGFloat = SATLayout.HeaderMolecule.titleClearanceTopInset
-}
-
-private struct SATScreenMetrics: ViewModifier {
-    @State private var topInset = SATLayout.HeaderMolecule.titleClearanceTopInset
-
-    func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
-            .environment(\.satWindowTopInset, topInset)
-    }
-}
-
-extension View {
-    /// Publishes the window's top safe-area inset for screen decorations.
-    /// Apply at the root of the navigation hierarchy.
-    func satScreenMetrics() -> some View { modifier(SATScreenMetrics()) }
-}
-
-/// The brand molecule in its screen position. Overlay it at `.topTrailing`
-/// of a view whose top edge is the top edge of the screen; the screen
-/// background and the opaque navigation header both use it, so the two
-/// copies coincide exactly.
+/// The brand molecule in its screen position: fixed relative to the top-right
+/// corner of the screen on every iPhone. Overlay it at `.topTrailing` of a
+/// view whose top edge is the top edge of the screen; the screen background
+/// and the opaque navigation header both use it, so the two copies coincide
+/// exactly. It may pass behind the screen title; text always stays on top.
 struct SATScreenMolecule: View {
-    @Environment(\.satWindowTopInset) private var topInset
-
     var body: some View {
         SATHeaderDecoration()
-            .offset(x: SATLayout.HeaderMolecule.offset.width,
-                    y: SATLayout.HeaderMolecule.offset.height - lift)
-    }
-
-    /// The screen title sits right below the window's top inset, so the
-    /// molecule moves up by however much the inset falls short of the
-    /// clearance value: a little on Dynamic Island iPhones, more on iPhone SE.
-    private var lift: CGFloat {
-        max(0, SATLayout.HeaderMolecule.titleClearanceTopInset - topInset)
+            .offset(SATLayout.HeaderMolecule.offset)
     }
 }
 
