@@ -34,4 +34,4 @@
 
 На SE з домом нижня крапка молекули ледь заходить під перемикач «список / сітка» — позаду нього, не заважає.
 
-Сценарій: [SC-001](../Sandbox/SC-001-first-device-ble.md). Попередня: [I24](Iteration-24-Code-Structure-iOS.md).
+Сценарій: [SC-001](../Sandbox/SC-001-first-device-ble.md). Знімок контексту: [Sandbox](../Sandbox/Snapshots/Розробка-ітерація-25.md). Попередня: [I24](Iteration-24-Code-Structure-iOS.md).
