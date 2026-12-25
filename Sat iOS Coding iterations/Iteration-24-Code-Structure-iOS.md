@@ -28,16 +28,17 @@
 | --- | --- |
 | Debug-збірка застосунку, схема `SATHomeiOS-Debug`, Olena’s iPhone | Успішно; нові файли скомпільовано |
 | Збірка для тестування (компіляція, без запуску), iPhone 17 Pro | Успішно; `AppearanceTests` і `AppearanceUITests` компілюються. Пункт призначення повернуто на Olena’s iPhone |
-| Автоматичні тести | **Не запускалися** (рішення користувачки) |
+| Unit-тести `SATHomeiOSTests` (доповнення 2026-12-25, за згодою користувачки — лише unit), iPhone 17 Pro | **50/50 пройшли** (38 тестів, з параметризованими випадками — 50), зокрема `AppearanceTests`, фрагменти `SATMessageAssembly`, `SATWriteLimits` і заглушка `onboardingStubKeepsOneDeviceAndEncodesHome` |
+| UI-тести `SATHomeiOSUITests` | **Не запускалися** (рішення користувачки) |
 | Preview, фізичний iPhone | Не перевірялися; вигляд і поведінка не мали змінитися |
 
 ## Не перевірено
 
-- Unit- і UI-тести після перенесення коду.
+- UI-тести після перенесення коду.
 - BLE на фізичному пристрої (пошук, підключення, обмін) — логіка перенесена без змін, але не прогнана.
 
 ## Наступний крок
 
-За згодою — запустити unit-тести (`SATHomeiOSTests`), зокрема тести `SATMessageAssembly` і `ScenarioOnboardingService`.
+За згодою — UI-тести й перевірка BLE на iPhone з пристроєм SAT.
 
 Сценарій: [SC-001](../Sandbox/SC-001-first-device-ble.md). Знімок контексту: [Sandbox](../Sandbox/Snapshots/Розробка-ітерація-24.md). Попередня ітерація: [I23.4](Iteration-23-Part-4-Molecule-Add-Device-iOS.md).
