@@ -45,4 +45,4 @@
 
 Рішення щодо відкритих питань; погодити набір тестів; перевірити справжні екрани пристрою на iPhone, коли пристрій SAT запрацює.
 
-Попередня ітерація: [I22](Iteration-22-Connection-Card-iOS.md).
+Сценарій: [SC-001](../Sandbox/SC-001-first-device-ble.md). Знімок контексту: [Sandbox](../Sandbox/Snapshots/Розробка-ітерація-23.md). Попередня ітерація: [I22](Iteration-22-Connection-Card-iOS.md).
