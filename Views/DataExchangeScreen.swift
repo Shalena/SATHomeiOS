@@ -65,6 +65,7 @@ struct DataExchangeScreen: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
+        .background(SATStyle.background.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         .modifier(SATNavigationTitle(title: "Обмін даними"))
         .safeAreaInset(edge: .bottom) {

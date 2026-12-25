@@ -421,14 +421,28 @@ private struct SATConnectionCardStates: View {
 
 struct SATNavigationTitle: ViewModifier {
     let title: LocalizedStringKey
+    /// When true, the header stays transparent until the content scrolls
+    /// beneath it, so the top shadow of the first card is not clipped at rest.
+    var transparentUntilScrolled = false
+    @State private var isScrolled = false
 
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                // At rest contentOffset.y == -contentInsets.top; any positive
+                // difference means content has moved under the header.
+                geometry.contentOffset.y + geometry.contentInsets.top > 0
+            } action: { _, scrolled in
+                isScrolled = scrolled
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
-                SATNavigationHeader(title: title)
+                SATNavigationHeader(
+                    title: title,
+                    isTransparent: transparentUntilScrolled && !isScrolled
+                )
             }
     }
 }
@@ -437,6 +451,7 @@ struct SATNavigationTitle: ViewModifier {
 /// and interactive pop gesture. No UIKit appearance or gesture delegates.
 private struct SATNavigationHeader: View {
     let title: LocalizedStringKey
+    var isTransparent = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -474,6 +489,6 @@ private struct SATNavigationHeader: View {
         }
         .frame(maxWidth: .infinity, minHeight: 52)
         .padding(.vertical, 5)
-        .background(SATStyle.background)
+        .background(isTransparent ? Color.clear : SATStyle.background)
     }
 }

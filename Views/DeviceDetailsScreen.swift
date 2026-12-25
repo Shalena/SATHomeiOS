@@ -45,7 +45,7 @@ struct DeviceDetailsScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background(SATStyle.background.ignoresSafeArea())
-        .modifier(SATNavigationTitle(title: "Інформація про пристрій"))
+        .modifier(SATNavigationTitle(title: "Інформація про пристрій", transparentUntilScrolled: true))
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 12) {
                 if phase == .failed || phase == .disconnected {
