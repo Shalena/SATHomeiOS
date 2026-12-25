@@ -8,7 +8,7 @@
           "red": "0x4F",
           "green": "0x0B",
           "blue": "0x0B",
-          "alpha": "0.130"
+          "alpha": "0.100"
         }
       }
     },
@@ -20,7 +20,7 @@
           "red": "0xB5",
           "green": "0x8A",
           "blue": "0x86",
-          "alpha": "0.190"
+          "alpha": "0.140"
         }
       },
       "appearances": [

@@ -253,11 +253,12 @@ enum SATLayout {
     }
 
     /// Decorative molecule in the top-right corner of every screen.
-    /// Figma position for a 390 pt screen, measured from the top-right
-    /// corner of the screen; the same on every iPhone, no safe-area lift.
+    /// Position measured from the top-right corner of the screen; the same
+    /// on every iPhone, no safe-area lift. I25: larger (was 146 × 143.1
+    /// at −51 / −110); the colour asset is lighter.
     enum HeaderMolecule {
-        static let size = CGSize(width: 146, height: 143.1)
-        static let offset = CGSize(width: -51, height: -110)
+        static let size = CGSize(width: 212, height: 207.8)
+        static let offset = CGSize(width: -33, height: -159)
         static let pivot = UnitPoint(x: 0.552, y: 0.544)
         static let rotation: Double = -58
     }
