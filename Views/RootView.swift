@@ -33,6 +33,7 @@ struct RootView: View {
                     }
                 }
         }
+        .satScreenMetrics()
         .tint(SATStyle.information)
         .foregroundStyle(SATStyle.ink)
         .background(SATStyle.background)

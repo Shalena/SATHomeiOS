@@ -249,11 +249,16 @@ enum SATLayout {
         static let underline = CGSize(width: 28, height: 2)
     }
 
-    /// Decorative molecule in the top-right corner of Home and Add Device.
+    /// Decorative molecule in the top-right corner of every screen.
     /// I20 reference normalised to a 390 pt screen.
     enum HeaderMolecule {
         static let size = CGSize(width: 180.03, height: 176.49)
         static let offset = CGSize(width: -25.8, height: -104.77)
+        /// Window top inset at which the molecule's visible part ends just
+        /// above the screen title (standard text size). With a smaller inset
+        /// the molecule moves up by the difference, so it clears the title
+        /// on every iPhone.
+        static let titleClearanceTopInset: CGFloat = 84
         static let pivot = UnitPoint(x: 0.552, y: 0.544)
         static let rotation: Double = -14.5667
     }
@@ -461,6 +466,8 @@ struct SATPrimaryButtonStyle: ButtonStyle {
 }
 
 struct SATSecondaryButtonStyle: ButtonStyle {
+    /// Text colour when enabled; Accent for actions such as disconnecting.
+    var foreground = SATStyle.ink
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -471,7 +478,7 @@ struct SATSecondaryButtonStyle: ButtonStyle {
             .padding(.horizontal, SATLayout.Button.horizontalPadding)
             .frame(maxWidth: .infinity, minHeight: SATLayout.Button.labelMinHeight)
             .padding(.vertical, SATLayout.Button.verticalPadding)
-            .foregroundStyle(isEnabled ? SATStyle.ink : SATStyle.secondary)
+            .foregroundStyle(isEnabled ? foreground : SATStyle.secondary)
             .background(isEnabled ? SATStyle.surface : SATStyle.disabled, in: RoundedRectangle(cornerRadius: SATLayout.Radius.control))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
@@ -740,6 +747,19 @@ private struct SATNavigationHeader: View {
         }
         .frame(maxWidth: .infinity, minHeight: SATLayout.Header.minHeight)
         .padding(.vertical, SATLayout.Header.verticalPadding)
-        .background(isTransparent ? Color.clear : SATStyle.background)
+        .background {
+            // Opaque header: Background colour plus the molecule in exactly
+            // the same screen position as in SATScreenBackground, so switching
+            // modes neither moves nor doubles it. The backdrop starts at the
+            // top edge of the screen, like the screen background.
+            if !isTransparent {
+                SATStyle.background
+                    .overlay(alignment: .topTrailing) { SATScreenMolecule() }
+                    .clipped()
+                    .ignoresSafeArea(edges: .top)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }

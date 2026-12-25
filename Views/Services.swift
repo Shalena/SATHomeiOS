@@ -55,6 +55,7 @@ struct ServicesView: View {
             }
             .padding()
         }
+        .background(SATScreenBackground())
         .modifier(SATNavigationTitle(title: "Services"))
     }
 }

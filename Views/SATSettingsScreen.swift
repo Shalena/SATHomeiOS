@@ -188,7 +188,7 @@ struct SATSettingsPage<Content: View>: View {
                 .padding(.top, topSpacing)
                 .padding(.bottom, SATLayout.Screen.bottomInset)
         }
-        .background(SATStyle.background.ignoresSafeArea())
+        .background(SATScreenBackground())
     }
 }
 

@@ -44,7 +44,7 @@ struct DeviceDetailsScreen: View {
             .frame(maxWidth: SATLayout.Screen.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
-        .background(SATStyle.background.ignoresSafeArea())
+        .background(SATScreenBackground())
         .modifier(SATNavigationTitle(title: "Інформація про пристрій", transparentUntilScrolled: true))
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: SATLayout.Panel.spacing) {
@@ -67,14 +67,12 @@ struct DeviceDetailsScreen: View {
                     Button("Від’єднатися", role: .destructive) {
                         bluetooth.disconnect(device.peripheral)
                     }
-                    .satFont(.button)
-                    .foregroundStyle(SATStyle.accent)
-                    .frame(maxWidth: .infinity, minHeight: SATLayout.Size.minTapTarget)
+                    .buttonStyle(SATSecondaryButtonStyle(foreground: SATStyle.accent))
                 }
             }
             .padding(.horizontal, SATLayout.Screen.horizontalInset)
             .padding(.vertical, SATLayout.Panel.verticalInset)
-            .background(SATStyle.background)
+            .background(SATPanelBackground())
         }
         .task {
             if phase == .disconnected { bluetooth.connect(device.peripheral) }

@@ -178,6 +178,15 @@ private struct DevConsoleConnectionForm: View {
             if let error = model.validationError {
                 Text(error).foregroundStyle(SATStyle.accent).satFont(.caption)
             }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("ПК підключається до IP і порту цього iPhone. Залишайте застосунок відкритим; можна переходити між його екранами.")
+                // Empty line between the two paragraphs.
+                Text(verbatim: " ").accessibilityHidden(true)
+                Text("Використовуйте лише довірену локальну мережу. TCP-трафік не зашифрований.")
+            }
+            .satFont(.secondary)
+            .foregroundStyle(SATStyle.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             Button {
                 focusedField = nil
                 if model.enabled { model.disable() } else { model.enable() }
@@ -195,15 +204,6 @@ private struct DevConsoleConnectionForm: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("devConsoleToggle")
-            VStack(alignment: .leading, spacing: 0) {
-                Text("ПК підключається до IP і порту цього iPhone. Залишайте застосунок відкритим; можна переходити між його екранами.")
-                // Empty line between the two paragraphs.
-                Text(verbatim: " ").accessibilityHidden(true)
-                Text("Використовуйте лише довірену локальну мережу. TCP-трафік не зашифрований.")
-            }
-            .satFont(.secondary)
-            .foregroundStyle(SATStyle.secondary)
-            .fixedSize(horizontal: false, vertical: true)
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {

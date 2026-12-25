@@ -39,7 +39,7 @@ struct HomeView: View {
                 coordinator.path.append(.addDevice)
             }
         }
-        .background(SATScreenBackground(showsHeaderMolecule: true))
+        .background(SATScreenBackground())
         .alert("Знайдіть пристрій поблизу", isPresented: $showSearchSuggestion) {
             Button("Знайти пристрій") { coordinator.path.append(.addDevice) }
             Button("Скасувати", role: .cancel) {}

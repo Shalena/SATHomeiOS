@@ -65,7 +65,7 @@ struct DataExchangeScreen: View {
             .frame(maxWidth: SATLayout.Screen.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
-        .background(SATStyle.background.ignoresSafeArea())
+        .background(SATScreenBackground())
         .scrollDismissesKeyboard(.interactively)
         .modifier(SATNavigationTitle(title: "Обмін даними"))
         .safeAreaInset(edge: .bottom) {
@@ -105,7 +105,8 @@ struct DataExchangeScreen: View {
             }
             .padding(.horizontal, SATLayout.Screen.horizontalInset)
             .padding(.vertical, SATLayout.Panel.verticalInset)
-            .background(SATStyle.background)
+            // No texture above the keyboard while the message is being edited.
+            .background(SATPanelBackground(showsTexture: !isEditing))
         }
         .onChange(of: format) { oldValue, newValue in
             if let data = oldValue.decode(message) {

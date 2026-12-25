@@ -25,44 +25,112 @@ extension View {
     func satCardSurface() -> some View { modifier(SATCardSurface()) }
 }
 
+/// Full-screen backdrop of every pushed screen: Background colour, the brand
+/// molecule at the top and the burgundy texture at the bottom.
 struct SATScreenBackground: View {
-    var showsHeaderMolecule = false
+    var body: some View {
+        ZStack {
+            SATStyle.background
+            SATFooterTextureLayer()
+        }
+        .overlay(alignment: .topTrailing) { SATScreenMolecule() }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+extension EnvironmentValues {
+    /// Top safe-area inset of the window (status bar / Dynamic Island).
+    /// Set once at the root by `satScreenMetrics()`. The default (used only
+    /// outside the app hierarchy, e.g. isolated previews) leaves the molecule
+    /// unlifted.
+    @Entry var satWindowTopInset: CGFloat = SATLayout.HeaderMolecule.titleClearanceTopInset
+}
+
+private struct SATScreenMetrics: ViewModifier {
+    @State private var topInset = SATLayout.HeaderMolecule.titleClearanceTopInset
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+            .environment(\.satWindowTopInset, topInset)
+    }
+}
+
+extension View {
+    /// Publishes the window's top safe-area inset for screen decorations.
+    /// Apply at the root of the navigation hierarchy.
+    func satScreenMetrics() -> some View { modifier(SATScreenMetrics()) }
+}
+
+/// The brand molecule in its screen position. Overlay it at `.topTrailing`
+/// of a view whose top edge is the top edge of the screen; the screen
+/// background and the opaque navigation header both use it, so the two
+/// copies coincide exactly.
+struct SATScreenMolecule: View {
+    @Environment(\.satWindowTopInset) private var topInset
+
+    var body: some View {
+        SATHeaderDecoration()
+            .offset(x: SATLayout.HeaderMolecule.offset.width,
+                    y: SATLayout.HeaderMolecule.offset.height - lift)
+    }
+
+    /// The screen title sits right below the window's top inset, so the
+    /// molecule moves up by however much the inset falls short of the
+    /// clearance value: a little on Dynamic Island iPhones, more on iPhone SE.
+    private var lift: CGFloat {
+        max(0, SATLayout.HeaderMolecule.titleClearanceTopInset - topInset)
+    }
+}
+
+/// The burgundy texture band pinned to the bottom edge of its container,
+/// which must reach the bottom edge of the screen. The band may extend above
+/// a short container; the caller clips it when needed.
+struct SATFooterTextureLayer: View {
     var body: some View {
         GeometryReader { geometry in
-            ZStack(alignment: .bottom) {
-                SATStyle.background
-                    .ignoresSafeArea()
-                ZStack {
-                    Color("SATBurgundy")
-                    Image("SATFooterTexture")
-                        .resizable()
-                        .scaledToFill()
-                }
-                .frame(width: geometry.size.width, height: SATLayout.Home.footerHeight)
-                .clipped()
-                .mask {
-                    LinearGradient(stops: [
-                        .init(color: .black.opacity(0), location: 0),
-                        .init(color: .black.opacity(0.025), location: 0.13),
-                        .init(color: .black.opacity(0.095), location: 0.26),
-                        .init(color: .black.opacity(0.225), location: 0.40),
-                        .init(color: .black.opacity(0.43), location: 0.55),
-                        .init(color: .black.opacity(0.67), location: 0.69),
-                        .init(color: .black.opacity(0.88), location: 0.85),
-                        .init(color: .black, location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-                .ignoresSafeArea(edges: .bottom)
+            ZStack {
+                Color("SATBurgundy")
+                Image("SATFooterTexture")
+                    .resizable()
+                    .scaledToFill()
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-            .overlay(alignment: .topTrailing) {
-                if showsHeaderMolecule {
-                    SATHeaderDecoration()
-                        .offset(SATLayout.HeaderMolecule.offset)
-                }
+            .frame(width: geometry.size.width, height: SATLayout.Home.footerHeight)
+            .clipped()
+            .mask {
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0), location: 0),
+                    .init(color: .black.opacity(0.025), location: 0.13),
+                    .init(color: .black.opacity(0.095), location: 0.26),
+                    .init(color: .black.opacity(0.225), location: 0.40),
+                    .init(color: .black.opacity(0.43), location: 0.55),
+                    .init(color: .black.opacity(0.67), location: 0.69),
+                    .init(color: .black.opacity(0.88), location: 0.85),
+                    .init(color: .black, location: 1)
+                ], startPoint: .top, endPoint: .bottom)
             }
+            .position(x: geometry.size.width / 2,
+                      y: geometry.size.height - SATLayout.Home.footerHeight / 2)
         }
-        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Background of a bottom action panel: Background colour plus the part of
+/// the screen texture that lies behind the panel, so there is no seam.
+struct SATPanelBackground: View {
+    var showsTexture = true
+
+    var body: some View {
+        ZStack {
+            SATStyle.background
+            if showsTexture { SATFooterTextureLayer() }
+        }
+        .clipped()
+        .ignoresSafeArea(edges: .bottom)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
     }

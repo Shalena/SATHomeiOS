@@ -65,7 +65,7 @@ struct AddDeviceScreen: View {
                 .frame(maxWidth: SATLayout.Screen.maxContentWidth)
                 .frame(maxWidth: .infinity)
         }
-        .background(SATScreenBackground(showsHeaderMolecule: true))
+        .background(SATScreenBackground())
         .task { bluetooth.startScan() }
         .onDisappear { bluetooth.stopScan() }
     }
