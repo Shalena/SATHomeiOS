@@ -25,6 +25,9 @@ enum SATAppearanceMode: String, CaseIterable, Identifiable {
 
 struct SATSettingsScreen: View {
     let coordinator: Coordinator
+    #if DEBUG
+    private static let wifiTestTitle = "Wi-Fi (тест)"
+    #endif
 
     var body: some View {
         SATSettingsPage(topSpacing: SATLayout.Settings.pageTopInset) {
@@ -48,6 +51,12 @@ struct SATSettingsScreen: View {
                     coordinator.path.append(.devConsole)
                 }
                 .accessibilityIdentifier("openDevConsole")
+                SATSettingsRowDivider()
+                // Test string: kept out of the translation catalog.
+                SATSettingsRow(title: LocalizedStringKey(Self.wifiTestTitle), symbol: "wifi") {
+                    coordinator.path.append(.wifiTest(nil))
+                }
+                .accessibilityIdentifier("openWiFiTest")
                 #endif
             }
             .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: SATLayout.Radius.card))

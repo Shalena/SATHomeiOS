@@ -64,6 +64,15 @@ struct DeviceDetailsScreen: View {
                             .buttonStyle(SATPrimaryButtonStyle())
                             .disabled(device.metadata?.isOpenForAdding != true)
                     }
+                    #if DEBUG
+                    Button {
+                        coordinator.path.append(.wifiTest(device))
+                    } label: {
+                        Text(verbatim: "Wi-Fi (тест)")
+                    }
+                    .buttonStyle(SATSecondaryButtonStyle())
+                    .accessibilityIdentifier("openWiFiTest")
+                    #endif
                     Button("Від’єднатися", role: .destructive) {
                         bluetooth.disconnect(device.peripheral)
                     }

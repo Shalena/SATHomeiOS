@@ -20,6 +20,10 @@
 		811AD8A430DF048600BA1152 /* BluetoothManager+Messaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AD8A330DF048600BA1152 /* BluetoothManager+Messaging.swift */; };
 		811AD8A630DF048700BA1152 /* BluetoothManager+Delegates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AD8A530DF048700BA1152 /* BluetoothManager+Delegates.swift */; };
 		811AD8AA30DF04C500BA1152 /* SC001OnboardingStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AD8A930DF04C500BA1152 /* SC001OnboardingStub.swift */; };
+		811AD8B430DF162700BA1152 /* WiFiControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AD8B330DF162700BA1152 /* WiFiControl.swift */; };
+		811AD8B630DF168400BA1152 /* SC003WiFiSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AD8B530DF168400BA1152 /* SC003WiFiSimulator.swift */; };
+		811AD8B830DF17AA00BA1152 /* WiFiTestModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AD8B730DF17AA00BA1152 /* WiFiTestModel.swift */; };
+		811AD8BA30DF183B00BA1152 /* WiFiTestScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 811AD8B930DF183B00BA1152 /* WiFiTestScreen.swift */; };
 		813BB14230DBAF3D00A4F532 /* SATSettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813BB14130DBAF3D00A4F532 /* SATSettingsScreen.swift */; };
 		813BB14430DBAF3E00A4F532 /* SATPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813BB14330DBAF3E00A4F532 /* SATPresentation.swift */; };
 		813BB14630DBAF7800A4F532 /* SATMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813BB14530DBAF7800A4F532 /* SATMotion.swift */; };
@@ -71,6 +75,10 @@
 		811AD8A330DF048600BA1152 /* BluetoothManager+Messaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BluetoothManager+Messaging.swift"; sourceTree = "<group>"; };
 		811AD8A530DF048700BA1152 /* BluetoothManager+Delegates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BluetoothManager+Delegates.swift"; sourceTree = "<group>"; };
 		811AD8A930DF04C500BA1152 /* SC001OnboardingStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SC001OnboardingStub.swift; sourceTree = "<group>"; };
+		811AD8B330DF162700BA1152 /* WiFiControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiControl.swift; sourceTree = "<group>"; };
+		811AD8B530DF168400BA1152 /* SC003WiFiSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SC003WiFiSimulator.swift; sourceTree = "<group>"; };
+		811AD8B730DF17AA00BA1152 /* WiFiTestModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WiFiTestModel.swift; sourceTree = "<group>"; };
+		811AD8B930DF183B00BA1152 /* WiFiTestScreen.swift */ = {isa = PBXFileReference; path = WiFiTestScreen.swift; sourceTree = "<group>"; };
 		813BB14130DBAF3D00A4F532 /* SATSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATSettingsScreen.swift; sourceTree = "<group>"; };
 		813BB14330DBAF3E00A4F532 /* SATPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATPresentation.swift; sourceTree = "<group>"; };
 		813BB14530DBAF7800A4F532 /* SATMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATMotion.swift; sourceTree = "<group>"; };
@@ -173,6 +181,7 @@
 			isa = PBXGroup;
 			children = (
 				811AD8A830DF04BF00BA1152 /* SC001 */,
+				811AD8B230DF15EB00BA1152 /* SC003 */,
 			);
 			path = Scenarios;
 			sourceTree = "<group>";
@@ -183,6 +192,23 @@
 				811AD8A930DF04C500BA1152 /* SC001OnboardingStub.swift */,
 			);
 			path = SC001;
+			sourceTree = "<group>";
+		};
+		811AD8B130DF15EB00BA1152 /* WiFi */ = {
+			isa = PBXGroup;
+			children = (
+				811AD8B330DF162700BA1152 /* WiFiControl.swift */,
+				811AD8B730DF17AA00BA1152 /* WiFiTestModel.swift */,
+			);
+			path = WiFi;
+			sourceTree = "<group>";
+		};
+		811AD8B230DF15EB00BA1152 /* SC003 */ = {
+			isa = PBXGroup;
+			children = (
+				811AD8B530DF168400BA1152 /* SC003WiFiSimulator.swift */,
+			);
+			path = SC003;
 			sourceTree = "<group>";
 		};
 		8194B91630738940002DCE88 = {
@@ -215,6 +241,7 @@
 				8108DF0130D6FB5E00ADE9E0 /* DevBLEModule.swift */,
 				8108DF0330D6FBA700ADE9E0 /* DevConsoleModel.swift */,
 				811AD89E30DF047100BA1152 /* Bluetooth */,
+				811AD8B130DF15EB00BA1152 /* WiFi */,
 			);
 			path = Classes;
 			sourceTree = "<group>";
@@ -249,6 +276,7 @@
 				813BB14130DBAF3D00A4F532 /* SATSettingsScreen.swift */,
 				813BB14330DBAF3E00A4F532 /* SATPresentation.swift */,
 				813BB14530DBAF7800A4F532 /* SATMotion.swift */,
+				811AD8B930DF183B00BA1152 /* WiFiTestScreen.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -425,6 +453,7 @@
 			files = (
 				811AD8A630DF048700BA1152 /* BluetoothManager+Delegates.swift in Sources */,
 				81FCA969307530BA0067BBE6 /* DeviceDetailsScreen.swift in Sources */,
+				811AD8BA30DF183B00BA1152 /* WiFiTestScreen.swift in Sources */,
 				811AD8A230DF048100BA1152 /* SATTransport.swift in Sources */,
 				81FCA96A307530BA0067BBE6 /* HomeView.swift in Sources */,
 				81FCA96B307530BA0067BBE6 /* RootView.swift in Sources */,
@@ -432,8 +461,10 @@
 				8108DEFC30D5BE8B00ADE9E0 /* DataExchangeScreen.swift in Sources */,
 				8108DF0030D6FAFD00ADE9E0 /* DevLANServer.swift in Sources */,
 				811AD8A030DF047A00BA1152 /* BluetoothModels.swift in Sources */,
+				811AD8B830DF17AA00BA1152 /* WiFiTestModel.swift in Sources */,
 				813BB14430DBAF3E00A4F532 /* SATPresentation.swift in Sources */,
 				8108DF0430D6FBA700ADE9E0 /* DevConsoleModel.swift in Sources */,
+				811AD8B630DF168400BA1152 /* SC003WiFiSimulator.swift in Sources */,
 				8108DEFA30D5BE4800ADE9E0 /* AddDeviceScreen.swift in Sources */,
 				811AD8AA30DF04C500BA1152 /* SC001OnboardingStub.swift in Sources */,
 				81FCA96C307530BA0067BBE6 /* SATHomeiOSApp.swift in Sources */,
@@ -443,6 +474,7 @@
 				8108DF0230D6FB5E00ADE9E0 /* DevBLEModule.swift in Sources */,
 				81FCA98D307E70820067BBE6 /* Services.swift in Sources */,
 				8108DEF830D5BE4700ADE9E0 /* SATComponents.swift in Sources */,
+				811AD8B430DF162700BA1152 /* WiFiControl.swift in Sources */,
 				8108DEFE30D6FAC000ADE9E0 /* DevConsoleCore.swift in Sources */,
 				81FCA96F307530BA0067BBE6 /* Coordinator.swift in Sources */,
 				811AD8A430DF048600BA1152 /* BluetoothManager+Messaging.swift in Sources */,

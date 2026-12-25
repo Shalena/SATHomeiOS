@@ -250,7 +250,7 @@ private struct DevConsoleConnectionForm: View {
 }
 
 /// Label above a Surface field of minimum tap height with a hairline Divider border.
-private struct DevConsoleField<Field: View>: View {
+struct DevConsoleField<Field: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder let field: Field
 

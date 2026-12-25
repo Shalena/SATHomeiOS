@@ -15,6 +15,8 @@ struct RootView: View {
                     #if DEBUG
                     case .devConsole:
                         DevConsoleScreen(model: coordinator.devConsole)
+                    case .wifiTest(let device):
+                        WiFiTestScreen(coordinator: coordinator, device: device)
                     #endif
                     case .addDevice:
                         AddDeviceScreen(coordinator: coordinator)

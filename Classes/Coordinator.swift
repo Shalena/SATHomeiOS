@@ -4,6 +4,8 @@ import Observation
 enum Route: Hashable {
     #if DEBUG
     case devConsole
+    /// SC-003: nil opens the screen from Settings without a device.
+    case wifiTest(DiscoveredDevice?)
     #endif
     case addDevice
     case settings
@@ -35,6 +37,18 @@ final class Coordinator {
     let bluetoothManager = BluetoothManager()
     #if DEBUG
     @ObservationIgnored lazy var devConsole = DevConsoleModel(bluetooth: bluetoothManager)
+    /// SC-003: one simulator per device and one for the entry without a device;
+    /// state lives until the app restarts.
+    @ObservationIgnored private var wifiSimulators: [UUID: SC003WiFiSimulator] = [:]
+    @ObservationIgnored private lazy var standaloneWiFiSimulator = SC003WiFiSimulator()
+
+    func wifiSimulator(for device: DiscoveredDevice?) -> SC003WiFiSimulator {
+        guard let device else { return standaloneWiFiSimulator }
+        if let simulator = wifiSimulators[device.id] { return simulator }
+        let simulator = SC003WiFiSimulator()
+        wifiSimulators[device.id] = simulator
+        return simulator
+    }
     #endif
     private(set) var home: SATHome?
     private(set) var storageError = false
