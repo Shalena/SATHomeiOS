@@ -11,7 +11,7 @@ struct DeviceDetailsScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
                 SATDeviceIdentityView(
                     serialNumber: device.metadata?.serialNumber,
                     productID: device.metadata?.productID
@@ -38,16 +38,16 @@ struct DeviceDetailsScreen: View {
 
 
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 4)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 600)
+            .padding(.horizontal, SATLayout.Screen.horizontalInset)
+            .padding(.top, SATLayout.DeviceDetails.topInset)
+            .padding(.bottom, SATLayout.Screen.bottomInset)
+            .frame(maxWidth: SATLayout.Screen.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
         .background(SATStyle.background.ignoresSafeArea())
         .modifier(SATNavigationTitle(title: "Інформація про пристрій", transparentUntilScrolled: true))
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 12) {
+            VStack(spacing: SATLayout.Panel.spacing) {
                 if phase == .failed || phase == .disconnected {
                     Button("Підключитися") { bluetooth.connect(device.peripheral) }
                         .buttonStyle(SATPrimaryButtonStyle())
@@ -69,11 +69,11 @@ struct DeviceDetailsScreen: View {
                     }
                     .satFont(.button)
                     .foregroundStyle(SATStyle.accent)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: SATLayout.Size.minTapTarget)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 12)
+            .padding(.horizontal, SATLayout.Screen.horizontalInset)
+            .padding(.vertical, SATLayout.Panel.verticalInset)
             .background(SATStyle.background)
         }
         .task {

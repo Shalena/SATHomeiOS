@@ -44,7 +44,7 @@ struct SATLoader: View {
             }
         }
         .foregroundStyle(SATStyle.information)
-        .frame(width: 30, height: 30)
+        .frame(width: SATLayout.Size.statusIcon, height: SATLayout.Size.statusIcon)
         .accessibilityHidden(true)
         .onAppear { epoch = .now; appeared = true }
         .onDisappear { appeared = false }
@@ -69,12 +69,12 @@ struct SATPulse: View {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 96, height: 96)
+                .frame(width: SATLayout.Product.pulse, height: SATLayout.Product.pulse)
                 .foregroundStyle(SATStyle.information)
                 .scaleEffect(values.scale)
                 .opacity(running ? values.opacity : 0)
         }
-        .frame(width: 96, height: 96)
+        .frame(width: SATLayout.Product.pulse, height: SATLayout.Product.pulse)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
         .onAppear { epoch = .now; appeared = true }

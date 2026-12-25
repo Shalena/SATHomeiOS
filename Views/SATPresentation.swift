@@ -4,16 +4,20 @@ private struct SATCardSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     func body(content: Content) -> some View {
         content
-            .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: 17))
+            .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: SATLayout.Radius.card))
             // CSS blur is approximated by native Gaussian shadow radius blur/2.
             // One-point spread uses a slightly expanded shadow shape, not a border.
             .background {
-                RoundedRectangle(cornerRadius: 17)
+                RoundedRectangle(cornerRadius: SATLayout.Radius.card)
                     .fill(SATStyle.surface)
-                    .padding(-1)
-                    .shadow(color: Color("SATCardShadowPrimary"), radius: colorScheme == .dark ? 12 : 11.5, x: 0, y: 0)
-                    .shadow(color: Color("SATCardShadowSecondary"), radius: colorScheme == .dark ? 4.5 : 4, x: 0, y: 0)
+                    .padding(-SATLayout.Card.shadowSpread)
+                    .shadow(color: Color("SATCardShadowPrimary"), radius: shadowRadius(SATLayout.Card.primaryShadowRadius), x: 0, y: 0)
+                    .shadow(color: Color("SATCardShadowSecondary"), radius: shadowRadius(SATLayout.Card.secondaryShadowRadius), x: 0, y: 0)
             }
+    }
+
+    private func shadowRadius(_ radius: (light: CGFloat, dark: CGFloat)) -> CGFloat {
+        colorScheme == .dark ? radius.dark : radius.light
     }
 }
 
@@ -34,7 +38,7 @@ struct SATScreenBackground: View {
                         .resizable()
                         .scaledToFill()
                 }
-                .frame(width: geometry.size.width, height: 196)
+                .frame(width: geometry.size.width, height: SATLayout.Home.footerHeight)
                 .clipped()
                 .mask {
                     LinearGradient(stops: [
@@ -54,7 +58,7 @@ struct SATScreenBackground: View {
             .overlay(alignment: .topTrailing) {
                 if showsHeaderMolecule {
                     SATHeaderDecoration()
-                        .offset(x: -25.8, y: -104.77)
+                        .offset(SATLayout.HeaderMolecule.offset)
                 }
             }
         }
@@ -71,12 +75,11 @@ struct SATHeaderDecoration: View {
             .resizable()
             .scaledToFit()
             .foregroundStyle(Color("SATBrandMoleculeHeader"))
-            // I20 supplied reference, normalized to a 390 pt screen.
             // Match the solid-dot and hollow-anchor centers using one similarity
             // transform; reflect and rotate around the same source pivot.
-            .frame(width: 180.03, height: 176.49)
-            .scaleEffect(x: 1, y: -1, anchor: UnitPoint(x: 0.552, y: 0.544))
-            .rotationEffect(.degrees(-14.5667), anchor: UnitPoint(x: 0.552, y: 0.544))
+            .frame(width: SATLayout.HeaderMolecule.size.width, height: SATLayout.HeaderMolecule.size.height)
+            .scaleEffect(x: 1, y: -1, anchor: SATLayout.HeaderMolecule.pivot)
+            .rotationEffect(.degrees(SATLayout.HeaderMolecule.rotation), anchor: SATLayout.HeaderMolecule.pivot)
             // Screen background, independent of the header's layout height.
             // The screen edge is the only clipping boundary.
             .accessibilityHidden(true)
@@ -88,14 +91,21 @@ struct SATLayoutControl: View {
     @Binding var isGrid: Bool
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: SATLayout.LayoutControl.spacing) {
             segment(grid: false, symbol: "line.3.horizontal", label: "Список")
             segment(grid: true, symbol: "square.grid.2x2", label: "Сітка")
         }
-        .padding(2)
-        .background { RoundedRectangle(cornerRadius: 9).fill(SATStyle.control).frame(height: 34) }
-        .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(SATStyle.border, lineWidth: 1).frame(height: 34) }
-        .frame(minHeight: 44)
+        .padding(SATLayout.LayoutControl.trackPadding)
+        .background {
+            RoundedRectangle(cornerRadius: SATLayout.Radius.segmentedTrack).fill(SATStyle.control)
+                .frame(height: SATLayout.LayoutControl.trackHeight)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: SATLayout.Radius.segmentedTrack)
+                .strokeBorder(SATStyle.border, lineWidth: SATLayout.Size.hairline)
+                .frame(height: SATLayout.LayoutControl.trackHeight)
+        }
+        .frame(minHeight: SATLayout.Size.minTapTarget)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Вигляд пристроїв")
     }
@@ -103,16 +113,16 @@ struct SATLayoutControl: View {
     private func segment(grid: Bool, symbol: String, label: LocalizedStringKey) -> some View {
         Button { isGrid = grid } label: {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .regular))
-                .frame(width: 52, height: 30)
+                .font(.system(size: SATLayout.LayoutControl.glyph, weight: .regular))
+                .frame(width: SATLayout.LayoutControl.segment.width, height: SATLayout.LayoutControl.segment.height)
                 .foregroundStyle(isGrid == grid ? SATStyle.ink : SATStyle.secondary)
                 .background {
                     if isGrid == grid {
-                        RoundedRectangle(cornerRadius: 7)
+                        RoundedRectangle(cornerRadius: SATLayout.Radius.segment)
                             .fill(SATStyle.selected)
                     }
                 }
-                .frame(height: 44)
+                .frame(height: SATLayout.Size.minTapTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -154,20 +164,21 @@ struct SATProductArtwork: View {
             if let artwork {
                 Ellipse()
                     .fill(Color("SATContactShadow"))
-                    .frame(width: 50, height: 8)
-                    .blur(radius: 3)
-                    .offset(y: 40)
+                    .frame(width: SATLayout.Product.contactShadow.width, height: SATLayout.Product.contactShadow.height)
+                    .blur(radius: SATLayout.Product.contactShadowBlur)
+                    .offset(y: SATLayout.Product.contactShadowOffset)
                 Image(artwork.rawValue)
                     .renderingMode(.original)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 88, height: 90)
-                    .shadow(color: Color("SATDeviceShadow"), radius: 2.5, x: 0, y: 5)
+                    .frame(width: SATLayout.Product.artwork.width, height: SATLayout.Product.artwork.height)
+                    .shadow(color: Color("SATDeviceShadow"), radius: SATLayout.Product.deviceShadowRadius,
+                            x: 0, y: SATLayout.Product.deviceShadowOffset)
             } else {
                 SATProductPlaceholder()
             }
         }
-        .frame(width: 100, height: 100)
+        .frame(width: SATLayout.Product.frame, height: SATLayout.Product.frame)
         .accessibilityHidden(true)
     }
 }
@@ -179,11 +190,11 @@ struct SATMetricView: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .lastTextBaseline, spacing: 4) {
+            HStack(alignment: .lastTextBaseline, spacing: SATLayout.Spacing.textLines) {
                 Text(formattedValue).satFont(isGrid ? .metricGrid : .metric)
                 Text(verbatim: unit).satFont(.unit).foregroundStyle(SATStyle.secondary)
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
                 Text(formattedValue).satFont(isGrid ? .metricGrid : .metric)
                 Text(verbatim: unit).satFont(.unit).foregroundStyle(SATStyle.secondary)
             }
@@ -200,11 +211,12 @@ struct SATBackupWarning: View {
     let update: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "exclamationmark.circle").font(.system(size: 25))
+        HStack(alignment: .top, spacing: SATLayout.BackupWarning.spacing) {
+            Image(systemName: "exclamationmark.circle").font(.system(size: SATLayout.BackupWarning.icon))
                 .accessibilityHidden(true)
-            Rectangle().fill(SATStyle.warningDivider).frame(width: 1, height: 48)
-            VStack(alignment: .leading, spacing: 3) {
+            Rectangle().fill(SATStyle.warningDivider)
+                .frame(width: SATLayout.Size.hairline, height: SATLayout.BackupWarning.dividerHeight)
+            VStack(alignment: .leading, spacing: SATLayout.BackupWarning.textSpacing) {
                 Text("Резервна копія застаріла").satFont(.alertTitle)
                     .foregroundStyle(SATStyle.warningTitle)
                 Text("Щоб зберегти можливість відновити доступ до всіх домів.")
@@ -214,24 +226,24 @@ struct SATBackupWarning: View {
                     Text("Оновити копію")
                         .satFont(.smallButton)
                         .foregroundStyle(SATStyle.fixedWhite)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .frame(minHeight: 44)
-                        .background(SATStyle.warningButton, in: RoundedRectangle(cornerRadius: 7))
+                        .padding(.horizontal, SATLayout.BackupWarning.buttonPadding.width)
+                        .padding(.vertical, SATLayout.BackupWarning.buttonPadding.height)
+                        .frame(minHeight: SATLayout.Size.minTapTarget)
+                        .background(SATStyle.warningButton, in: RoundedRectangle(cornerRadius: SATLayout.Radius.segment))
                         .overlay {
-                            RoundedRectangle(cornerRadius: 7)
-                                .strokeBorder(SATStyle.warningButtonBorder, lineWidth: 1)
+                            RoundedRectangle(cornerRadius: SATLayout.Radius.segment)
+                                .strokeBorder(SATStyle.warningButtonBorder, lineWidth: SATLayout.Size.hairline)
                         }
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 7)
+                .padding(.top, SATLayout.BackupWarning.buttonTopInset)
             }
         }
         .foregroundStyle(SATStyle.warningTitle)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 11)
+        .padding(.horizontal, SATLayout.BackupWarning.padding.width)
+        .padding(.vertical, SATLayout.BackupWarning.padding.height)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(SATStyle.warningSurface, in: RoundedRectangle(cornerRadius: 17))
+        .background(SATStyle.warningSurface, in: RoundedRectangle(cornerRadius: SATLayout.Radius.card))
     }
 }
 
@@ -259,16 +271,17 @@ struct SATHomeName: View {
     var showsSelector = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+        VStack(alignment: .leading, spacing: SATLayout.HomeName.spacing) {
+            HStack(alignment: .firstTextBaseline, spacing: SATLayout.HomeName.selectorSpacing) {
                 Text(name).satFont(.homeTitle)
                     .fixedSize(horizontal: false, vertical: true)
                 if showsSelector {
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
+                    Image(systemName: "chevron.down").font(.system(size: SATLayout.HomeName.selectorGlyph, weight: .semibold))
                         .accessibilityHidden(true)
                 }
             }
-            Capsule().fill(SATStyle.accent).frame(width: 28, height: 2)
+            Capsule().fill(SATStyle.accent)
+                .frame(width: SATLayout.HomeName.underline.width, height: SATLayout.HomeName.underline.height)
                 .accessibilityHidden(true)
         }
     }
@@ -279,7 +292,7 @@ private struct SATWarningSurface: ViewModifier {
     let normal: Color
     func body(content: Content) -> some View {
         content.background(isWarning ? SATStyle.warningSurface : normal,
-                           in: RoundedRectangle(cornerRadius: 17))
+                           in: RoundedRectangle(cornerRadius: SATLayout.Radius.card))
     }
 }
 

@@ -7,22 +7,22 @@ struct DevConsoleScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        SATSettingsPage(topSpacing: 22) {
-            VStack(alignment: .leading, spacing: 14) {
+        SATSettingsPage(topSpacing: SATLayout.DevConsole.pageTopInset) {
+            VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
                 headerLayout {
                     Text("Керування зі стенда через LAN")
                         .satFont(.body)
                         .foregroundStyle(SATStyle.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: SATLayout.DevConsole.headerSpacing) }
                     Text("DEBUG")
                         .satFont(.status)
                         .foregroundStyle(SATStyle.ink)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 6)
-                        .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 7))
+                        .padding(.horizontal, SATLayout.DevConsole.badgePadding.width)
+                        .padding(.vertical, SATLayout.DevConsole.badgePadding.height)
+                        .background(SATStyle.control, in: RoundedRectangle(cornerRadius: SATLayout.Radius.segment))
                 }
-                .frame(minHeight: 31)
+                .frame(minHeight: SATLayout.DevConsole.headerMinHeight)
                 status
                 DevConsoleTabBar(selection: $selectedTab)
                 switch selectedTab {
@@ -38,12 +38,12 @@ struct DevConsoleScreen: View {
 
     private var headerLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: SATLayout.DevConsole.headerSpacing))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
     }
 
     private var status: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: SATLayout.DevConsole.statusSpacing) {
             Label {
                 Text(model.stateTitle)
                     .satFont(.button)
@@ -52,7 +52,7 @@ struct DevConsoleScreen: View {
                 Image(systemName: model.state == .connected ? "checkmark.circle.fill" : "network")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 18, height: 18)
+                    .frame(width: SATLayout.DevConsole.statusIcon, height: SATLayout.DevConsole.statusIcon)
             }
             .labelStyle(DevConsoleStatusLabelStyle())
             .accessibilityIdentifier("devConsoleStatus")
@@ -66,19 +66,18 @@ struct DevConsoleScreen: View {
                 Text(error).satFont(.caption).foregroundStyle(SATStyle.warningBody)
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 16)
-        .padding(.vertical, 13)
-        .frame(maxWidth: .infinity, minHeight: 49, alignment: .leading)
+        .padding(.horizontal, SATLayout.DevConsole.statusPadding.width)
+        .padding(.vertical, SATLayout.DevConsole.statusPadding.height)
+        .frame(maxWidth: .infinity, minHeight: SATLayout.DevConsole.statusMinHeight, alignment: .leading)
         .satWarningSurface(isWarning: model.networkError != nil,
                            normal: model.state == .connected ? SATStyle.connected : SATStyle.card)
     }
 }
 
-/// Icon and title 9 pt apart, vertically centred.
+/// Icon and title side by side, vertically centred.
 private struct DevConsoleStatusLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 9) {
+        HStack(spacing: SATLayout.DevConsole.statusIconSpacing) {
             configuration.icon.accessibilityHidden(true)
             configuration.title
         }
@@ -123,11 +122,11 @@ private struct DevConsoleTabBar: View {
                         .foregroundStyle(SATStyle.ink)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 4)
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .padding(.horizontal, SATLayout.DevConsole.tabPadding.width)
+                        .padding(.vertical, SATLayout.DevConsole.tabPadding.height)
+                        .frame(maxWidth: .infinity, minHeight: SATLayout.DevConsole.tabMinHeight)
                         .background(isSelected ? SATStyle.selected : .clear,
-                                    in: RoundedRectangle(cornerRadius: 7))
+                                    in: RoundedRectangle(cornerRadius: SATLayout.Radius.segment))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -135,8 +134,8 @@ private struct DevConsoleTabBar: View {
                 .accessibilityIdentifier(tab.identifier)
             }
         }
-        .padding(2)
-        .background(SATStyle.control, in: RoundedRectangle(cornerRadius: 9))
+        .padding(SATLayout.DevConsole.tabTrackPadding)
+        .background(SATStyle.control, in: RoundedRectangle(cornerRadius: SATLayout.Radius.segmentedTrack))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Розділ консолі")
     }
@@ -148,7 +147,7 @@ private struct DevConsoleConnectionForm: View {
     @FocusState private var focusedField: Field?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
             addressCard
             DevConsoleField(title: "Порт") {
                 TextField("8765", text: $model.portText, prompt: Text("8765").foregroundStyle(SATStyle.secondary))
@@ -188,11 +187,11 @@ private struct DevConsoleConnectionForm: View {
                     .foregroundStyle(SATStyle.fixedWhite)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(SATStyle.accent, in: RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                    .padding(.horizontal, SATLayout.Button.horizontalPadding)
+                    .padding(.vertical, SATLayout.Button.verticalPadding)
+                    .frame(maxWidth: .infinity, minHeight: SATLayout.Button.minHeight)
+                    .background(SATStyle.accent, in: RoundedRectangle(cornerRadius: SATLayout.Radius.control))
+                    .contentShape(RoundedRectangle(cornerRadius: SATLayout.Radius.control))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("devConsoleToggle")
@@ -215,13 +214,13 @@ private struct DevConsoleConnectionForm: View {
     }
 
     private var addressCard: some View {
-        // Label box 16 pt from the top; the address row (44 pt tap height)
-        // is centred 58 pt from the top of the 96 pt card.
-        VStack(alignment: .leading, spacing: 5) {
+        // Label box at the top; the address row (minimum tap height) is
+        // centred 58 pt from the top of the card (Figma).
+        VStack(alignment: .leading, spacing: SATLayout.DevConsole.addressSpacing) {
             Text("IP iPhone")
                 .satFont(.secondary)
                 .foregroundStyle(SATStyle.secondary)
-            HStack(spacing: 8) {
+            HStack(spacing: SATLayout.DevConsole.addressRowSpacing) {
                 Text(model.address ?? String(localized: "Wi-Fi недоступна"))
                     .satFont(.metricGrid)
                     .foregroundStyle(SATStyle.ink)
@@ -233,43 +232,41 @@ private struct DevConsoleConnectionForm: View {
                         Image(systemName: "doc.on.doc")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 24, height: 24)
+                            .frame(width: SATLayout.DevConsole.copyIcon, height: SATLayout.DevConsole.copyIcon)
                             .foregroundStyle(SATStyle.ink)
-                            .frame(width: 44, height: 44)
+                            .frame(width: SATLayout.Size.minTapTarget, height: SATLayout.Size.minTapTarget)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Копіювати")
                 }
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: SATLayout.Size.minTapTarget)
         }
-        .padding(.top, 17)
-        .padding(.bottom, 16)
-        .padding(.leading, 16)
-        .padding(.trailing, 15) // icon edge 25 pt from the card edge
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+        .padding(SATLayout.DevConsole.addressPadding)
+        .frame(maxWidth: .infinity, minHeight: SATLayout.DevConsole.addressMinHeight, alignment: .topLeading)
         .satCardSurface()
     }
 }
 
-/// Label 6 pt above a 44 pt Surface field with a 1 pt Divider border.
+/// Label above a Surface field of minimum tap height with a hairline Divider border.
 private struct DevConsoleField<Field: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder let field: Field
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: SATLayout.DevConsole.fieldLabelSpacing) {
             Text(title)
                 .satFont(.secondary)
                 .foregroundStyle(SATStyle.ink)
             field
                 .satFont(.body)
                 .foregroundStyle(SATStyle.ink)
-                .padding(.horizontal, 14)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(SATStyle.border, lineWidth: 1))
+                .padding(.horizontal, SATLayout.DevConsole.fieldHorizontalPadding)
+                .frame(maxWidth: .infinity, minHeight: SATLayout.Size.minTapTarget, alignment: .leading)
+                .background(SATStyle.surface, in: RoundedRectangle(cornerRadius: SATLayout.Radius.control))
+                .overlay(RoundedRectangle(cornerRadius: SATLayout.Radius.control)
+                    .strokeBorder(SATStyle.border, lineWidth: SATLayout.Size.hairline))
         }
     }
 }
@@ -278,13 +275,13 @@ private struct DevConsoleJournal: View {
     let entries: [DevJournalEntry]
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 14) {
+        LazyVStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
             if entries.isEmpty {
                 Text("Події з’являться після ввімкнення консолі.")
                     .foregroundStyle(SATStyle.secondary)
             }
             ForEach(entries.reversed()) { entry in
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
                     Text(entry.date, style: .time)
                         .font(.caption2)
                         .foregroundStyle(SATStyle.secondary)

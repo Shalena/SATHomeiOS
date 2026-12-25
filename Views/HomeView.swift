@@ -7,13 +7,13 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
                 SATHomeHeader(homeName: coordinator.home?.name) { coordinator.path.append(.settings) }
                 if coordinator.storageError {
                     Label("Не вдалося відкрити збережені дані дому.", systemImage: "exclamationmark.triangle")
                         .satFont(.body)
                         .foregroundStyle(SATStyle.accent)
-                        .padding(16)
+                        .padding(SATLayout.Card.padding)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .satCardSurface()
                 } else if let home = coordinator.home {
@@ -28,9 +28,9 @@ struct HomeView: View {
                     SATEmptyHome()
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 600)
+            .padding(.horizontal, SATLayout.Screen.horizontalInset)
+            .padding(.bottom, SATLayout.Screen.bottomInset)
+            .frame(maxWidth: SATLayout.Screen.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -55,11 +55,12 @@ private struct SATHomeHeader: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                SATBrandLogo(size: 40).accessibilityIdentifier("satBrandLogo")
+        VStack(alignment: .leading, spacing: SATLayout.Home.headerSpacing) {
+            HStack(alignment: .center, spacing: SATLayout.Home.headerItemSpacing) {
+                SATBrandLogo(size: SATLayout.Home.logo).accessibilityIdentifier("satBrandLogo")
                 if let homeName, !dynamicTypeSize.isAccessibilitySize {
-                    Rectangle().fill(SATStyle.border).frame(width: 1, height: 32)
+                    Rectangle().fill(SATStyle.border)
+                        .frame(width: SATLayout.Size.hairline, height: SATLayout.Home.headerDividerHeight)
                         .accessibilityHidden(true)
                     SATHomeName(name: homeName)
                 }
@@ -68,13 +69,13 @@ private struct SATHomeHeader: View {
                     Image("SATSettingsVector")
                         .renderingMode(.template)
                         .resizable()
-                        .frame(width: 32, height: 32)
-                        .frame(width: 44, height: 44)
+                        .frame(width: SATLayout.Home.settingsIcon, height: SATLayout.Home.settingsIcon)
+                        .frame(width: SATLayout.Size.minTapTarget, height: SATLayout.Size.minTapTarget)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Налаштування")
             }
-            .frame(minHeight: 44)
+            .frame(minHeight: SATLayout.Size.minTapTarget)
             if let homeName, dynamicTypeSize.isAccessibilitySize {
                 SATHomeName(name: homeName)
             }
@@ -88,7 +89,7 @@ private struct SATHomeActions: View {
     let add: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: SATLayout.Panel.spacing) {
             if homeMissing && !storageError {
                 Button("Відновити доступ") {}
                     .buttonStyle(SATSecondaryButtonStyle())
@@ -99,18 +100,18 @@ private struct SATHomeActions: View {
                 .buttonStyle(SATPrimaryButtonStyle())
                 .disabled(storageError)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
-        .frame(maxWidth: 600)
+        .padding(.horizontal, SATLayout.Screen.horizontalInset)
+        .padding(.vertical, SATLayout.Panel.verticalInset)
+        .frame(maxWidth: SATLayout.Screen.maxContentWidth)
         .frame(maxWidth: .infinity)
     }
 }
 
 private struct SATEmptyHome: View {
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: SATLayout.Screen.cardSpacing) {
             SATStyle.icon("SATEmptyHome")
-                .frame(width: 48, height: 48)
+                .frame(width: SATLayout.Home.emptyStateIcon, height: SATLayout.Home.emptyStateIcon)
                 .accessibilityHidden(true)
             Text("У вас ще немає домів").satFont(.screenTitle)
                 .fixedSize(horizontal: false, vertical: true)
@@ -119,8 +120,8 @@ private struct SATEmptyHome: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.top, 80)
-        .padding(.bottom, 32)
+        .padding(.top, SATLayout.Home.emptyStateTopInset)
+        .padding(.bottom, SATLayout.Home.emptyStateBottomInset)
     }
 }
 
@@ -133,22 +134,22 @@ private struct SATSavedDevicesSection: View {
     private let registry = SATProductRegistry()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
             ViewThatFits(in: .horizontal) {
                 HStack {
                     SATSavedDevicesTitle()
                     Spacer()
                     SATLayoutControl(isGrid: $isGrid)
                 }
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: SATLayout.Home.sectionTitleSpacing) {
                     SATSavedDevicesTitle()
                     SATLayoutControl(isGrid: $isGrid)
                 }
             }
-            .padding(.top, 8)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+            .padding(.top, SATLayout.Home.sectionTopInset)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SATLayout.Home.gridSpacing),
                                     count: isGrid && !dynamicTypeSize.isAccessibilitySize ? 2 : 1),
-                      spacing: isGrid ? 10 : 14) {
+                      spacing: isGrid ? SATLayout.Home.gridSpacing : SATLayout.Screen.cardSpacing) {
                 ForEach(home.devices) { saved in
                     Button { select(saved) } label: {
                         SATHomeDeviceCard(product: registry.presentation(for: saved.productID),
@@ -178,16 +179,17 @@ private struct SATHomeDeviceCard: View {
     var body: some View {
         let vertical = isGrid || dynamicTypeSize.isAccessibilitySize
         let layout = vertical
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: SATLayout.DeviceCard.spacing))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: SATLayout.DeviceCard.spacing))
         layout {
             SATProductArtwork(artwork: product?.artwork, isOperating: connecting)
                 .frame(maxWidth: vertical ? .infinity : nil)
             if !vertical {
-                Rectangle().fill(SATStyle.border).frame(width: 1, height: 53)
+                Rectangle().fill(SATStyle.border)
+                    .frame(width: SATLayout.Size.hairline, height: SATLayout.DeviceCard.dividerHeight)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
                 Text(product?.name ?? "Пристрій SAT")
                     .satFont(isGrid ? .deviceGrid : .device)
                     .fixedSize(horizontal: false, vertical: true)
@@ -203,9 +205,11 @@ private struct SATHomeDeviceCard: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(isGrid ? 9 : 6)
-        .padding(.trailing, isGrid ? 0 : 6)
-        .frame(maxWidth: .infinity, minHeight: isGrid ? 153 : 113, alignment: .leading)
+        .padding(isGrid ? SATLayout.DeviceCard.padding.grid : SATLayout.DeviceCard.padding.list)
+        .padding(.trailing, isGrid ? 0 : SATLayout.DeviceCard.listTrailingPadding)
+        .frame(maxWidth: .infinity,
+               minHeight: isGrid ? SATLayout.DeviceCard.minHeight.grid : SATLayout.DeviceCard.minHeight.list,
+               alignment: .leading)
         .satCardSurface()
     }
 }

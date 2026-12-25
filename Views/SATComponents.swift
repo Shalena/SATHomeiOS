@@ -125,6 +125,240 @@ enum SATTypography: String, CaseIterable {
     }
 }
 
+/// I24 Layout Book: spacing, corner radii and sizes in points. Views use these
+/// tokens instead of literal numbers. Values shared by several screens are
+/// named by role; values that belong to one component live under its name.
+enum SATLayout {
+    /// Column of a scrolling screen and its bottom action panel.
+    enum Screen {
+        /// Side inset of screen content and of bottom action panels.
+        static let horizontalInset: CGFloat = 12
+        /// Space below the last block of a scrolling screen.
+        static let bottomInset: CGFloat = 24
+        /// Readable column width on iPad and in landscape.
+        static let maxContentWidth: CGFloat = 600
+        /// Gap between cards (and other top-level blocks) in a column.
+        static let cardSpacing: CGFloat = 14
+    }
+
+    /// Bottom panel with the screen's actions (`safeAreaInset(edge: .bottom)`).
+    enum Panel {
+        static let verticalInset: CGFloat = 12
+        static let spacing: CGFloat = 12
+    }
+
+    enum Radius {
+        /// Cards and card-like surfaces.
+        static let card: CGFloat = 17
+        /// Buttons, text fields and list cells.
+        static let control: CGFloat = 12
+        /// Device icon tile in discovery rows.
+        static let iconTile: CGFloat = 13
+        /// Response bubble on the developer Services screen.
+        static let bubble: CGFloat = 10
+        /// Track of a segmented control.
+        static let segmentedTrack: CGFloat = 9
+        /// Small chips on the developer Services screen.
+        static let chip: CGFloat = 8
+        /// Selected segment, badges and small buttons.
+        static let segment: CGFloat = 7
+    }
+
+    enum Size {
+        /// Minimum touch target (Human Interface Guidelines).
+        static let minTapTarget: CGFloat = 44
+        /// Dividers and borders.
+        static let hairline: CGFloat = 1
+        /// Frame of `SATLoader` and of the status icon that replaces it.
+        static let statusIcon: CGFloat = 30
+        /// Bluetooth glyph inside the status icon frame.
+        static let bluetoothGlyph = CGSize(width: 14, height: 22)
+    }
+
+    enum Spacing {
+        /// Between a title and the lines of text under it.
+        static let textLines: CGFloat = 4
+    }
+
+    enum Card {
+        static let padding: CGFloat = 16
+        static let contentSpacing: CGFloat = 8
+        /// Between artwork, text and status icon inside a card.
+        static let itemSpacing: CGFloat = 16
+        /// The shadow shape is expanded by 1 pt (CSS spread), not bordered.
+        static let shadowSpread: CGFloat = 1
+        static let primaryShadowRadius: (light: CGFloat, dark: CGFloat) = (11.5, 12)
+        static let secondaryShadowRadius: (light: CGFloat, dark: CGFloat) = (4, 4.5)
+    }
+
+    enum Button {
+        static let horizontalPadding: CGFloat = 16
+        static let verticalPadding: CGFloat = 8
+        /// Minimum height of the label area; the button grows with its text.
+        static let labelMinHeight: CGFloat = 38
+        /// Minimum height of the whole button.
+        static let minHeight = labelMinHeight + 2 * verticalPadding
+    }
+
+    enum Header {
+        static let minHeight: CGFloat = 52
+        static let verticalPadding: CGFloat = 5
+        static let horizontalPadding: CGFloat = 14
+        static let backGlyph = CGSize(width: 7, height: 13)
+        /// The title clears the back button on both sides, keeping it centred.
+        static let titleSideInset = horizontalPadding + Size.minTapTarget
+    }
+
+    enum Radio {
+        static let diameter: CGFloat = 24
+        static let dotDiameter: CGFloat = 11.2
+        static let strokeWidth: (selected: CGFloat, normal: CGFloat) = (2.2, 1.8)
+    }
+
+    /// Product artwork and its placeholder.
+    enum Product {
+        static let artwork = CGSize(width: 88, height: 90)
+        static let frame: CGFloat = 100
+        static let pulse: CGFloat = 96
+        static let contactShadow = CGSize(width: 50, height: 8)
+        static let contactShadowBlur: CGFloat = 3
+        static let contactShadowOffset: CGFloat = 40
+        static let deviceShadowRadius: CGFloat = 2.5
+        static let deviceShadowOffset: CGFloat = 5
+    }
+
+    enum Home {
+        static let headerSpacing: CGFloat = 10
+        static let headerItemSpacing: CGFloat = 12
+        static let logo: CGFloat = 40
+        static let headerDividerHeight: CGFloat = 32
+        static let settingsIcon: CGFloat = 32
+        static let footerHeight: CGFloat = 196
+        static let emptyStateIcon: CGFloat = 48
+        static let emptyStateTopInset: CGFloat = 80
+        static let emptyStateBottomInset: CGFloat = 32
+        static let sectionTitleSpacing: CGFloat = 10
+        static let sectionTopInset: CGFloat = 8
+        static let gridSpacing: CGFloat = 10
+    }
+
+    enum HomeName {
+        static let spacing: CGFloat = 3
+        static let selectorSpacing: CGFloat = 5
+        static let selectorGlyph: CGFloat = 12
+        static let underline = CGSize(width: 28, height: 2)
+    }
+
+    /// Decorative molecule in the top-right corner of Home and Add Device.
+    /// I20 reference normalised to a 390 pt screen.
+    enum HeaderMolecule {
+        static let size = CGSize(width: 180.03, height: 176.49)
+        static let offset = CGSize(width: -25.8, height: -104.77)
+        static let pivot = UnitPoint(x: 0.552, y: 0.544)
+        static let rotation: Double = -14.5667
+    }
+
+    enum LayoutControl {
+        static let spacing: CGFloat = 2
+        static let trackPadding: CGFloat = 2
+        static let trackHeight: CGFloat = 34
+        static let glyph: CGFloat = 17
+        static let segment = CGSize(width: 52, height: 30)
+    }
+
+    enum DeviceCard {
+        static let spacing: CGFloat = 10
+        static let dividerHeight: CGFloat = 53
+        static let padding: (grid: CGFloat, list: CGFloat) = (9, 6)
+        static let listTrailingPadding: CGFloat = 6
+        static let minHeight: (grid: CGFloat, list: CGFloat) = (153, 113)
+    }
+
+    enum DiscoveryRow {
+        static let spacing: CGFloat = 10
+        static let glyph = CGSize(width: 16, height: 25)
+        static let iconTile: CGFloat = 50
+        static let dividerHeight: CGFloat = 64
+        static let padding: CGFloat = 12
+        static let minHeight: CGFloat = 110
+    }
+
+    enum DeviceDetails {
+        static let topInset: CGFloat = 4
+    }
+
+    enum DataExchange {
+        static let topInset: CGFloat = 16
+        static let contentSpacing: CGFloat = 16
+        static let panelSpacing: CGFloat = 10
+        static let fieldPadding: CGFloat = 14
+    }
+
+    enum BackupWarning {
+        static let spacing: CGFloat = 9
+        static let icon: CGFloat = 25
+        static let dividerHeight: CGFloat = 48
+        static let textSpacing: CGFloat = 3
+        static let buttonPadding = CGSize(width: 11, height: 6)
+        static let buttonTopInset: CGFloat = 7
+        static let padding = CGSize(width: 10, height: 11)
+    }
+
+    enum Settings {
+        static let pageTopInset: CGFloat = 26
+        static let rowGlyph: CGFloat = 21
+        static let rowIconFrame: CGFloat = 26
+        static let rowIconLeading: CGFloat = 17
+        static let rowIconTrailing: CGFloat = 15
+        /// Row text and the inset divider start here.
+        static let rowTextInset = rowIconLeading + rowIconFrame + rowIconTrailing
+        static let rowMinTrailing: CGFloat = 16
+        static let rowVerticalPadding: CGFloat = 8
+        static let rowMinHeight: CGFloat = 74
+        static let dividerTrailing: CGFloat = 16
+        static let choiceSpacing: CGFloat = 12
+        static let choiceHorizontalPadding: CGFloat = 20
+        static let choiceVerticalPadding: CGFloat = 8
+        static let choiceMinHeight: CGFloat = 54
+        static let infoSpacing: CGFloat = 10
+        static let infoPadding = EdgeInsets(top: 10, leading: 18, bottom: 15, trailing: 16)
+        static let infoMinHeight: CGFloat = 66
+    }
+
+    enum DevConsole {
+        static let pageTopInset: CGFloat = 22
+        static let headerSpacing: CGFloat = 8
+        static let headerMinHeight: CGFloat = 31
+        static let badgePadding = CGSize(width: 7, height: 6)
+        static let statusSpacing: CGFloat = 8
+        static let statusIcon: CGFloat = 18
+        static let statusIconSpacing: CGFloat = 9
+        static let statusPadding = CGSize(width: 16, height: 13)
+        static let statusMinHeight: CGFloat = 49
+        static let tabPadding = CGSize(width: 6, height: 4)
+        static let tabMinHeight: CGFloat = 40
+        static let tabTrackPadding: CGFloat = 2
+        static let addressSpacing: CGFloat = 5
+        static let addressRowSpacing: CGFloat = 8
+        static let copyIcon: CGFloat = 24
+        /// Copy icon edge sits 25 pt from the card edge.
+        static let addressPadding = EdgeInsets(top: 17, leading: 16, bottom: 16, trailing: 15)
+        static let addressMinHeight: CGFloat = 96
+        static let fieldLabelSpacing: CGFloat = 6
+        static let fieldHorizontalPadding: CGFloat = 14
+    }
+
+    /// Developer Services screen.
+    enum Services {
+        static let listSpacing: CGFloat = 8
+        static let chipPadding: CGFloat = 8
+        static let rowVerticalPadding: CGFloat = 6
+        static let readSpacing: CGFloat = 16
+        static let detailSpacing: CGFloat = 6
+        static let messagePadding: CGFloat = 10
+    }
+}
+
 private struct SATFontModifier: ViewModifier {
     let typography: SATTypography
     @ScaledMetric private var pointSize: CGFloat
@@ -149,6 +383,16 @@ extension View {
 
 @MainActor
 private enum SATIconMask {
+    /// 8-bit RGBA, premultiplied alpha last.
+    private enum PixelFormat {
+        static let bitsPerComponent = 8
+        static let bytesPerPixel = 4
+        static let bitsPerPixel = bitsPerComponent * bytesPerPixel
+        static let alphaOffset = 3
+        static let maxValue = 255
+        /// Pixels at least this opaque define the full glyph coverage.
+        static let opaqueAlphaThreshold: UInt8 = 240
+    }
     private static let cache = NSCache<NSString, UIImage>()
 
     static func image(named name: String) -> UIImage {
@@ -157,10 +401,11 @@ private enum SATIconMask {
         let width = image.width
         let height = image.height
         let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        var pixels = [UInt8](repeating: 0, count: width * height * PixelFormat.bytesPerPixel)
         let rendered = pixels.withUnsafeMutableBytes { bytes -> Bool in
             guard let context = CGContext(data: bytes.baseAddress, width: width, height: height,
-                                          bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          bitsPerComponent: PixelFormat.bitsPerComponent,
+                                          bytesPerRow: width * PixelFormat.bytesPerPixel,
                                           space: colorSpace,
                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
@@ -172,20 +417,23 @@ private enum SATIconMask {
         // Recover their existing edge coverage as alpha so token tinting does
         // not produce a solid rectangle. Source PNGs and glyph geometry stay intact.
         var maximumCoverage = 1
-        for i in stride(from: 0, to: pixels.count, by: 4) where pixels[i + 3] > 240 {
-            maximumCoverage = max(maximumCoverage, 255 - Int(min(pixels[i], min(pixels[i + 1], pixels[i + 2]))))
+        for i in stride(from: 0, to: pixels.count, by: PixelFormat.bytesPerPixel)
+        where pixels[i + PixelFormat.alphaOffset] > PixelFormat.opaqueAlphaThreshold {
+            maximumCoverage = max(maximumCoverage, PixelFormat.maxValue - Int(min(pixels[i], min(pixels[i + 1], pixels[i + 2]))))
         }
-        for i in stride(from: 0, to: pixels.count, by: 4) {
-            let coverage = 255 - Int(min(pixels[i], min(pixels[i + 1], pixels[i + 2])))
-            let alpha = min(255, coverage * Int(pixels[i + 3]) / maximumCoverage)
+        for i in stride(from: 0, to: pixels.count, by: PixelFormat.bytesPerPixel) {
+            let coverage = PixelFormat.maxValue - Int(min(pixels[i], min(pixels[i + 1], pixels[i + 2])))
+            let alpha = min(PixelFormat.maxValue, coverage * Int(pixels[i + PixelFormat.alphaOffset]) / maximumCoverage)
             pixels[i] = 0
             pixels[i + 1] = 0
             pixels[i + 2] = 0
-            pixels[i + 3] = UInt8(alpha)
+            pixels[i + PixelFormat.alphaOffset] = UInt8(alpha)
         }
         guard let provider = CGDataProvider(data: Data(pixels) as CFData),
-              let mask = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
-                                 bytesPerRow: width * 4, space: colorSpace,
+              let mask = CGImage(width: width, height: height,
+                                 bitsPerComponent: PixelFormat.bitsPerComponent,
+                                 bitsPerPixel: PixelFormat.bitsPerPixel,
+                                 bytesPerRow: width * PixelFormat.bytesPerPixel, space: colorSpace,
                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         else { return source }
@@ -203,11 +451,11 @@ struct SATPrimaryButtonStyle: ButtonStyle {
             .satFont(.button)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .padding(.vertical, 8)
+            .padding(.horizontal, SATLayout.Button.horizontalPadding)
+            .frame(maxWidth: .infinity, minHeight: SATLayout.Button.labelMinHeight)
+            .padding(.vertical, SATLayout.Button.verticalPadding)
             .foregroundStyle(isEnabled ? SATStyle.fixedWhite : SATStyle.secondary)
-            .background(isEnabled ? SATStyle.accent : SATStyle.disabled, in: RoundedRectangle(cornerRadius: 12))
+            .background(isEnabled ? SATStyle.accent : SATStyle.disabled, in: RoundedRectangle(cornerRadius: SATLayout.Radius.control))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
@@ -220,11 +468,11 @@ struct SATSecondaryButtonStyle: ButtonStyle {
             .satFont(.button)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 38)
-            .padding(.vertical, 8)
+            .padding(.horizontal, SATLayout.Button.horizontalPadding)
+            .frame(maxWidth: .infinity, minHeight: SATLayout.Button.labelMinHeight)
+            .padding(.vertical, SATLayout.Button.verticalPadding)
             .foregroundStyle(isEnabled ? SATStyle.ink : SATStyle.secondary)
-            .background(isEnabled ? SATStyle.surface : SATStyle.disabled, in: RoundedRectangle(cornerRadius: 12))
+            .background(isEnabled ? SATStyle.surface : SATStyle.disabled, in: RoundedRectangle(cornerRadius: SATLayout.Radius.control))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -240,14 +488,15 @@ struct SATRadio: View {
             // strokeBorder keeps the outer diameter at exactly 24 pt.
             Circle()
                 .strokeBorder(isSelected ? SATStyle.information : SATStyle.border,
-                              lineWidth: isSelected ? 2.2 : 1.8)
+                              lineWidth: isSelected ? SATLayout.Radio.strokeWidth.selected
+                                                     : SATLayout.Radio.strokeWidth.normal)
             if isSelected {
                 Circle()
                     .fill(SATStyle.information)
-                    .frame(width: 11.2, height: 11.2)
+                    .frame(width: SATLayout.Radio.dotDiameter, height: SATLayout.Radio.dotDiameter)
             }
         }
-        .frame(width: 24, height: 24)
+        .frame(width: SATLayout.Radio.diameter, height: SATLayout.Radio.diameter)
         .accessibilityHidden(true)
     }
 }
@@ -256,17 +505,17 @@ struct SATCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) { content }
+        VStack(alignment: .leading, spacing: SATLayout.Card.contentSpacing) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
+            .padding(SATLayout.Card.padding)
             .satCardSurface()
     }
 }
 
 struct SATProductPlaceholder: View {
     // Same frame as approved product artwork in `SATProductArtwork`.
-    var width: CGFloat = 88
-    var height: CGFloat = 90
+    var width: CGFloat = SATLayout.Product.artwork.width
+    var height: CGFloat = SATLayout.Product.artwork.height
 
     /// The PDF canvas is centred, but its baked-in soft shadow sits below the
     /// device, so the solid body is drawn up and to the left of the canvas
@@ -308,11 +557,11 @@ struct SATDeviceIdentityView: View {
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            : AnyLayout(HStackLayout(spacing: 16))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: SATLayout.Card.itemSpacing))
+            : AnyLayout(HStackLayout(spacing: SATLayout.Card.itemSpacing))
         layout {
             SATProductPlaceholder()
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: SATLayout.Card.contentSpacing) {
                 Text("Пристрій SAT")
                     .satFont(.device)
                 if let serialNumber {
@@ -323,7 +572,7 @@ struct SATDeviceIdentityView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
+        .padding(SATLayout.Card.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .satCardSurface()
     }
@@ -356,19 +605,20 @@ private struct SATConnectionCardContent: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: SATLayout.Card.contentSpacing) {
+            HStack(spacing: SATLayout.Card.itemSpacing) {
                 Text(title)
                     .satFont(.status)
                     .fixedSize(horizontal: false, vertical: true)
                 if phase == .ready {
-                    // Centred in the loader's 30×30 frame so the card keeps
+                    // Centred in the loader's status-icon frame so the card keeps
                     // its height when connecting turns into connected.
                     SATStyle.icon("SATBluetooth")
                         .resizable()
-                        .frame(width: 14, height: 22)
+                        .frame(width: SATLayout.Size.bluetoothGlyph.width,
+                               height: SATLayout.Size.bluetoothGlyph.height)
                         .foregroundStyle(SATStyle.information)
-                        .frame(width: 30, height: 30)
+                        .frame(width: SATLayout.Size.statusIcon, height: SATLayout.Size.statusIcon)
                         .accessibilityHidden(true)
                 } else if phase == .connecting || phase == .preparing {
                     SATLoader(isActive: phase == .connecting || phase == .preparing)
@@ -383,7 +633,7 @@ private struct SATConnectionCardContent: View {
         }
         .foregroundStyle(phase == .failed ? SATStyle.warningTitle : SATStyle.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
+        .padding(SATLayout.Card.padding)
     }
 
     private var title: LocalizedStringKey {
@@ -459,8 +709,8 @@ private struct SATNavigationHeader: View {
         ZStack {
             // One line at standard text sizes, shrinking slightly on narrow
             // iPhones; accessibility sizes may wrap so the text stays legible.
-            // The 58 pt side insets clear the 14 + 44 pt back button on both
-            // sides, keeping the title centred.
+            // The side insets clear the back button on both sides, keeping
+            // the title centred.
             Text(title)
                 .satFont(.navigation)
                 .foregroundStyle(SATStyle.ink)
@@ -468,7 +718,7 @@ private struct SATNavigationHeader: View {
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.9)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 58)
+                .padding(.horizontal, SATLayout.Header.titleSideInset)
                 .accessibilityAddTraits(.isHeader)
             HStack {
                 Button { dismiss() } label: {
@@ -476,19 +726,20 @@ private struct SATNavigationHeader: View {
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 7, height: 13)
+                        .frame(width: SATLayout.Header.backGlyph.width,
+                               height: SATLayout.Header.backGlyph.height)
                         .foregroundStyle(SATStyle.ink)
-                        .frame(width: 44, height: 44)
+                        .frame(width: SATLayout.Size.minTapTarget, height: SATLayout.Size.minTapTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Назад")
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, SATLayout.Header.horizontalPadding)
         }
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, minHeight: SATLayout.Header.minHeight)
+        .padding(.vertical, SATLayout.Header.verticalPadding)
         .background(isTransparent ? Color.clear : SATStyle.background)
     }
 }

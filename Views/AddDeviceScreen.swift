@@ -7,7 +7,7 @@ struct AddDeviceScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
                 Text("Пристрої поруч")
                     .satFont(.screenTitle)
                 if !bluetooth.bluetoothAvailable {
@@ -49,10 +49,10 @@ struct AddDeviceScreen: View {
                     }
                 }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, SATLayout.Screen.horizontalInset)
             .padding(.top, 0)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 600)
+            .padding(.bottom, SATLayout.Screen.bottomInset)
+            .frame(maxWidth: SATLayout.Screen.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
         .modifier(SATNavigationTitle(title: "Додати пристрій"))
@@ -60,9 +60,9 @@ struct AddDeviceScreen: View {
             Button("Повторити пошук") { bluetooth.startScan() }
                 .buttonStyle(SATPrimaryButtonStyle())
                 .disabled(!bluetooth.bluetoothAvailable || bluetooth.isScanning)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 12)
-                .frame(maxWidth: 600)
+                .padding(.horizontal, SATLayout.Screen.horizontalInset)
+                .padding(.vertical, SATLayout.Panel.verticalInset)
+                .frame(maxWidth: SATLayout.Screen.maxContentWidth)
                 .frame(maxWidth: .infinity)
         }
         .background(SATScreenBackground(showsHeaderMolecule: true))
@@ -85,23 +85,24 @@ private struct DiscoveredSATRow: View {
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: SATLayout.DiscoveryRow.spacing))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: SATLayout.DiscoveryRow.spacing))
         Button(action: select) {
             layout {
                 SATStyle.icon("SATBluetooth")
                     .resizable()
-                    .frame(width: 16, height: 25)
+                    .frame(width: SATLayout.DiscoveryRow.glyph.width, height: SATLayout.DiscoveryRow.glyph.height)
                     .foregroundStyle(SATStyle.secondary)
-                    .frame(width: 50, height: 50)
-                    .background(SATStyle.disabled, in: RoundedRectangle(cornerRadius: 13))
+                    .frame(width: SATLayout.DiscoveryRow.iconTile, height: SATLayout.DiscoveryRow.iconTile)
+                    .background(SATStyle.disabled, in: RoundedRectangle(cornerRadius: SATLayout.Radius.iconTile))
                     .accessibilityHidden(true)
                 if dynamicTypeSize.isAccessibilitySize {
-                    Rectangle().fill(SATStyle.border).frame(height: 1)
+                    Rectangle().fill(SATStyle.border).frame(height: SATLayout.Size.hairline)
                 } else {
-                    Rectangle().fill(SATStyle.border).frame(width: 1, height: 64)
+                    Rectangle().fill(SATStyle.border)
+                        .frame(width: SATLayout.Size.hairline, height: SATLayout.DiscoveryRow.dividerHeight)
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
                     Text("Пристрій SAT").satFont(.device)
                     if let metadata = device.metadata {
                         Text("S/N: \(metadata.serialNumber.formatted(.number.grouping(.never)))")
@@ -118,8 +119,8 @@ private struct DiscoveredSATRow: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
+            .padding(SATLayout.DiscoveryRow.padding)
+            .frame(maxWidth: .infinity, minHeight: SATLayout.DiscoveryRow.minHeight, alignment: .leading)
             .satCardSurface()
         }
         .buttonStyle(.plain)

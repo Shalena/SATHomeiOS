@@ -23,7 +23,7 @@ struct DataExchangeScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: SATLayout.DataExchange.contentSpacing) {
                 Text("Пристрій SAT")
                     .satFont(.device)
                 SATConnectionCard(bluetoothManager: bluetoothManager, device: device)
@@ -59,17 +59,17 @@ struct DataExchangeScreen: View {
                     }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 16)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 600)
+            .padding(.horizontal, SATLayout.Screen.horizontalInset)
+            .padding(.top, SATLayout.DataExchange.topInset)
+            .padding(.bottom, SATLayout.Screen.bottomInset)
+            .frame(maxWidth: SATLayout.Screen.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
         .background(SATStyle.background.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         .modifier(SATNavigationTitle(title: "Обмін даними"))
         .safeAreaInset(edge: .bottom) {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: SATLayout.DataExchange.panelSpacing) {
                 Picker("Формат повідомлення", selection: $format) {
                     Text("Текст").tag(MessageFormat.text)
                     Text("HEX").tag(MessageFormat.hex)
@@ -79,8 +79,8 @@ struct DataExchangeScreen: View {
                 TextField(format == .text ? "Повідомлення" : "48 65 6C 6C 6F", text: $message, axis: .vertical)
                     .lineLimit(1...4)
                     .modifier(SATMessageInputFont(isHex: format == .hex))
-                    .padding(14)
-                    .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 12))
+                    .padding(SATLayout.DataExchange.fieldPadding)
+                    .background(SATStyle.card, in: RoundedRectangle(cornerRadius: SATLayout.Radius.control))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .focused($isEditing)
@@ -103,8 +103,8 @@ struct DataExchangeScreen: View {
                 .buttonStyle(SATPrimaryButtonStyle())
                 .disabled(!canSend)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 12)
+            .padding(.horizontal, SATLayout.Screen.horizontalInset)
+            .padding(.vertical, SATLayout.Panel.verticalInset)
             .background(SATStyle.background)
         }
         .onChange(of: format) { oldValue, newValue in

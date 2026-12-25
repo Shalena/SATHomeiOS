@@ -19,7 +19,7 @@ struct ServicesView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 8) {
+            LazyVStack(alignment: .leading, spacing: SATLayout.Services.listSpacing) {
                 ForEach(Array((bluetoothManager.discoveryErrorsByPeripheralID[peripheral.identifier] ?? []).enumerated()), id: \.offset) { _, error in
                     Text(error)
                         .satFont(.caption)
@@ -39,7 +39,7 @@ struct ServicesView: View {
                             )
                         }
                     } label: {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
                             Text(serviceName(for: service))
                             Text(service.uuid.uuidString)
                                 .font(.caption.monospaced())
@@ -50,7 +50,7 @@ struct ServicesView: View {
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 12))
+                    .background(SATStyle.card, in: RoundedRectangle(cornerRadius: SATLayout.Radius.control))
                 }
             }
             .padding()
@@ -73,7 +73,7 @@ private struct CharacteristicRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: SATLayout.Services.listSpacing) {
             Text(characteristic.uuid.uuidString)
                 .font(.caption.monospaced())
 
@@ -82,7 +82,7 @@ private struct CharacteristicRow: View {
                     .satFont(.caption)
                     .foregroundStyle(SATStyle.secondary)
             } else {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: SATLayout.Services.listSpacing) {
                     ForEach(supportedActions) { action in
                         Button {
                             selection = CharacteristicActionSelection(
@@ -93,11 +93,11 @@ private struct CharacteristicRow: View {
                             Label(action.title, systemImage: action.symbol)
                                 .satFont(.button)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(8)
-                                .background(SATStyle.information.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                                .padding(SATLayout.Services.chipPadding)
+                                .background(SATStyle.information.opacity(0.08), in: RoundedRectangle(cornerRadius: SATLayout.Radius.chip))
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(SATStyle.information.opacity(0.15), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: SATLayout.Radius.chip)
+                                        .stroke(SATStyle.information.opacity(0.15), lineWidth: SATLayout.Size.hairline)
                                 }
                         }
                         .buttonStyle(.plain)
@@ -106,7 +106,7 @@ private struct CharacteristicRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6)
+        .padding(.vertical, SATLayout.Services.rowVerticalPadding)
         .sheet(item: $selection) { selection in
             CharacteristicActionDetailView(
                 action: selection.action,
@@ -211,7 +211,7 @@ private struct ReadCharacteristicView: View {
     let peripheral: CBPeripheral
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: SATLayout.Services.readSpacing) {
             Text("Read value")
                 .satFont(.screenTitle)
             Text(characteristic.uuid.uuidString)
@@ -265,7 +265,7 @@ private struct WriteCharacteristicView: View {
         })
 
         return ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
                 Text(action.title)
                     .satFont(.screenTitle)
                 Text(characteristic.uuid.uuidString)
@@ -301,7 +301,7 @@ private struct WriteCharacteristicView: View {
                     .satFont(.section)
 
                 if let response {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: SATLayout.Services.detailSpacing) {
                         Label("Message received after send", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(SATStyle.information)
                         Text(response.characteristicUUID)
@@ -312,7 +312,7 @@ private struct WriteCharacteristicView: View {
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(SATStyle.connected, in: RoundedRectangle(cornerRadius: 10))
+                    .background(SATStyle.connected, in: RoundedRectangle(cornerRadius: SATLayout.Radius.bubble))
                 } else if sentAt != nil {
                     Label("Waiting for a device message…", systemImage: "clock")
                         .foregroundStyle(SATStyle.secondary)
@@ -329,7 +329,7 @@ private struct WriteCharacteristicView: View {
                         .foregroundStyle(SATStyle.secondary)
                 } else {
                     ForEach(bluetoothManager.responseCharacteristics(on: peripheral), id: \.uuid) { responseCharacteristic in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
                             Text(responseCharacteristic.uuid.uuidString)
                                 .font(.caption.monospaced())
                             Text(bluetoothManager.status(for: responseCharacteristic, on: peripheral)
@@ -348,7 +348,7 @@ private struct WriteCharacteristicView: View {
                     Text("Incoming messages")
                         .satFont(.section)
                     ForEach(messages.reversed()) { incomingMessage in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
                             Text(incomingMessage.characteristicUUID)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(SATStyle.secondary)
@@ -356,8 +356,8 @@ private struct WriteCharacteristicView: View {
                                 .textSelection(.enabled)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
-                        .background(SATStyle.card, in: RoundedRectangle(cornerRadius: 8))
+                        .padding(SATLayout.Services.messagePadding)
+                        .background(SATStyle.card, in: RoundedRectangle(cornerRadius: SATLayout.Radius.chip))
                     }
                 }
             }
@@ -376,7 +376,7 @@ private struct SubscriptionCharacteristicView: View {
     let peripheral: CBPeripheral
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
             Text(action.title)
                 .satFont(.screenTitle)
             Text(characteristic.uuid.uuidString)
