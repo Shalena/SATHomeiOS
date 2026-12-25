@@ -333,34 +333,57 @@ struct SATConnectionCard: View {
     let bluetoothManager: BluetoothManager
     let device: DiscoveredDevice
 
-    private var phase: SATConnectionPhase { bluetoothManager.phase(on: device.peripheral) }
+    var body: some View {
+        SATConnectionCardContent(phase: bluetoothManager.phase(on: device.peripheral),
+                                 error: bluetoothManager.connectionErrors[device.id])
+    }
+}
+
+/// Appearance of the connection card for a given phase, separate from
+/// BluetoothManager so every state can be previewed.
+private struct SATConnectionCardContent: View {
+    let phase: SATConnectionPhase
+    let error: LocalizedStringResource?
 
     var body: some View {
+        // Every phase except a failure uses the regular card surface, so
+        // «Підключення…» and «Підключено» differ only in text and icon.
+        if phase == .failed {
+            content.satWarningSurface(isWarning: true, normal: SATStyle.card)
+        } else {
+            content.satCardSurface()
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 16) {
                 Text(title)
                     .satFont(.status)
                     .fixedSize(horizontal: false, vertical: true)
                 if phase == .ready {
+                    // Centred in the loader's 30×30 frame so the card keeps
+                    // its height when connecting turns into connected.
                     SATStyle.icon("SATBluetooth")
-                            .resizable()
+                        .resizable()
                         .frame(width: 14, height: 22)
+                        .foregroundStyle(SATStyle.information)
+                        .frame(width: 30, height: 30)
                         .accessibilityHidden(true)
                 } else if phase == .connecting || phase == .preparing {
                     SATLoader(isActive: phase == .connecting || phase == .preparing)
                 }
                 Spacer(minLength: 0)
             }
-            if let error = bluetoothManager.connectionErrors[device.id] {
+            if let error {
                 Text(error)
                     .satFont(.caption)
                     .foregroundStyle(phase == .failed ? SATStyle.warningBody : SATStyle.secondary)
             }
         }
-        .foregroundStyle(phase == .ready ? SATStyle.connectedText : phase == .failed ? SATStyle.warningTitle : SATStyle.ink)
+        .foregroundStyle(phase == .failed ? SATStyle.warningTitle : SATStyle.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .satWarningSurface(isWarning: phase == .failed, normal: phase == .ready ? SATStyle.connected : SATStyle.card)
     }
 
     private var title: LocalizedStringKey {
@@ -372,6 +395,28 @@ struct SATConnectionCard: View {
         case .failed: "Не вдалося підключитися"
         }
     }
+}
+
+private struct SATConnectionCardStates: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            SATConnectionCardContent(phase: .connecting, error: nil)
+            SATConnectionCardContent(phase: .ready, error: nil)
+            SATConnectionCardContent(phase: .failed,
+                                     error: "Connection timed out. Try again.")
+        }
+        .padding(16)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(SATStyle.background)
+    }
+}
+
+#Preview("Connection card — світла") {
+    SATConnectionCardStates().preferredColorScheme(.light)
+}
+
+#Preview("Connection card — темна") {
+    SATConnectionCardStates().preferredColorScheme(.dark)
 }
 
 struct SATNavigationTitle: ViewModifier {
