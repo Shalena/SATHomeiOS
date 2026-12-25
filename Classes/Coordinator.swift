@@ -6,6 +6,7 @@ enum Route: Hashable {
     case devConsole
     /// SC-003: nil opens the screen from Settings without a device.
     case wifiTest(DiscoveredDevice?)
+    case protocolLog
     #endif
     case addDevice
     case settings
@@ -41,6 +42,9 @@ final class Coordinator {
     /// state lives until the app restarts.
     @ObservationIgnored private var wifiSimulators: [UUID: SC003WiFiSimulator] = [:]
     @ObservationIgnored private lazy var standaloneWiFiSimulator = SC003WiFiSimulator()
+    /// SC-003: protocol clients and the exchange journal; created with the
+    /// coordinator so the journal sees connections from the start.
+    @ObservationIgnored let protocolHub: SATProtocolHub
 
     func wifiSimulator(for device: DiscoveredDevice?) -> SC003WiFiSimulator {
         guard let device else { return standaloneWiFiSimulator }
@@ -59,6 +63,9 @@ final class Coordinator {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        #if DEBUG
+        protocolHub = SATProtocolHub(bluetooth: bluetoothManager)
+        #endif
         if let data = defaults.data(forKey: storageKey) {
             do {
                 home = try JSONDecoder().decode(SATHome.self, from: data)

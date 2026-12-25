@@ -68,6 +68,12 @@ enum WiFiSlotState: Equatable {
     case saved(ssid: Data)
 }
 
+/// A saved network offered next to a message (duplicate SSID).
+struct WiFiSavedRef: Equatable {
+    let slot: UInt8
+    let ssid: Data
+}
+
 struct WiFiSlot: Identifiable, Equatable {
     let index: UInt8
     var state: WiFiSlotState
@@ -106,6 +112,10 @@ final class WiFiTestModel {
     private(set) var message: String?
     /// Information about the last action.
     private(set) var note: String?
+    /// duplicateSSID: the saved network with this name («Під'єднати збережену», «Змінити пароль»).
+    private(set) var duplicate: WiFiSavedRef?
+    /// noFreeSlot: offer choosing a saved network to remove.
+    private(set) var offersRemoval = false
 
     @ObservationIgnored private let control: any WiFiControlling
     @ObservationIgnored private let timing: Timing
@@ -116,6 +126,10 @@ final class WiFiTestModel {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var isActive = false
+    /// Activated while an action was still running: re-read when it ends.
+    @ObservationIgnored private var needsReload = false
+    /// The running action only reads (status, scan): a lost response changed nothing.
+    @ObservationIgnored private var actionIsReadOnly = false
 
     init(control: any WiFiControlling,
          timing: Timing = Timing(),
@@ -154,7 +168,13 @@ final class WiFiTestModel {
         guard !isActive else { return }
         isActive = true
         generation += 1
-        await perform { try await reloadAll() }
+        // An action interrupted by a Bluetooth loss may still be finishing:
+        // never skip the re-read silently.
+        guard canAct else {
+            needsReload = true
+            return
+        }
+        await perform(readOnly: true) { try await reloadAll() }
     }
 
     /// Screen left or Bluetooth lost: stops polling, not the device action.
@@ -183,12 +203,18 @@ final class WiFiTestModel {
     // MARK: - Actions
 
     func scan() async {
-        await perform(scanning: true) {
-            switch try await control.scan() {
-            case let .found(points, total):
-                scanState = .found(groups: WiFiNetworkGroup.groups(points), shown: points.count, total: total)
-            case .failed:
+        await perform(scanning: true, readOnly: true) {
+            do {
+                switch try await control.scan() {
+                case let .found(points, total):
+                    scanState = .found(groups: WiFiNetworkGroup.groups(points), shown: points.count, total: total)
+                case .failed:
+                    scanState = .failed
+                }
+            } catch {
+                // Never present the old list as a new one.
                 scanState = .failed
+                throw error
             }
         }
     }
@@ -207,7 +233,15 @@ final class WiFiTestModel {
             let added = try await control.addProfile(ssid: ssid, password: password)
             guard added.result == .added, let slot = added.slot else {
                 message = Self.text(for: added.result)
-                if added.result == .duplicateSSID { try await reloadProfiles() }
+                switch added.result {
+                case .duplicateSSID:
+                    try await reloadProfiles()
+                    duplicate = savedSlot(for: ssid).map { WiFiSavedRef(slot: $0, ssid: ssid) }
+                case .noFreeSlot:
+                    offersRemoval = true
+                case .added, .invalidCredentials:
+                    break
+                }
                 return
             }
             setSlot(slot, .saved(ssid: ssid))
@@ -289,17 +323,20 @@ final class WiFiTestModel {
     }
 
     func checkStatus() async {
-        await perform { try await reloadAll() }
+        await perform(readOnly: true) { try await reloadAll() }
     }
 
     // MARK: - Action plumbing
 
-    private func perform(scanning: Bool = false, _ body: () async throws -> Void) async {
+    private func perform(scanning: Bool = false, readOnly: Bool = false, _ body: () async throws -> Void) async {
         guard canAct else { return }
         isBusy = true
         isScanning = scanning
+        actionIsReadOnly = readOnly
         message = nil
         note = nil
+        duplicate = nil
+        offersRemoval = false
         stopPolling()
         generation += 1
         do {
@@ -310,6 +347,10 @@ final class WiFiTestModel {
         isBusy = false
         isScanning = false
         if pollTask == nil, case .connected = display { startMonitor() }
+        if needsReload, isActive {
+            needsReload = false
+            await perform(readOnly: true) { try await reloadAll() }
+        }
     }
 
     private func handle(_ error: Error) async {
@@ -317,11 +358,26 @@ final class WiFiTestModel {
         case .denied:
             message = "Для цієї дії потрібні права власника."
         case .outcomeUnknown:
-            // Never repeated: re-read and continue if an attempt is running.
-            message = "Пристрій не підтвердив результат. Запит не повторювався."
-            try? await reloadAll()
-        case let .some(callError):
-            message = "Команду не виконано (\(callError))."
+            if actionIsReadOnly {
+                // Status and scan change nothing on the device.
+                message = "Пристрій не відповів."
+            } else {
+                // Never repeated: re-read and continue if an attempt is running.
+                message = "Пристрій не підтвердив результат. Запит не повторювався."
+                try? await reloadAll()
+            }
+        case let .notSent(reason):
+            message = Self.text(for: reason)
+        case let .protocolRefused(code):
+            message = Self.protocolRefusal(code)
+        case let .unexpectedResult(code):
+            message = "Помилка протоколу: неочікуваний результат \(Self.hex(code))."
+        case .notFound:
+            message = "Пристрій не знає цієї команди (результат 01)."
+        case .rejected:
+            message = "Пристрій відхилив запит (результат 05)."
+        case .bufferTooSmall:
+            message = "Відповідь не вмістилася (результат 04)."
         case nil:
             if !(error is CancellationError) { message = "Команду не виконано." }
         }
@@ -597,6 +653,26 @@ final class WiFiTestModel {
 
     private static let savedNote = "Мережу збережено на пристрої. Її можна під'єднати зі списку збережених."
     private static let replaceFailed = "Старий запис видалено, новий не збережено. Додайте мережу ще раз."
+
+    static func text(for reason: SATNotSentReason) -> String {
+        switch reason {
+        case .busy: "Пристрій зайнятий, запит не прийнято. Спробуйте ще раз."
+        case let .att(code): "Запит не надіслано: помилка Bluetooth ATT \(hex(UInt8(truncatingIfNeeded: code)))."
+        case .noConnection: "Запит не надіслано: немає з'єднання з пристроєм."
+        }
+    }
+
+    static func protocolRefusal(_ code: UInt8) -> String {
+        let meaning = switch code {
+        case 0x83: "невідома операція"
+        case 0x84: "відповідь не вміщується"
+        case 0x85: "повідомлення складено неправильно"
+        default: "відмова протоколу"
+        }
+        return "Пристрій відхилив повідомлення: \(meaning) (\(hex(code))). Команду не виконано."
+    }
+
+    private static func hex(_ code: UInt8) -> String { String(format: "0x%02X", code) }
 
     private static func text(for result: AddProfileResult) -> String {
         switch result {

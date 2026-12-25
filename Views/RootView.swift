@@ -17,6 +17,8 @@ struct RootView: View {
                         DevConsoleScreen(model: coordinator.devConsole)
                     case .wifiTest(let device):
                         WiFiTestScreen(coordinator: coordinator, device: device)
+                    case .protocolLog:
+                        SATProtocolLogScreen(log: coordinator.protocolHub.log)
                     #endif
                     case .addDevice:
                         AddDeviceScreen(coordinator: coordinator)

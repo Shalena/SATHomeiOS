@@ -1,28 +1,185 @@
 #if DEBUG
 import SwiftUI
 
-// SC-003 test screen: device Wi-Fi on the simulator. DEBUG only. Test strings
-// use `Text(verbatim:)` so they stay out of the translation catalog.
-// The password lives only in this screen's @State and is cleared right after
-// it is handed over, when another network is chosen and when leaving.
+// SC-003 test screen: device Wi-Fi over Bluetooth («Пристрій») or on the
+// simulator («Імітатор»). DEBUG only. The modes have separate models, so the
+// networks, slots and state of one never appear in the other. Test strings use
+// `Text(verbatim:)` and stay out of the translation catalog.
 
 struct WiFiTestScreen: View {
     let coordinator: Coordinator
-    let device: DiscoveredDevice?
     private let simulator: SC003WiFiSimulator
-    @State private var model: WiFiTestModel
+    @State private var simulatorModel: WiFiTestModel
     @State private var preset: SC003Preset
+    @State private var mode: Mode = .device
+    @State private var device: DiscoveredDevice?
+    @State private var deviceModel: WiFiTestModel?
+
+    private static let title = "Wi-Fi (тест)"
+
+    enum Mode: Hashable {
+        case device, simulator
+    }
+
+    init(coordinator: Coordinator, device: DiscoveredDevice?) {
+        self.coordinator = coordinator
+        // From Settings: the SAT device connected right now, if any.
+        let resolved = device ?? Self.connectedDevice(coordinator.bluetoothManager)
+        let simulator = coordinator.wifiSimulator(for: device)
+        self.simulator = simulator
+        _simulatorModel = State(initialValue: WiFiTestModel(control: simulator))
+        _preset = State(initialValue: simulator.preset)
+        _device = State(initialValue: resolved)
+        _deviceModel = State(initialValue: resolved.map { Self.deviceModel(for: $0, coordinator: coordinator) })
+    }
+
+    private static func connectedDevice(_ bluetooth: BluetoothManager) -> DiscoveredDevice? {
+        guard let id = bluetooth.connectionPhases.first(where: { $0.value == .ready })?.key,
+              let peripheral = bluetooth.devKnownPeripherals[id] else { return nil }
+        return DiscoveredDevice(peripheral: peripheral)
+    }
+
+    private static func deviceModel(for device: DiscoveredDevice, coordinator: Coordinator) -> WiFiTestModel {
+        let hub = coordinator.protocolHub
+        return WiFiTestModel(control: WiFiBluetoothControl(client: hub.client(for: device.peripheral), log: hub.log))
+    }
+
+    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
+
+    var body: some View {
+        Group {
+            switch mode {
+            case .simulator:
+                WiFiTestPanel(model: simulatorModel, isAvailable: true, showsLastKnown: false) {
+                    modeCard
+                } bottomExtra: {
+                    EmptyView()
+                }
+            case .device:
+                if let device, let deviceModel {
+                    let ready = bluetooth.phase(on: device.peripheral) == .ready
+                    WiFiTestPanel(model: deviceModel, isAvailable: ready, showsLastKnown: !ready) {
+                        modeCard
+                        SATConnectionCard(bluetoothManager: bluetooth, device: device)
+                    } bottomExtra: {
+                        if !ready { connectButton(device) }
+                    }
+                } else {
+                    noDevicePage
+                }
+            }
+        }
+        .id(mode)
+        .modifier(SATNavigationTitle(title: LocalizedStringKey(Self.title)))
+        .onChange(of: preset) { _, newPreset in
+            simulator.reset(to: newPreset)
+            Task { await simulatorModel.restart() }
+        }
+    }
+
+    // MARK: - Header
+
+    private var modeCard: some View {
+        SATCard {
+            Picker(selection: $mode) {
+                Text(verbatim: "Пристрій").tag(Mode.device)
+                Text(verbatim: "Імітатор").tag(Mode.simulator)
+            } label: {
+                Text(verbatim: "Режим")
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("wifiTestMode")
+            HStack(alignment: .top, spacing: SATLayout.Card.contentSpacing) {
+                Text(verbatim: mode == .device
+                     ? "Реальний пристрій. Команди надсилаються по Bluetooth."
+                     : "Тестовий режим. Мережі й відповіді несправжні, пристрій SAT команд не отримує.")
+                    .satFont(.body)
+                    .foregroundStyle(SATStyle.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(verbatim: "DEBUG")
+                    .satFont(.status)
+                    .foregroundStyle(SATStyle.ink)
+                    .padding(.horizontal, SATLayout.DevConsole.badgePadding.width)
+                    .padding(.vertical, SATLayout.DevConsole.badgePadding.height)
+                    .background(SATStyle.control, in: RoundedRectangle(cornerRadius: SATLayout.Radius.segment))
+            }
+            switch mode {
+            case .simulator:
+                Menu {
+                    Picker(selection: $preset) {
+                        ForEach(SC003Preset.allCases) { preset in
+                            Text(verbatim: preset.title).tag(preset)
+                        }
+                    } label: {
+                        Text(verbatim: "Набір імітатора")
+                    }
+                } label: {
+                    Text(verbatim: "Набір імітатора: \(preset.title)")
+                        .satFont(.smallButton)
+                        .foregroundStyle(SATStyle.information)
+                }
+                .disabled(!simulatorModel.canAct)
+                .accessibilityIdentifier("wifiTestPreset")
+            case .device:
+                Button { coordinator.path.append(.protocolLog) } label: {
+                    Text(verbatim: "Журнал обміну")
+                        .satFont(.smallButton)
+                        .foregroundStyle(SATStyle.information)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("openProtocolLog")
+            }
+        }
+    }
+
+    private func connectButton(_ device: DiscoveredDevice) -> some View {
+        let phase = bluetooth.phase(on: device.peripheral)
+        return Button { bluetooth.connect(device.peripheral) } label: { Text(verbatim: "Підключитися") }
+            .buttonStyle(SATPrimaryButtonStyle())
+            .disabled(phase == .connecting || phase == .preparing)
+    }
+
+    private var noDevicePage: some View {
+        SATSettingsPage(topSpacing: SATLayout.Settings.pageTopInset) {
+            VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
+                modeCard
+                SATCard {
+                    Text(verbatim: "Пристрій SAT не підключено").satFont(.section)
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button { coordinator.path.append(.addDevice) } label: { Text(verbatim: "Знайти пристрій SAT") }
+                .buttonStyle(SATPrimaryButtonStyle())
+                .accessibilityIdentifier("wifiTestFindDevice")
+                .padding(.horizontal, SATLayout.Screen.horizontalInset)
+                .padding(.vertical, SATLayout.Panel.verticalInset)
+                .background(SATPanelBackground())
+        }
+    }
+}
+
+/// Wi-Fi state, saved and found networks, and the bottom panel of one mode.
+/// The password lives only in this view's @State and is cleared right after it
+/// is handed over, when another network is chosen and when leaving.
+private struct WiFiTestPanel<Header: View, BottomExtra: View>: View {
+    let model: WiFiTestModel
+    /// Bluetooth ready (always true for the simulator).
+    let isAvailable: Bool
+    let showsLastKnown: Bool
+    @ViewBuilder let header: Header
+    @ViewBuilder let bottomExtra: BottomExtra
+
     @State private var choice: Choice?
     @State private var password = ""
-    @State private var showsPassword = false
     @State private var manualSSID = ""
     @State private var manualWithoutPassword = false
     @State private var pendingSwitch: PendingSwitch?
     @State private var removal: WiFiSlot?
 
-    private static let title = "Wi-Fi (тест)"
-    private static let passwordTitle = "Пароль"
-    private static let nameTitle = "Назва мережі"
+    private static var passwordTitle: String { "Пароль" }
+    private static var nameTitle: String { "Назва мережі" }
 
     /// What «Під'єднати» in the bottom panel acts on.
     private enum Choice: Equatable {
@@ -38,58 +195,35 @@ struct WiFiTestScreen: View {
         let savedSlot: UInt8?
     }
 
-    init(coordinator: Coordinator, device: DiscoveredDevice?) {
-        self.coordinator = coordinator
-        self.device = device
-        let simulator = coordinator.wifiSimulator(for: device)
-        self.simulator = simulator
-        _model = State(initialValue: WiFiTestModel(control: simulator))
-        _preset = State(initialValue: simulator.preset)
-    }
-
-    private var bluetoothReady: Bool {
-        guard let device else { return true }
-        return coordinator.bluetoothManager.phase(on: device.peripheral) == .ready
-    }
-
-    private var canAct: Bool { model.canAct && bluetoothReady }
+    private var canAct: Bool { model.canAct && isAvailable }
 
     var body: some View {
         SATSettingsPage(topSpacing: SATLayout.Settings.pageTopInset) {
             VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
-                debugCard
-                if let device {
-                    SATConnectionCard(bluetoothManager: coordinator.bluetoothManager, device: device)
-                }
+                header
                 stateCard
                 savedCard
                 foundCard
             }
         }
         .scrollDismissesKeyboard(.immediately)
-        .modifier(SATNavigationTitle(title: LocalizedStringKey(Self.title)))
         .safeAreaInset(edge: .bottom) { bottomPanel }
         .onAppear {
-            if bluetoothReady { Task { await model.activate() } }
+            if isAvailable { Task { await model.activate() } }
         }
         .onDisappear {
-            clearPassword()
+            password = ""
             model.deactivate()
         }
-        .onChange(of: bluetoothReady) { _, ready in
-            // Losing Bluetooth stops polling, not the device action; re-read on return.
-            if ready {
+        .onChange(of: isAvailable) { _, available in
+            // Losing Bluetooth stops polling; actions end with the channel. Re-read on return.
+            if available {
                 Task { await model.activate() }
             } else {
                 model.deactivate()
             }
         }
-        .onChange(of: choice) { _, _ in clearPassword() }
-        .onChange(of: preset) { _, newPreset in
-            simulator.reset(to: newPreset)
-            choice = nil
-            Task { await model.restart() }
-        }
+        .onChange(of: choice) { _, _ in password = "" }
         .alert(Text(verbatim: switchTitle),
                isPresented: Binding(get: { pendingSwitch != nil }, set: { if !$0 { pendingSwitch = nil } }),
                presenting: pendingSwitch) { pending in
@@ -108,44 +242,11 @@ struct WiFiTestScreen: View {
         }
     }
 
-    // MARK: - Cards
-
-    private var debugCard: some View {
-        SATCard {
-            HStack(alignment: .top, spacing: SATLayout.Card.contentSpacing) {
-                Text(verbatim: "Тестовий режим. Мережі й відповіді несправжні, пристрій SAT команд не отримує.")
-                    .satFont(.body)
-                    .foregroundStyle(SATStyle.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Text(verbatim: "DEBUG")
-                    .satFont(.status)
-                    .foregroundStyle(SATStyle.ink)
-                    .padding(.horizontal, SATLayout.DevConsole.badgePadding.width)
-                    .padding(.vertical, SATLayout.DevConsole.badgePadding.height)
-                    .background(SATStyle.control, in: RoundedRectangle(cornerRadius: SATLayout.Radius.segment))
-            }
-            Menu {
-                Picker(selection: $preset) {
-                    ForEach(SC003Preset.allCases) { preset in
-                        Text(verbatim: preset.title).tag(preset)
-                    }
-                } label: {
-                    Text(verbatim: "Набір імітатора")
-                }
-            } label: {
-                Text(verbatim: "Набір імітатора: \(preset.title)")
-                    .satFont(.smallButton)
-                    .foregroundStyle(SATStyle.information)
-            }
-            .disabled(!model.canAct)
-            .accessibilityIdentifier("wifiTestPreset")
-        }
-    }
+    // MARK: - State
 
     private var stateCard: some View {
         VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
-            if device != nil && !bluetoothReady {
+            if showsLastKnown {
                 Text(verbatim: "Останній відомий стан")
                     .satFont(.caption)
                     .foregroundStyle(SATStyle.secondary)
@@ -157,6 +258,20 @@ struct WiFiTestScreen: View {
                     .foregroundStyle(SATStyle.warningBody)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let duplicate = model.duplicate {
+                HStack(spacing: SATLayout.Card.padding) {
+                    smallButton("Під'єднати збережену") { requestSaved(slot: duplicate.slot, ssid: duplicate.ssid) }
+                    smallButton("Змінити пароль") { choice = .changePassword(slot: duplicate.slot, ssid: duplicate.ssid) }
+                }
+            }
+            if model.offersRemoval {
+                stateDetail("Виберіть збережену мережу для видалення:")
+                ForEach(model.slots) { slot in
+                    if case let .saved(ssid) = slot.state {
+                        smallButton("Видалити «\(WiFiText.ssid(ssid))»", foreground: SATStyle.accent) { removal = slot }
+                    }
+                }
+            }
             if let note = model.note {
                 Text(verbatim: note)
                     .satFont(.secondary)
@@ -167,7 +282,7 @@ struct WiFiTestScreen: View {
         .padding(SATLayout.Card.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .satWarningSurface(isWarning: stateIsWarning, normal: stateIsConnected ? SATStyle.connected : SATStyle.card)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wifiTestState")
     }
 
@@ -185,7 +300,7 @@ struct WiFiTestScreen: View {
     @ViewBuilder private var stateContent: some View {
         switch model.display {
         case .unknownYet:
-            stateTitle("Читаємо стан Wi-Fi…", loading: true)
+            stateTitle("Читаємо стан Wi-Fi…", loading: model.isBusy)
         case .unavailable:
             stateTitle("Wi-Fi запускається або недоступний")
         case .notConnected:
@@ -209,10 +324,7 @@ struct WiFiTestScreen: View {
                 .satFont(.caption)
                 .foregroundStyle(SATStyle.warningBody)
             if failure.offersPasswordChange, let slot = failure.slot {
-                Button { choice = .changePassword(slot: slot, ssid: failure.ssid) } label: {
-                    Text(verbatim: "Змінити пароль").satFont(.smallButton)
-                }
-                .disabled(!canAct)
+                smallButton("Змінити пароль") { choice = .changePassword(slot: slot, ssid: failure.ssid) }
             }
         case .resultUnknown:
             stateTitle("Результат невідомий")
@@ -236,6 +348,8 @@ struct WiFiTestScreen: View {
             .foregroundStyle(SATStyle.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
+
+    // MARK: - Saved networks
 
     private var savedCard: some View {
         SATCard {
@@ -264,7 +378,7 @@ struct WiFiTestScreen: View {
                     smallButton("Видалити", foreground: SATStyle.accent) { removal = slot }
                 }
                 if choice == .changePassword(slot: slot.index, ssid: ssid) {
-                    passwordFields
+                    passwordField
                 }
             }
         case .damaged:
@@ -275,13 +389,9 @@ struct WiFiTestScreen: View {
                 smallButton("Видалити", foreground: SATStyle.accent) { removal = slot }
             }
         case .empty:
-            Text(verbatim: "\(place): вільне")
-                .satFont(.secondary)
-                .foregroundStyle(SATStyle.secondary)
+            stateDetail("\(place): вільне")
         case .unknown:
-            Text(verbatim: "\(place): не прочитано")
-                .satFont(.secondary)
-                .foregroundStyle(SATStyle.secondary)
+            stateDetail("\(place): не прочитано")
         }
     }
 
@@ -296,6 +406,8 @@ struct WiFiTestScreen: View {
         .disabled(!canAct)
     }
 
+    // MARK: - Found networks
+
     private var foundCard: some View {
         SATCard {
             Text(verbatim: "Знайдені мережі").satFont(.section)
@@ -304,26 +416,27 @@ struct WiFiTestScreen: View {
                     SATLoader(isActive: true)
                     stateDetail("Шукаємо мережі…")
                 }
-            }
-            switch model.scanState {
-            case .notStarted:
-                stateDetail("Натисніть «Знайти мережі».")
-            case .failed:
-                Text(verbatim: "Не вдалося знайти мережі. Спробуйте ще раз.")
-                    .satFont(.secondary)
-                    .foregroundStyle(SATStyle.warningBody)
-            case let .found(groups, shown, total):
-                if groups.isEmpty {
-                    stateDetail("Мереж не знайдено")
-                } else {
-                    ForEach(groups) { group in
-                        foundRow(group)
+            } else {
+                switch model.scanState {
+                case .notStarted:
+                    stateDetail("Натисніть «Знайти мережі».")
+                case .failed:
+                    Text(verbatim: "Не вдалося знайти мережі. Спробуйте ще раз.")
+                        .satFont(.secondary)
+                        .foregroundStyle(SATStyle.warningBody)
+                case let .found(groups, shown, total):
+                    if groups.isEmpty {
+                        stateDetail("Мереж не знайдено")
+                    } else {
+                        ForEach(groups) { group in
+                            foundRow(group)
+                        }
                     }
-                }
-                if total > shown {
-                    Text(verbatim: "Показано \(shown) із \(total) точок доступу")
-                        .satFont(.caption)
-                        .foregroundStyle(SATStyle.secondary)
+                    if total > shown {
+                        Text(verbatim: "Показано \(shown) із \(total) точок доступу")
+                            .satFont(.caption)
+                            .foregroundStyle(SATStyle.secondary)
+                    }
                 }
             }
             Button { choice = .manual } label: {
@@ -374,13 +487,14 @@ struct WiFiTestScreen: View {
             }
             // A saved network does not ask for the password again.
             if isSelected && !isSaved && WiFiAuth.needsPassword(group.auth) {
-                passwordFields
+                passwordField
             }
         }
     }
 
+    /// Signal, channel, security.
     private func details(_ group: WiFiNetworkGroup, isSaved: Bool) -> String {
-        var parts = ["\(group.rssi) дБм", WiFiAuth.name(group.auth)]
+        var parts = ["\(group.rssi) дБм", "канал \(group.channel)", WiFiAuth.name(group.auth)]
         if group.accessPointCount > 1 { parts.append(Self.accessPoints(group.accessPointCount)) }
         if isSaved { parts.append("збережена") }
         return parts.joined(separator: " · ")
@@ -399,22 +513,14 @@ struct WiFiTestScreen: View {
 
     // MARK: - Fields
 
-    private var passwordFields: some View {
+    /// A plain, always visible text field (decision for the test screen).
+    private var passwordField: some View {
         VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
             DevConsoleField(title: LocalizedStringKey(Self.passwordTitle)) {
-                Group {
-                    if showsPassword {
-                        TextField(text: $password, prompt: nil) { Text(verbatim: Self.passwordTitle) }
-                    } else {
-                        SecureField(text: $password, prompt: nil) { Text(verbatim: Self.passwordTitle) }
-                    }
-                }
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityIdentifier("wifiTestPassword")
-            }
-            Toggle(isOn: $showsPassword) {
-                Text(verbatim: "Показати пароль").satFont(.secondary)
+                TextField(text: $password, prompt: nil) { Text(verbatim: Self.passwordTitle) }
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("wifiTestPassword")
             }
             Text(verbatim: "8–63 символи латиницею або 64 HEX-цифри")
                 .satFont(.caption)
@@ -433,9 +539,9 @@ struct WiFiTestScreen: View {
             Toggle(isOn: $manualWithoutPassword) {
                 Text(verbatim: "Без пароля").satFont(.secondary)
             }
-            .onChange(of: manualWithoutPassword) { _, _ in clearPassword() }
+            .onChange(of: manualWithoutPassword) { _, _ in password = "" }
             if !manualWithoutPassword {
-                passwordFields
+                passwordField
             }
         }
     }
@@ -444,10 +550,11 @@ struct WiFiTestScreen: View {
 
     private var bottomPanel: some View {
         VStack(spacing: SATLayout.Panel.spacing) {
+            bottomExtra
             if model.isWaiting {
                 Button { Task { await model.cancel() } } label: { Text(verbatim: "Скасувати") }
                     .buttonStyle(SATSecondaryButtonStyle(foreground: SATStyle.accent))
-                    .disabled(!bluetoothReady)
+                    .disabled(!isAvailable)
             } else {
                 if choice != nil {
                     Button { requestChoice() } label: { Text(verbatim: "Під'єднати") }
@@ -486,7 +593,7 @@ struct WiFiTestScreen: View {
     private var showsCheckStatus: Bool {
         switch model.display {
         case .waitingForIP, .resultUnknown, .unavailable, .failed: true
-        default: false
+        default: model.message != nil
         }
     }
 
@@ -553,7 +660,7 @@ struct WiFiTestScreen: View {
     private func submitChoice() {
         guard let current = choice else { return }
         let secret = password
-        clearPassword()
+        password = ""
         choice = nil
         switch current {
         case let .found(group):
@@ -566,11 +673,6 @@ struct WiFiTestScreen: View {
         case let .changePassword(slot, _):
             Task { await model.changePassword(slot: slot, password: secret) }
         }
-    }
-
-    private func clearPassword() {
-        password = ""
-        showsPassword = false
     }
 
     private var switchTitle: String {

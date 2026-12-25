@@ -1,9 +1,9 @@
 #if DEBUG
 import Foundation
 
-// Contract of the device Wi-Fi commands (group wifi = 1). The SC-003 simulator
-// implements it today; a Bluetooth implementation will replace it later
-// without changes to the test screen. Byte encoding is a separate task.
+// Contract of the device Wi-Fi commands (group wifi = 1). Implemented by the
+// SC-003 simulator and by `WiFiBluetoothControl` (real device over the SAT
+// protocol); the test screen works with either.
 
 enum WiFiOperation: UInt8, Equatable {
     case none = 0, connecting = 1, disconnecting = 2
@@ -58,6 +58,12 @@ enum WiFiCallError: Error, Equatable {
     case notFound, denied, rejected, bufferTooSmall
     /// The response was lost; the result is unknown.
     case outcomeUnknown
+    /// The request did not reach the device; nothing was executed.
+    case notSent(SATNotSentReason)
+    /// Protocol refusal 83, 84 or 85: nothing was executed.
+    case protocolRefused(UInt8)
+    /// A Result the command never returns (03, 40).
+    case unexpectedResult(UInt8)
 }
 
 /// `connect` return codes.
@@ -190,6 +196,8 @@ struct WiFiNetworkGroup: Identifiable, Equatable {
     let auth: UInt8
     /// Strongest signal among the merged access points.
     let rssi: Int8
+    /// Channel of the strongest access point.
+    let channel: UInt8
     let accessPointCount: Int
 
     var id: String { ssid.map { String(format: "%02X", $0) }.joined() + "-\(auth)" }
@@ -200,10 +208,13 @@ struct WiFiNetworkGroup: Identifiable, Equatable {
         var merged: [String: WiFiNetworkGroup] = [:]
         var order: [String] = []
         for point in accessPoints {
-            let candidate = WiFiNetworkGroup(ssid: point.ssid, auth: point.auth, rssi: point.rssi, accessPointCount: 1)
+            let candidate = WiFiNetworkGroup(ssid: point.ssid, auth: point.auth, rssi: point.rssi,
+                                             channel: point.channel, accessPointCount: 1)
             if let existing = merged[candidate.id] {
+                let stronger = point.rssi > existing.rssi
                 merged[candidate.id] = WiFiNetworkGroup(ssid: point.ssid, auth: point.auth,
-                                                        rssi: max(existing.rssi, point.rssi),
+                                                        rssi: stronger ? point.rssi : existing.rssi,
+                                                        channel: stronger ? point.channel : existing.channel,
                                                         accessPointCount: existing.accessPointCount + 1)
             } else {
                 merged[candidate.id] = candidate

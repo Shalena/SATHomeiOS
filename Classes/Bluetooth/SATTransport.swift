@@ -24,7 +24,30 @@ struct SATWriteLimits {
 struct SATPendingWrite {
     let message: Data
     let messageID: UUID
+    /// DEBUG protocol request: kept out of «Обмін даними» and the dev console.
+    var isProtocol = false
+    /// Start of the next fragment; moves as soon as a fragment is written.
     var offset = 0
+    /// The fragment awaiting its write result, repeated as is after ATT 0x80.
+    var fragment = Data()
+    /// First ATT 0x80 for the current fragment.
+    var busySince: Date?
+}
+
+/// ATT 0x80 means the fragment was not accepted: repeat the same fragment
+/// (same offset, same bytes) after 50–100 ms, for up to 20 s in total.
+enum SATBusyRetry {
+    static let delay: Duration = .milliseconds(75)
+    static let limit: TimeInterval = 20
+
+    /// The transfer to repeat, or nil when 20 s have passed since the first 0x80.
+    static func next(after transfer: SATPendingWrite, now: Date) -> SATPendingWrite? {
+        let since = transfer.busySince ?? now
+        guard now.timeIntervalSince(since) < limit else { return nil }
+        var retry = transfer
+        retry.busySince = since
+        return retry
+    }
 }
 
 struct SATMessageAssembly {

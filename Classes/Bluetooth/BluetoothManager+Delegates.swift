@@ -119,20 +119,38 @@ extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
         connectionTasks[peripheral.identifier]?.cancel()
         connectionPhases[peripheral.identifier] = .ready
         characteristicStatuses[key] = "Ready to receive messages."
+        #if DEBUG
+        protocolEventHandler?(peripheral.identifier, .channelReady(
+            withResponse: peripheral.maximumWriteValueLength(for: .withResponse),
+            withoutResponse: peripheral.maximumWriteValueLength(for: .withoutResponse)))
+        #endif
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         let id = peripheral.identifier
         let key = CharacteristicIdentifier(peripheral: peripheral, characteristic: characteristic)
         guard isSATRX(characteristic), let transfer = satTransfers[id] else { return }
+        #if DEBUG
+        if transfer.isProtocol { protocolEventHandler?(id, .writeResponse(att: error.map { ($0 as NSError).code })) }
+        #endif
         if let error {
+            let code = (error as NSError).code
+            // The fragment was not accepted: repeat it instead of dropping the connection.
+            if code == 0x80 {
+                retryBusyFragment(to: characteristic, on: peripheral)
+                return
+            }
             writeTasks[id]?.cancel()
             satTransfers[id] = nil
-            updateDelivery(transfer.messageID, on: id, to: .unknown)
-            replyPhases[id] = .unknown
-            let code = (error as NSError).code
+            if transfer.isProtocol {
+                #if DEBUG
+                protocolEventHandler?(id, .transferFailed(.att(code)))
+                #endif
+            } else {
+                updateDelivery(transfer.messageID, on: id, to: .unknown)
+                replyPhases[id] = .unknown
+            }
             switch code {
-            case 0x80: characteristicStatuses[key] = "The device is busy. Message not retried."
             case 0xFD: characteristicStatuses[key] = "The data channel is not ready. Reconnect to continue."
             case 0x81: characteristicStatuses[key] = "The device rejected a message fragment."
             case 0x82: characteristicStatuses[key] = "The device rejected the message length."
@@ -147,8 +165,14 @@ extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
         } else {
             satTransfers[id] = nil
             writeTasks[id]?.cancel()
-            updateDelivery(transfer.messageID, on: id, to: .acknowledged)
             characteristicStatuses[key] = "All fragments received. This does not confirm a device response."
+            if transfer.isProtocol {
+                #if DEBUG
+                protocolEventHandler?(id, .messageAccepted)
+                #endif
+                return
+            }
+            updateDelivery(transfer.messageID, on: id, to: .acknowledged)
             let messages = exchangeMessages[id] ?? []
             let outgoingIndex = messages.firstIndex(where: { $0.id == transfer.messageID })
             let alreadyReceived = outgoingIndex.map { index in
@@ -171,15 +195,26 @@ extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
             satAssemblies[id] = nil
             characteristicStatuses[key] = "Could not receive a message."
             #if DEBUG
+            protocolEventHandler?(id, .assemblyFailed)
             devEventHandler?(.error(id, "Could not receive a message"))
             #endif
             return
         }
+        #if DEBUG
+        protocolEventHandler?(id, .fragmentReceived(data))
+        #endif
         var assembly = satAssemblies[id] ?? SATMessageAssembly()
         do {
             let message = try assembly.accept(data)
             satAssemblies[id] = assembly
             guard let message else { return }
+            #if DEBUG
+            // Checked before the hook: delivering the response ends the busy state.
+            let protocolOwned = protocolBusyPeripheralIDs.contains(id)
+            protocolEventHandler?(id, .messageReceived(message))
+            // A protocol response does not belong to «Обмін даними» or the dev console.
+            if protocolOwned { return }
+            #endif
             let incoming = ExchangeMessage(data: message, direction: .incoming, delivery: .acknowledged)
             appendMessage(incoming, on: id)
             characteristicValues[key] = incoming.value
@@ -191,6 +226,7 @@ extension BluetoothManager: @preconcurrency CBPeripheralDelegate {
             satAssemblies[id] = nil
             characteristicStatuses[key] = "Invalid message fragment. Waiting for a new message."
             #if DEBUG
+            protocolEventHandler?(id, .assemblyFailed)
             devEventHandler?(.error(id, "Invalid SAT message fragment"))
             #endif
         }

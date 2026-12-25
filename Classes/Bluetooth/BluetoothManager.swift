@@ -67,6 +67,10 @@ final class BluetoothManager: NSObject {
     @ObservationIgnored var replyTasks: [UUID: Task<Void, Never>] = [:]
     #if DEBUG
     @ObservationIgnored var devEventHandler: ((DevBLEEvent) -> Void)?
+    /// SC-003 protocol hook, separate from `devEventHandler` (used by DevBLEModule).
+    @ObservationIgnored var protocolEventHandler: ((UUID, SATTransportEvent) -> Void)?
+    /// A protocol request waits for its response: other senders must not write.
+    var protocolBusyPeripheralIDs = Set<UUID>()
 
     var devBluetoothState: Int { centralManager?.state.rawValue ?? 0 }
     var devKnownPeripherals: [UUID: CBPeripheral] {
@@ -178,7 +182,10 @@ final class BluetoothManager: NSObject {
 
     func clearChannel(_ peripheral: CBPeripheral) {
         let id = peripheral.identifier
-        if let transfer = satTransfers[id] {
+        #if DEBUG
+        let hadChannel = characteristicsByPeripheralID[id] != nil || satTransfers[id] != nil
+        #endif
+        if let transfer = satTransfers[id], !transfer.isProtocol {
             updateDelivery(transfer.messageID, on: id, to: .unknown)
             replyPhases[id] = .unknown
         } else if replyPhases[id] == .waiting {
@@ -194,5 +201,8 @@ final class BluetoothManager: NSObject {
         characteristicsByPeripheralID[id] = nil
         servicesByPeripheralID[id] = nil
         responseListeningPeripheralIDs.remove(id)
+        #if DEBUG
+        if hadChannel { protocolEventHandler?(id, .channelClosed) }
+        #endif
     }
 }
