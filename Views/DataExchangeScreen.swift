@@ -1,24 +1,25 @@
 import SwiftUI
 
+/// Raw messages over a `terminal` connection. Opening it switches a `control` session to
+/// `terminal`; leaving returns `control` only if the screen took it over and the session is
+/// still open or being opened.
 struct DataExchangeScreen: View {
-    let bluetoothManager: BluetoothManager
+    let sessions: SATDeviceSessions
     let device: DiscoveredDevice
+    @State private var entryMode: SATConnectionMode?
     @State private var message = "Hello"
     @State private var format: MessageFormat = .text
     @State private var showSendError = false
     @FocusState private var isEditing: Bool
 
     private var payload: Data? { format.decode(message) }
-    private var messages: [ExchangeMessage] {
-        bluetoothManager.exchangeMessages[device.id] ?? []
-    }
-    private var isReady: Bool {
-        bluetoothManager.phase(on: device.peripheral) == .ready
-    }
+    private var history: SATExchangeHistory { sessions.history(for: device.id) }
+    private var messages: [ExchangeMessage] { history.messages }
+    private var terminal: SATRawTerminal? { sessions.terminal(for: device.id) }
+    private var isReady: Bool { terminal?.isOpen == true }
     private var canSend: Bool {
-        guard let payload, (1...1024).contains(payload.count),
-              let rx = bluetoothManager.satRX(on: device.peripheral) else { return false }
-        return bluetoothManager.canSend(to: rx, on: device.peripheral)
+        guard let payload, (1...1024).contains(payload.count) else { return false }
+        return terminal?.canSend == true
     }
 
     var body: some View {
@@ -26,22 +27,20 @@ struct DataExchangeScreen: View {
             VStack(alignment: .leading, spacing: SATLayout.DataExchange.contentSpacing) {
                 Text("Пристрій SAT")
                     .satFont(.device)
-                SATConnectionCard(bluetoothManager: bluetoothManager, device: device)
+                SATConnectionCard(sessions: sessions, device: device, mode: .terminal)
                 if !isReady {
                     Button("Підключитися") {
-                        bluetoothManager.connect(device.peripheral)
+                        sessions.connect(device.id, mode: .terminal)
                     }
                     .buttonStyle(SATPrimaryButtonStyle())
-                    .disabled(bluetoothManager.phase(on: device.peripheral) == .connecting
-                              || bluetoothManager.phase(on: device.peripheral) == .preparing)
+                    .disabled(sessions.phase(device.id) == .connecting)
                 }
-                if let rx = bluetoothManager.satRX(on: device.peripheral),
-                   let status = bluetoothManager.status(for: rx, on: device.peripheral) {
+                if let status = terminal?.status {
                     Text(status)
                         .satFont(.caption)
                         .foregroundStyle(SATStyle.secondary)
                 }
-                ReplyStatusView(phase: bluetoothManager.replyPhases[device.id] ?? .idle)
+                ReplyStatusView(phase: history.replyPhase)
 
                 HStack {
                     Text("Повідомлення")
@@ -96,7 +95,7 @@ struct DataExchangeScreen: View {
                 Button("Надіслати") {
                     guard let payload else { return }
                     isEditing = false
-                    if !bluetoothManager.sendMessage(payload, on: device.peripheral) {
+                    if terminal?.send(payload) == nil {
                         showSendError = true
                     }
                 }
@@ -107,6 +106,22 @@ struct DataExchangeScreen: View {
             .padding(.vertical, SATLayout.Panel.verticalInset)
             // No texture above the keyboard while the message is being edited.
             .background(SATPanelBackground(showsTexture: !isEditing))
+        }
+        .onAppear {
+            // Only a connection that is open or being opened is switched; otherwise the
+            // «Підключитися» button opens `terminal`.
+            let phase = sessions.phase(device.id)
+            guard entryMode == nil, phase == .ready || phase == .connecting,
+                  sessions.mode(device.id) == .control else { return }
+            entryMode = .control
+            sessions.connect(device.id, mode: .terminal)
+        }
+        .onDisappear {
+            defer { entryMode = nil }
+            // Never reconnects after «Від’єднатися» or a lost connection.
+            let phase = sessions.phase(device.id)
+            guard entryMode == .control, phase == .ready || phase == .connecting else { return }
+            sessions.connect(device.id, mode: .control)
         }
         .onChange(of: format) { oldValue, newValue in
             if let data = oldValue.decode(message) {

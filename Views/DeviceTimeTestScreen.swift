@@ -17,19 +17,21 @@ struct DeviceTimeTestScreen: View {
     init(coordinator: Coordinator, device: DiscoveredDevice) {
         self.coordinator = coordinator
         self.device = device
-        let hub = coordinator.protocolHub
+        let sessions = coordinator.sessions
+        // The client of the current session is taken for every call.
         _model = State(initialValue: DeviceTimeTestModel(
-            control: DeviceTimeBluetoothControl(client: hub.client(for: device.id), log: hub.log)))
+            control: DeviceTimeSATControl(client: { [weak sessions] in sessions?.client(for: device.id) },
+                                          log: sessions.protocolLog)))
     }
 
-    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
-    private var isReady: Bool { bluetooth.phase(on: device.peripheral) == .ready }
+    private var bluetooth: SATDeviceSessions { coordinator.sessions }
+    private var isReady: Bool { WiFiTestScreen.isReady(device, bluetooth) }
     private var canAct: Bool { isReady && !model.isBusy }
 
     var body: some View {
         SATSettingsPage(topSpacing: SATLayout.Settings.pageTopInset) {
             VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
-                SATConnectionCard(bluetoothManager: bluetooth, device: device)
+                SATConnectionCard(sessions: bluetooth, device: device, mode: .control)
                 timeCard
                 settingsCard
             }
@@ -37,10 +39,10 @@ struct DeviceTimeTestScreen: View {
         .scrollDismissesKeyboard(.immediately)
         .safeAreaInset(edge: .bottom) {
             if !isReady {
-                let phase = bluetooth.phase(on: device.peripheral)
-                Button { WiFiTestScreen.connect(device, bluetooth: bluetooth) } label: { Text(verbatim: "Підключитися") }
+                let connecting = bluetooth.phase(device.id) == .connecting && bluetooth.mode(device.id) == .control
+                Button { WiFiTestScreen.connect(device, sessions: bluetooth) } label: { Text(verbatim: "Підключитися") }
                     .buttonStyle(SATPrimaryButtonStyle())
-                    .disabled(phase == .connecting || phase == .preparing)
+                    .disabled(connecting)
                     .padding(.horizontal, SATLayout.Screen.horizontalInset)
                     .padding(.vertical, SATLayout.Panel.verticalInset)
                     .background(SATPanelBackground())
@@ -86,7 +88,7 @@ struct DeviceTimeTestScreen: View {
             case .notSet:
                 Text(verbatim: "Час не встановлено").satFont(.button)
             case let .set(seconds, phoneAtResponse):
-                Text(verbatim: SATTimeCoding.text(seconds)).satFont(.button)
+                Text(verbatim: SATTimeFormat.text(seconds)).satFont(.button)
                 detail("iPhone (\(TimeZone.current.identifier)): \(Self.localText(seconds))")
                 detail("Різниця з годинником iPhone на момент відповіді: \(Self.difference(seconds, phoneAtResponse))")
             }

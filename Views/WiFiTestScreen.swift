@@ -24,7 +24,7 @@ struct WiFiTestScreen: View {
     init(coordinator: Coordinator, device: DiscoveredDevice?) {
         self.coordinator = coordinator
         // From Settings: the SAT device connected right now, if any.
-        let resolved = device ?? Self.connectedDevice(coordinator.bluetoothManager)
+        let resolved = device ?? Self.connectedDevice(coordinator.sessions)
         let simulator = coordinator.wifiSimulator(for: device)
         self.simulator = simulator
         _simulatorModel = State(initialValue: WiFiTestModel(control: simulator))
@@ -33,15 +33,24 @@ struct WiFiTestScreen: View {
         _deviceModel = State(initialValue: resolved.map { Self.deviceModel(for: $0, coordinator: coordinator) })
     }
 
-    private static func connectedDevice(_ bluetooth: BluetoothManager) -> DiscoveredDevice? {
-        guard let id = bluetooth.connectionPhases.first(where: { $0.value == .ready })?.key,
-              let peripheral = bluetooth.devKnownPeripherals[id] else { return nil }
-        return DiscoveredDevice(peripheral: peripheral)
+    /// A device with an open control session.
+    private static func connectedDevice(_ sessions: SATDeviceSessions) -> DiscoveredDevice? {
+        guard let id = sessions.connectedDeviceIDs.sorted(by: { $0.uuidString < $1.uuidString })
+            .first(where: { sessions.client(for: $0) != nil }) else { return nil }
+        return sessions.discoveredDevices.first { $0.id == id } ?? DiscoveredDevice(id: id)
     }
 
+    /// The control asks for the client of the current session at every call, so a
+    /// reconnection brings the new one; in `terminal` mode there is none.
     private static func deviceModel(for device: DiscoveredDevice, coordinator: Coordinator) -> WiFiTestModel {
-        let hub = coordinator.protocolHub
-        return WiFiTestModel(control: WiFiBluetoothControl(client: hub.client(for: device.id), log: hub.log))
+        let sessions = coordinator.sessions
+        return WiFiTestModel(control: WiFiSATControl(client: { [weak sessions] in sessions?.client(for: device.id) },
+                                                     log: sessions.protocolLog))
+    }
+
+    /// Ready only with a `control` session: a `terminal` one counts as no connection.
+    static func isReady(_ device: DiscoveredDevice, _ sessions: SATDeviceSessions) -> Bool {
+        sessions.client(for: device.id) != nil
     }
 
     /// Opened without a device: pick up one connected later (e.g. via «Знайти
@@ -52,13 +61,12 @@ struct WiFiTestScreen: View {
         deviceModel = Self.deviceModel(for: found, coordinator: coordinator)
     }
 
-    /// Connects the object currently valid for this identifier; an older one may
-    /// stop working after Bluetooth is turned off and on.
-    static func connect(_ device: DiscoveredDevice, bluetooth: BluetoothManager) {
-        bluetooth.connect(bluetooth.devPeripheral(for: device.id) ?? device.peripheral)
+    /// «Підключитися» opens `control`, also over a `terminal` session.
+    static func connect(_ device: DiscoveredDevice, sessions: SATDeviceSessions) {
+        sessions.connect(device.id, mode: .control)
     }
 
-    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
+    private var bluetooth: SATDeviceSessions { coordinator.sessions }
 
     var body: some View {
         Group {
@@ -71,10 +79,10 @@ struct WiFiTestScreen: View {
                 }
             case .device:
                 if let device, let deviceModel {
-                    let ready = bluetooth.phase(on: device.peripheral) == .ready
+                    let ready = Self.isReady(device, bluetooth)
                     WiFiTestPanel(model: deviceModel, isAvailable: ready, showsLastKnown: !ready) {
                         modeCard
-                        SATConnectionCard(bluetoothManager: bluetooth, device: device)
+                        SATConnectionCard(sessions: bluetooth, device: device, mode: .control)
                     } bottomExtra: {
                         if !ready { connectButton(device) }
                     }
@@ -85,7 +93,7 @@ struct WiFiTestScreen: View {
         }
         .id(mode)
         .onAppear { resolveDevice() }
-        .onChange(of: bluetooth.connectionPhases) { _, _ in resolveDevice() }
+        .onChange(of: bluetooth.phases) { _, _ in resolveDevice() }
         .modifier(SATNavigationTitle(title: LocalizedStringKey(Self.title)))
         .onChange(of: preset) { _, newPreset in
             simulator.reset(to: newPreset)
@@ -161,10 +169,10 @@ struct WiFiTestScreen: View {
     }
 
     private func connectButton(_ device: DiscoveredDevice) -> some View {
-        let phase = bluetooth.phase(on: device.peripheral)
-        return Button { Self.connect(device, bluetooth: bluetooth) } label: { Text(verbatim: "Підключитися") }
+        let connecting = bluetooth.phase(device.id) == .connecting && bluetooth.mode(device.id) == .control
+        return Button { Self.connect(device, sessions: bluetooth) } label: { Text(verbatim: "Підключитися") }
             .buttonStyle(SATPrimaryButtonStyle())
-            .disabled(phase == .connecting || phase == .preparing)
+            .disabled(connecting)
     }
 
     private var noDevicePage: some View {

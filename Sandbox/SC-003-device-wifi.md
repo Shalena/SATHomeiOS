@@ -22,16 +22,33 @@
 | Частина | Режим «Пристрій» | Режим «Імітатор» |
 | --- | --- | --- |
 | Bluetooth-підключення, картка стану | Справжнє | Не використовується |
-| Команди Wi-Fi (`WiFiControlling`) | **Справжні**: `WiFiBluetoothControl` → `SATProtocolClient` → GATT | `Scenarios/SC003/SC003WiFiSimulator.swift`, нічого не надсилається |
+| Команди Wi-Fi (`WiFiControlling`) | **Справжні**: `WiFiSATControl` → `SATClient` → `BLETransport` (з I30) | `Scenarios/SC003/SC003WiFiSimulator.swift`, нічого не надсилається |
 | Мережі, слоти, стани, коди | Від пристрою | Вигадані для перевірки (розділ 3 завдання I26) |
 | Логіка очікування й дедлайни | `WiFiTestModel`, спільна | `WiFiTestModel`, окрема модель |
 
 | IP-налаштування (команди 8, 9) | Справжні | Імітатор: у пам'яті, спочатку DHCP з нулями; під'єднано — applied, інакше deferred; «Права сервісу» — denied; статична адреса з'являється в status |
-| Час і налаштування часу (екран «Час (тест)») | Справжні: `DeviceTimeBluetoothControl` | Немає: імітатора часу не роблять |
+| Час і налаштування часу (екран «Час (тест)») | Справжні: `DeviceTimeSATControl` → `SATClient` (з I30) | Немає: імітатора часу не роблять |
 
 Режими мають окремі моделі: мережі, слоти й стан одного не показуються в іншому. У режимі «Пристрій» даних імітатора немає ніколи. Користувачка підтвердила 2026-12-26, що на iPhone знайдено справжні мережі й пристрій під'єднано до Wi-Fi. Інші пункти телефонної перевірки цим не підтверджено. Нове з частини 2 (IP, час, виправлення) з платою не перевірялось: симулятор iOS не підтримує Bluetooth.
 
 ## Внутрішні нотатки реалізації
+
+**Актуально з I30 (2026-12-26).** Пункти нижче про `SATProtocolMessage`, `SATProtocolClient`, `SATProtocolHub`, `SATSettingsCoding`, `SATTimeCoding`, транспорт і фрагменти в журналі — історія I26. Цих файлів більше немає.
+
+- **Wi-Fi** — `WiFiSATControl` (`Classes/WiFi/WiFiBluetoothControl.swift`): `SATClient` через `WifiCommands` і `WifiErrors`.
+- **Час** — `DeviceTimeSATControl` (`Classes/DeviceTime/DeviceTimeControl.swift`):
+  - команди й налаштування через `TimeCommands`, `TimeSettings` і `TimeErrors`;
+  - `readGroup(.time)`, на 0x84 — читання 1…9 по одному.
+- Моделі, протоколи, імітатор і вигляд екранів не змінилися.
+- **Виклики.**
+  - SSID передається через `WireString(bytes:)`.
+  - `CommandResult.failed` — відповідь пристрою, а не помилка виклику.
+  - Строки: `scan`, `setIPConfig` — 40 с, решта — 30 с.
+  - Без автоматичних повторів.
+- `SATClient` береться для кожного виклику з `coordinator.sessions` (режим `control`). У режимі `terminal` екрани поводяться як без підключення, і «Підключитися» перемикає на `control`.
+- **Помилки** — таблиця `SATError` → `SATCallError` у `Classes/SATProtocol/SATProtocolCall.swift` (звіт I30, розділ 2).
+- **Журнал** — DEBUG-обгортка `SATLoggingTransport`. Вона пише цілі повідомлення в обидва боки, помилки надсилання, відкриття й закриття каналу. Фрагментів, ATT і `maximumWriteValueLength` (зокрема в заголовку експорту) більше немає. Пароль у журналі видно, як і раніше.
+- Debug і Release зібрано. Тести не запускалися, з платою не перевірялось.
 
 - **Повідомлення** — `Classes/SATProtocol/SATProtocolMessage.swift` (лише Foundation): заголовок Length/RequestID/Subsystem/Operation LE, перевірка відповіді (Length, RequestID, Subsystem, Operation | 0x80, відомий Result), читання по байтах із перевіркою меж, рядки до `\0` як `Data`.
 - **Клієнт** — `SATProtocolClient.swift`, один на пристрій (`SATProtocolHub` у `Coordinator`): FIFO, один запит за раз, RequestID 1…65535 по колу, строк від прийняття останнього фрагмента (scan 30 с, решта 20 с), чужі й запізнілі відповіді — лише в журнал, без автоматичних повторів. Канал закрито до останнього фрагмента — команду не виконано; після — результат невідомий.
@@ -75,7 +92,9 @@
 | 26, реальний обмін, ч. 1 | Debug і Release зібрано, у Release немає рядків протоколу, журналу й екрана. `SATProtocolTests` 50/50 (симулятор iPhone 17 Pro). Користувачка підтвердила 2026-12-26, що на iPhone знайдено справжні мережі й пристрій під'єднано до Wi-Fi. Інші пункти телефонної перевірки цим не підтверджено. |
 | 26, ч. 2 (IP, час, виправлення) | Debug і Release зібрано, у Release немає рядків нових екранів і протоколу; тестовий таргет компілюється. Тести не запускались і `SATProtocolPart2Tests.swift` не писався (рішення користувачки: «не тестуємо, економимо»). Preview не рендерились. З платою не перевірялось |
 
-Звіт: [I26](../Sat%20iOS%20Coding%20iterations/Iteration-26-Device-WiFi-Test-iOS.md).
+| 30 (BLECentral, SATClient) | Debug і Release для iPhone зібрано; `WiFiSATControlTests` і таблицю помилок скомпільовано, але не запускали. З платою не перевірялось (пункт 9 списку I30) |
+
+Звіти: [I26](../Sat%20iOS%20Coding%20iterations/Iteration-26-Device-WiFi-Test-iOS.md), [I30](../Sat%20iOS%20Coding%20iterations/Iteration-30-BLECentral-iOS.md).
 
 ## Довідка: розділи 1 і 2 завдання ітерації 26
 

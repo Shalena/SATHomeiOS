@@ -56,20 +56,16 @@ struct SATProtocolLogScreen: View {
 
     private var exportText: String { log.exportText(header: exportHeader) }
 
-    /// iPhone model, iOS and app versions, write limits of the last channel.
+    /// iPhone model, iOS and app versions.
     private var exportHeader: [String] {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
-        let limits = log.writeLimits.map {
-            "withResponse \($0.withResponse), withoutResponse \($0.withoutResponse)"
-        } ?? "канал ще не відкривався"
         return [
             "SAT Home — журнал обміну SAT protocol",
             "iPhone: \(Self.modelIdentifier)",
             "iOS: \(UIDevice.current.systemVersion)",
             "Застосунок: \(version) (\(build))",
-            "maximumWriteValueLength: \(limits)",
             "Експортовано: \(Date().formatted(.iso8601))",
             "У журналі є паролі Wi-Fi."
         ]

@@ -1,9 +1,11 @@
 #if DEBUG
 import Foundation
+import SATCatalog
+import SATProtocol
 
 // Device time and the time settings group (Time_API.md, Object_Catalog.md
-// «Settings — time (3)»). Contract and the Bluetooth implementation; the
-// encoding lives in Classes/SATProtocol/. There is no time simulator.
+// «Settings — time (3)»). Contract and the implementation through SATClient
+// (TimeCommands, TimeSettings, TimeErrors of SATCatalog). There is no time simulator.
 
 /// One of the nine time settings: type, initial value and limits from the catalog.
 struct DeviceTimeSetting: Identifiable, Equatable {
@@ -52,7 +54,7 @@ struct DeviceTimeSetting: Identifiable, Equatable {
             return (1...24).contains(hours) ? nil : "Інтервал від 1 до 24 годин."
         case let .string(bytes):
             if bytes.contains(0) { return "Назва не може містити нульовий байт." }
-            return bytes.count <= SATSettingsCoding.maxStringLength
+            return bytes.count <= SATSettingValue.maxStringLength
                 ? nil : "Не більше 253 байтів, зараз \(bytes.count)."
         default:
             return nil
@@ -98,84 +100,74 @@ protocol DeviceTimeControlling: AnyObject {
     func readTimeError(source: UInt8) async throws -> UInt8
 }
 
-/// `DeviceTimeControlling` over the SAT protocol. Write and Invoke are never repeated.
+/// `DeviceTimeControlling` through the `SATClient` of the current control session.
+/// Write and Invoke are never repeated.
 @MainActor
-final class DeviceTimeBluetoothControl: DeviceTimeControlling {
+final class DeviceTimeSATControl: DeviceTimeControlling {
     private let caller: SATProtocolCaller
-    private static let group = SATTimeCoding.group
-    private static let groupName = "settings.time.read_group"
 
-    init(client: SATProtocolClient, log: SATProtocolLog? = nil) {
+    /// `client` is asked for every call: after a reconnection it returns the new client.
+    init(client: @escaping @MainActor () -> SATClient?, log: SATProtocolLog? = nil) {
         caller = SATProtocolCaller(client: client, log: log)
     }
 
+    /// `failed` with 0 means "not set"; the 0 is never shown.
     func readUTC() async throws -> DeviceUTC {
-        let response = try await invoke(.readUTC)
-        return try caller.decode("time.read_utc", response, SATTimeCoding.readUTC)
+        switch try await caller.call("time.read_utc", { try await $0.commands.invoke(TimeCommands.readUTC) }) {
+        case let .ok(seconds): .set(seconds)
+        case .failed: .notSet
+        }
     }
 
     func setUTC(_ seconds: Int64) async throws -> Bool {
-        guard SATTimeCoding.range.contains(seconds) else { throw SATCallError.rejected }
-        let response = try await invoke(.setUTC, request: SATTimeCoding.setUTCRequest(seconds),
-                                        detail: "\(SATTimeCoding.text(seconds)) (\(seconds))")
-        return try caller.decode("time.set_utc", response, SATTimeCoding.setUTC)
+        guard SATTimeFormat.range.contains(seconds) else { throw SATCallError.rejected }
+        return try await caller.call("time.set_utc", detail: "\(SATTimeFormat.text(seconds)) (\(seconds))") {
+            try await $0.commands.invoke(TimeCommands.setUTC, seconds)
+        }.isOK
     }
 
+    /// ReadGroup collects the pages itself; after 84 reads IDs 1…9 one by one.
     func readAllSettings() async throws -> [UInt8: DeviceTimeSettingState] {
-        var states: [UInt8: DeviceTimeSettingState] = [:]
-        var firstID: UInt8 = 0
-        while true {
-            let response = try await caller.request(
-                subsystem: SATSubsystem.settings, operation: SATOperation.readGroup,
-                body: SATSettingsCoding.readGroupBody(group: Self.group, firstID: firstID),
-                name: Self.groupName, detail: "FirstID \(firstID)")
-            let page: SATSettingsGroupPage
-            do {
-                page = try caller.decode(Self.groupName, response) { response in
-                    let page = try SATSettingsCoding.readGroupPage(response, firstID: firstID)
-                    for record in page.records {
-                        // The type must match the catalog table.
-                        if let value = record.value, let setting = DeviceTimeSetting.setting(record.id),
-                           value.type != setting.type {
-                            throw SATDecodeError.invalidValue("ID \(record.id): DataType \(value.type.rawValue)")
-                        }
-                    }
-                    return page
-                }
-            } catch SATCallError.protocolRefused(0x84) {
-                return try await readOneByOne()
-            }
-            for record in page.records {
-                states[record.id] = record.value.map(DeviceTimeSettingState.value)
-                    ?? .refused(SATCallError.refusal(record.result))
-            }
-            guard page.hasMore, let last = page.records.last else { return states }
-            firstID = last.id + 1
+        let name = "settings.time.read_group"
+        let records: [SettingRecord]
+        do {
+            records = try await caller.call(name) { try await $0.settings.readGroup(.time) }
+        } catch SATCallError.protocolRefused(ProtocolRefusal.bufferTooSmall.rawValue) {
+            return try await readOneByOne()
         }
+        var states: [UInt8: DeviceTimeSettingState] = [:]
+        for record in records {
+            switch record.result {
+            case let .success(value):
+                // The type must match the catalog table.
+                if let setting = DeviceTimeSetting.setting(record.address.id), value.dataType != setting.type {
+                    throw caller.discard(name, "ID \(record.address.id): DataType \(value.dataType.rawValue)")
+                }
+                states[record.address.id] = .value(SATSettingValue(value))
+            case let .failure(failure):
+                states[record.address.id] = .refused(SATCallError(SATError.access(failure)))
+            }
+        }
+        return states
     }
 
     func readSetting(_ id: UInt8) async throws -> SATSettingValue {
         guard let setting = DeviceTimeSetting.setting(id) else { throw SATCallError.notFound }
-        let name = "settings.time/\(id).read"
-        let response = try await caller.request(subsystem: SATSubsystem.settings, operation: SATOperation.read,
-                                                body: SATSettingsCoding.readBody(group: Self.group, id: id),
-                                                name: name)
-        return try caller.decode(name, response) { try SATSettingsCoding.readValue($0, type: setting.type) }
+        return SATSettingValue(try await caller.call("settings.time/\(id).read") {
+            try await $0.settings.read(ObjectAddress(.time, id), as: setting.type)
+        })
     }
 
     func writeSetting(_ id: UInt8, _ value: SATSettingValue) async throws {
         guard let setting = DeviceTimeSetting.setting(id) else { throw SATCallError.notFound }
-        guard setting.problem(value) == nil else { throw SATCallError.rejected }
-        let name = "settings.time/\(id).write"
-        let response = try await caller.request(
-            subsystem: SATSubsystem.settings, operation: SATOperation.write,
-            body: SATSettingsCoding.writeBody(group: Self.group, id: id, value: value),
-            name: name, detail: "\(setting.title): \(setting.text(value))")
-        try caller.decode(name, response, SATSettingsCoding.writeResult)
+        guard setting.problem(value) == nil, let satValue = value.satValue else { throw SATCallError.rejected }
+        try await caller.call("settings.time/\(id).write", detail: "\(setting.title): \(setting.text(value))") {
+            try await $0.settings.write(satValue, to: ObjectAddress(.time, id))
+        }
     }
 
     func readTimeError(source: UInt8) async throws -> UInt8 {
-        try await caller.readErrorState(group: Self.group, source: source, name: "error.time/\(source)")
+        try await caller.readErrorState(ObjectAddress(.time, source), name: "error.time/\(source)")
     }
 
     private func readOneByOne() async throws -> [UInt8: DeviceTimeSettingState] {
@@ -189,12 +181,11 @@ final class DeviceTimeBluetoothControl: DeviceTimeControlling {
         }
         return states
     }
+}
 
-    private func invoke(_ command: SATTimeCommand, request: Data = Data(),
-                        detail: String? = nil) async throws -> SATProtocolResponse {
-        try await caller.request(subsystem: SATSubsystem.commands, operation: SATOperation.invoke,
-                                 body: SATTimeCoding.invokeBody(command, request: request),
-                                 name: "time.\(command.name)", detail: detail)
-    }
+enum DeviceUTC: Equatable {
+    case set(Int64)
+    /// Not set since power-on.
+    case notSet
 }
 #endif

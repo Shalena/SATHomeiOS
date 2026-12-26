@@ -30,9 +30,9 @@ final class DevConsoleModel {
     @ObservationIgnored private var session: DevSession?
     @ObservationIgnored private var previousIdlePolicy: Bool?
 
-    init(bluetooth: BluetoothManager) {
+    init(sessions: SATDeviceSessions) {
         address = DevWiFiAddress.current()
-        let module = DevBLEModule(bluetooth: bluetooth, console: console)
+        let module = DevBLEModule(bluetooth: sessions, console: console)
         ble = module
         module.sessionID = { [weak self] in self?.session?.id }
         module.publish = { [weak self] name, data in self?.session?.event(name, data: data) }

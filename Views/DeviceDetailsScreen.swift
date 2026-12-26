@@ -5,7 +5,7 @@ struct DeviceDetailsScreen: View {
     let device: DiscoveredDevice
     @State private var didStartConnection = false
 
-    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
+    private var sessions: SATDeviceSessions { coordinator.sessions }
     private var product: SATProductRegistry.Presentation? {
         SATProductRegistry().presentation(for: device.metadata?.productID)
     }
@@ -15,7 +15,7 @@ struct DeviceDetailsScreen: View {
             DeviceDetailsCard(
                 name: device.name,
                 product: product,
-                phase: bluetooth.phase(on: device.peripheral)
+                phase: sessions.phase(device.id)
             ) {
                 coordinator.path.append(.deviceSettings(device))
             }
@@ -23,7 +23,13 @@ struct DeviceDetailsScreen: View {
             DeviceControlView {
                 switch product?.controls {
                 case .rgbLight:
-                    RGBLightControlView(model: RGBLightViewModel())
+                    // One SATClient per connection, shared by RGB, Wi-Fi and time. A new
+                    // client after a reconnection reads the light state again.
+                    if let client = sessions.client(for: device.id) {
+                        RGBLightControlView(sessionClient: client)
+                    } else {
+                        RGBLightControlView(model: RGBLightViewModel())
+                    }
                 case nil:
                     EmptyView()
                 }
@@ -38,9 +44,18 @@ struct DeviceDetailsScreen: View {
         .task {
             guard !didStartConnection else { return }
             didStartConnection = true
-            if bluetooth.phase(on: device.peripheral) == .disconnected {
-                bluetooth.connect(device.peripheral)
+            if sessions.phase(device.id) == .disconnected {
+                sessions.connect(device.id, mode: .control)
             }
+        }
+        .alert("Знайдіть пристрій поблизу", isPresented: Binding(
+            get: { sessions.unknownDeviceIDs.contains(device.id) },
+            set: { if !$0 { sessions.dismissUnknownDevice(device.id) } }
+        )) {
+            Button("Знайти пристрій") { coordinator.path.append(.addDevice) }
+            Button("Скасувати", role: .cancel) {}
+        } message: {
+            Text("Увімкніть Bluetooth і повторіть пошук цього SAT-пристрою.")
         }
     }
 }
@@ -124,7 +139,7 @@ struct DeviceDetailsCard: View {
                     .resizable()
                     .frame(width: SATLayout.Size.bluetoothGlyph.width, height: SATLayout.Size.bluetoothGlyph.height)
                     .foregroundStyle(SATStyle.information)
-            case .connecting, .preparing:
+            case .connecting:
                 SATLoader(isActive: true)
             case .disconnected:
                 Image(systemName: "link.slash")
@@ -145,9 +160,11 @@ struct DeviceSettingsScreen: View {
     let coordinator: Coordinator
     let device: DiscoveredDevice
     @State private var showHomeForm = false
+    @State private var confirmRemoval = false
+    @State private var showRemovalError = false
 
-    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
-    private var phase: SATConnectionPhase { bluetooth.phase(on: device.peripheral) }
+    private var sessions: SATDeviceSessions { coordinator.sessions }
+    private var phase: SATConnectionPhase { sessions.phase(device.id) }
     private var isSaved: Bool { coordinator.isSaved(device) }
 
     var body: some View {
@@ -158,8 +175,12 @@ struct DeviceSettingsScreen: View {
                 if phase == .ready {
                     actionsCard
                 } else if phase == .disconnected || phase == .failed {
-                    Button("Підключитися") { bluetooth.connect(device.peripheral) }
+                    Button("Підключитися") { sessions.connect(device.id, mode: .control) }
                         .buttonStyle(SATPrimaryButtonStyle())
+                }
+
+                if isSaved {
+                    removeCard
                 }
             }
             .padding(.horizontal, SATLayout.Screen.horizontalInset)
@@ -173,6 +194,28 @@ struct DeviceSettingsScreen: View {
         .sheet(isPresented: $showHomeForm) {
             CreateHomeSheet(coordinator: coordinator, device: device)
         }
+        .confirmationDialog("Видалити пристрій з дому?", isPresented: $confirmRemoval, titleVisibility: .visible) {
+            Button("Видалити пристрій", role: .destructive) {
+                if coordinator.removeDeviceFromHome(device) {
+                    coordinator.path.removeAll()
+                } else {
+                    showRemovalError = true
+                }
+            }
+            Button("Скасувати", role: .cancel) {}
+        } message: {
+            Text("Пристрій зникне зі списку дому, з’єднання буде завершено. Щоб повернути його, додайте пристрій знову.")
+        }
+        .alert("Не вдалося видалити пристрій", isPresented: $showRemovalError) {
+            Button("Гаразд", role: .cancel) {}
+        }
+    }
+
+    /// Available in any connection state: a device that cannot be reached can be removed too.
+    private var removeCard: some View {
+        actionRow("Видалити пристрій", role: .destructive) { confirmRemoval = true }
+            .accessibilityIdentifier("removeDevice")
+            .satCardSurface()
     }
 
     private var informationCard: some View {
@@ -181,7 +224,7 @@ struct DeviceSettingsScreen: View {
             infoRow("Серійний номер", value: Text(verbatim: serial ?? "—"))
             divider
             infoRow("Статус", value: Text(phase.statusTitle), isStatus: true)
-            if let error = bluetooth.connectionErrors[device.id] {
+            if let error = sessions.connectionErrors[device.id] {
                 Text(error)
                     .satFont(.caption)
                     .foregroundStyle(phase == .failed ? SATStyle.warningTitle : SATStyle.secondary)
@@ -218,7 +261,7 @@ struct DeviceSettingsScreen: View {
             #endif
             divider
             actionRow("Від’єднатися", role: .destructive) {
-                bluetooth.disconnect(device.peripheral)
+                sessions.disconnect(device.id)
             }
         }
         .satCardSurface()
@@ -386,6 +429,6 @@ private struct CreateHomeSheet: View {
     private var canAdd: Bool {
         let count = homeName.trimmingCharacters(in: .whitespacesAndNewlines).count
         return (coordinator.home != nil || (1...50).contains(count))
-            && coordinator.bluetoothManager.phase(on: device.peripheral) == .ready
+            && coordinator.sessions.phase(device.id) == .ready
     }
 }

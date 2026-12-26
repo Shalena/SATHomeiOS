@@ -8,6 +8,25 @@
 
 Базова ревізія: `e36fc5c` (розділення Debug/Release). Джерело: наданий embedded-документ `SAT_iOS_DEV_Console_LAN_TZ.md`, редакція **19.12.2026**, у якій iPhone — сервер, ПК — клієнт. Це замінює попередній напрямок підключення. Реалізація й перевірки описані нижче; фізична приймальна перевірка ще потрібна.
 
+## Зміни I30 · 26.12.2026 · BLECentral
+
+Ці правила мають пріоритет над старішими описами нижче. Імена команд і подій та формат JSONL v1 не змінено.
+
+- **`bt.connect`** відкриває з'єднання в режимі `terminal` (raw-повідомлення). Умови до кандидата Discovery ті самі.
+  - Якщо з'єднання вже не `disconnected`/`failed`, повертається помилка `busy`.
+  - `device` тепер ідентифікатор `BLEDevice.id`, а не `CBPeripheral.identifier`; сам UUID той самий.
+- **`gatt.send`** працює лише в `terminal`. У режимі `control` (застосунок підключився для RGB, Wi-Fi чи часу) повертається помилка `control_mode`. Тоді спершу `bt.disconnect`, потім `bt.connect`.
+- **`gatt.sent` / `gatt.failed` / `gatt.unknown` / `gatt.received`** надходять із `SATRawTerminal`. Повтор після 0x80 виконує бібліотека. «Зайнятий» означає `gatt.failed`, з'єднання лишається.
+- **`gatt.status`:**
+  - `maximumWriteWithResponse`, `maximumWriteWithoutResponse`, `fragmentWriteLimit`, `fragmentPayloadLimit` завжди `null`, бо бібліотека їх не віддає;
+  - нове поле `mode`: `"control"`, `"terminal"` або `null`;
+  - нове поле `invalidFragments`: число з транспорту або `null`;
+  - `maximumMessageSize` лишається 1024.
+- **Фази** в `bt.status` і `gatt.status`: `disconnected`, `connecting`, `ready`, `failed`. `preparing` більше не буває.
+- **`rssi`** у `bt.devices` може бути `null`.
+- `Tools/DevConsole/*.py` числових лімітів не вимагають, змін не потрібно.
+- Не перевірено на стенді. Звіт: [I30](../Sat%20iOS%20Coding%20iterations/Iteration-30-BLECentral-iOS.md).
+
 ## Уточнення для embedded · збірка 1.0 (2)
 
 - Нові тестові збірки розрізняємо через `CFBundleVersion`: для цієї передачі `CURRENT_PROJECT_VERSION=2` в Debug і Release, `MARKETING_VERSION=1.0`. `hello.appVersion` та `console.status.appVersion` отримують значення з Info.plist, не з hardcoded-рядка. Перед передачею наступної зміненої збірки підвищувати build number; дата встановлення не є ідентифікатором версії. Зміна build number сама по собі не змінює версію LAN-протоколу.

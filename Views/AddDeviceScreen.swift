@@ -3,7 +3,7 @@ import SwiftUI
 struct AddDeviceScreen: View {
     let coordinator: Coordinator
 
-    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
+    private var bluetooth: SATDeviceSessions { coordinator.sessions }
 
     var body: some View {
         ScrollView {

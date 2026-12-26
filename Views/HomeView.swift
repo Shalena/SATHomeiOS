@@ -2,7 +2,6 @@ import SwiftUI
 
 struct HomeView: View {
     let coordinator: Coordinator
-    @State private var showSearchSuggestion = false
     @AppStorage("homeDeviceLayout") private var isGrid = false
 
     var body: some View {
@@ -17,12 +16,9 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .satCardSurface()
                 } else if let home = coordinator.home {
-                    SATSavedDevicesSection(home: home, bluetooth: coordinator.bluetoothManager, isGrid: $isGrid) { saved in
-                        if let device = coordinator.bluetoothManager.savedPeripheral(saved) {
-                            coordinator.path.append(.deviceDetails(device))
-                        } else {
-                            showSearchSuggestion = true
-                        }
+                    SATSavedDevicesSection(home: home, sessions: coordinator.sessions, isGrid: $isGrid) { saved in
+                        // Opens at once; an unknown identifier is reported on the device screen.
+                        coordinator.path.append(.deviceDetails(coordinator.device(for: saved)))
                     }
                 } else {
                     SATEmptyHome()
@@ -40,12 +36,6 @@ struct HomeView: View {
             }
         }
         .background(SATScreenBackground())
-        .alert("Знайдіть пристрій поблизу", isPresented: $showSearchSuggestion) {
-            Button("Знайти пристрій") { coordinator.path.append(.addDevice) }
-            Button("Скасувати", role: .cancel) {}
-        } message: {
-            Text("Увімкніть Bluetooth і повторіть пошук цього SAT-пристрою.")
-        }
     }
 }
 
@@ -127,7 +117,7 @@ private struct SATEmptyHome: View {
 
 private struct SATSavedDevicesSection: View {
     let home: SATHome
-    let bluetooth: BluetoothManager
+    let sessions: SATDeviceSessions
     @Binding var isGrid: Bool
     let select: (SavedSATDevice) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -153,7 +143,7 @@ private struct SATSavedDevicesSection: View {
                 ForEach(home.devices) { saved in
                     Button { select(saved) } label: {
                         SATHomeDeviceCard(product: registry.presentation(for: saved.productID),
-                                          phase: bluetooth.connectionPhases[saved.peripheralID], isGrid: isGrid)
+                                          phase: sessions.phases[saved.peripheralID], isGrid: isGrid)
                     }
                     .buttonStyle(.plain)
                 }
@@ -174,7 +164,7 @@ private struct SATHomeDeviceCard: View {
     let phase: SATConnectionPhase?
     let isGrid: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    private var connecting: Bool { phase == .connecting || phase == .preparing }
+    private var connecting: Bool { phase == .connecting }
 
     var body: some View {
         let vertical = isGrid || dynamicTypeSize.isAccessibilitySize

@@ -1,6 +1,8 @@
 import Foundation
-import CoreBluetooth
+import SATBluetooth
 
+/// SAT Data of the advertisement, filled from `SATAdvertisement` of the library.
+/// It is not proved: it helps to choose a device, not to trust it.
 struct SATDiscoveryData: Equatable, Codable {
     let productID: UInt16
     let serialNumber: UInt32
@@ -8,15 +10,18 @@ struct SATDiscoveryData: Equatable, Codable {
     let homeHint: UInt16
     let protocolVersion: UInt8
 
-    init?(data: Data) {
-        let bytes = Array(data)
-        guard bytes.count >= 13, bytes[0] == 1 else { return nil }
-        productID = UInt16(bytes[1]) | UInt16(bytes[2]) << 8
-        serialNumber = UInt32(bytes[3]) | UInt32(bytes[4]) << 8
-            | UInt32(bytes[5]) << 16 | UInt32(bytes[6]) << 24
-        flags = bytes[7]
-        homeHint = UInt16(bytes[8]) | UInt16(bytes[9]) << 8
-        protocolVersion = bytes[10]
+    init(_ advertisement: SATAdvertisement) {
+        productID = advertisement.productID
+        serialNumber = advertisement.serialNumber
+        flags = advertisement.flags.rawValue
+        homeHint = advertisement.homeHint
+        protocolVersion = advertisement.protocolVersion
+    }
+
+    /// `nil` for a format the library does not know.
+    init?(serviceData: Data) {
+        guard let advertisement = SATAdvertisement(serviceData: Array(serviceData)) else { return nil }
+        self.init(advertisement)
     }
 
     var isValid: Bool {
@@ -29,27 +34,30 @@ struct SATDiscoveryData: Equatable, Codable {
 }
 
 struct DiscoveredDevice: Identifiable, Hashable {
+    /// Given by this phone (`BLEDevice.id`), used to connect.
     let id: UUID
-    let peripheral: CBPeripheral
+    var name: String?
     var metadata: SATDiscoveryData?
     var serviceData: Data?
     var isConnectable: Bool
-    var rssi: Int
+    var rssi: Int?
 
-    var name: String? { peripheral.name }
-
-    init(
-        peripheral: CBPeripheral,
-        serviceData: Data? = nil,
-        isConnectable: Bool = true,
-        rssi: Int = 0
-    ) {
-        self.peripheral = peripheral
-        id = peripheral.identifier
+    init(id: UUID, name: String? = nil, serviceData: Data? = nil, isConnectable: Bool = true, rssi: Int? = nil) {
+        self.id = id
+        self.name = name
         self.serviceData = serviceData
-        metadata = serviceData.flatMap(SATDiscoveryData.init)
+        metadata = serviceData.flatMap(SATDiscoveryData.init(serviceData:))
         self.isConnectable = isConnectable
         self.rssi = rssi
+    }
+
+    init(_ device: BLEDevice) {
+        id = device.id
+        name = device.name
+        serviceData = device.serviceData.map { Data($0) }
+        metadata = device.advertisement.map(SATDiscoveryData.init)
+        isConnectable = device.isConnectable
+        rssi = device.rssi
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }

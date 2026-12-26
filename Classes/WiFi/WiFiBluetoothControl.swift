@@ -1,9 +1,10 @@
 #if DEBUG
 import Foundation
+import SATCatalog
+import SATProtocol
 
-// Wi-Fi commands of a real SAT device over the SAT protocol (SC-003).
-// Commands: Subsystem 4, Operation 0A, group wifi = 1 (WifiManager_API.md).
-// Error points: Subsystem 3, Operation 05, group 1, source.
+// Wi-Fi commands of a real SAT device through SATClient (SC-003): WifiCommands and
+// WifiErrors of SATCatalog. Library types become the types of the test screen here.
 
 enum WiFiCommand: UInt8, CaseIterable {
     case status = 1, scan, connect, disconnect, readProfile, addProfile, removeProfile, readIPConfig, setIPConfig
@@ -23,217 +24,140 @@ enum WiFiCommand: UInt8, CaseIterable {
     }
 }
 
-/// Request bodies and response decoding; Foundation only for tests.
-enum WiFiProtocolCoding {
-    static let group: UInt8 = 1
-    static let maxSSIDLength = 32
-    static let maxScanCount = 16
-
-    /// `Group`, `ID`, then the command Request.
-    static func invokeBody(_ command: WiFiCommand, request: Data = Data()) -> Data {
-        Data([group, command.rawValue]) + request
-    }
-
-    static func addProfileRequest(ssid: Data, password: String) -> Data {
-        var writer = SATByteWriter()
-        writer.string(ssid)
-        writer.string(Data(password.utf8))
-        return writer.data
-    }
-
-    static func errorReadBody(source: UInt8) -> Data { SATErrorCoding.readBody(group: group, source: source) }
-
-    /// Results without an informative body become `WiFiCallError`; 00 and 06
-    /// (when allowed) return a reader of the body. Shared rule: `SATProtocolResponse.payload`.
-    static func body(of response: SATProtocolResponse, allowsFailed: Bool = true) throws -> (failed: Bool, reader: SATByteReader) {
-        try response.payload(allowsFailed: allowsFailed)
-    }
-
-    /// `WifiIpConfig`: mode u8, ip, netmask, gateway, dns; 17 bytes.
-    static func ipConfigRequest(_ config: WiFiIPConfig) -> Data {
-        Data([config.mode.rawValue] + config.ip + config.netmask + config.gateway + config.dns)
-    }
-
-    static func readIPConfig(_ response: SATProtocolResponse) throws -> WiFiIPConfig {
-        var reader = try body(of: response, allowsFailed: false).reader
-        let rawMode = try reader.u8()
-        guard let mode = WiFiIPMode(rawValue: rawMode) else { throw SATDecodeError.invalidValue("ip mode \(rawMode)") }
-        let config = WiFiIPConfig(mode: mode, ip: try reader.ipv4(), netmask: try reader.ipv4(),
-                                  gateway: try reader.ipv4(), dns: try reader.ipv4())
-        try reader.finish()
-        return config
-    }
-
-    /// `WifiIpUpdateResponse`: outcome u8, error i32. deferred and applied come
-    /// only with 00, rejected and apply_failed only with 06.
-    static func setIPConfig(_ response: SATProtocolResponse) throws -> WiFiIPUpdate {
-        var (failed, reader) = try body(of: response)
-        let rawOutcome = try reader.u8()
-        let error = try reader.i32()
-        try reader.finish()
-        guard let outcome = WiFiIPUpdateOutcome(rawValue: rawOutcome) else {
-            throw SATDecodeError.invalidValue("ip outcome \(rawOutcome)")
-        }
-        let failedOutcome = outcome == .rejected || outcome == .applyFailed
-        guard failed == failedOutcome else {
-            throw SATDecodeError.invalidValue("ip outcome \(rawOutcome) with result \(response.result.name)")
-        }
-        return WiFiIPUpdate(outcome: outcome, error: error)
-    }
-
-    static func status(_ response: SATProtocolResponse) throws -> WiFiStatus {
-        var reader = try body(of: response, allowsFailed: false).reader
-        let ready = try reader.bool()
-        let rawOperation = try reader.u8()
-        guard let operation = WiFiOperation(rawValue: rawOperation) else {
-            throw SATDecodeError.invalidValue("operation \(rawOperation)")
-        }
-        let status = WiFiStatus(ready: ready, operation: operation, associated: try reader.bool(),
-                                ip: try reader.ipv4(), profile: try reader.i8(),
-                                ssid: try reader.string(maxLength: maxSSIDLength),
-                                bssid: try reader.take(6), rssi: try reader.i8(),
-                                rssiValid: try reader.bool(), disconnectReason: try reader.u16())
-        try reader.finish()
-        return status
-    }
-
-    static func scan(_ response: SATProtocolResponse) throws -> WiFiScanOutcome {
-        var (failed, reader) = try body(of: response)
-        let count = Int(try reader.u16())
-        let total = Int(try reader.u16())
-        guard count <= maxScanCount else { throw SATDecodeError.invalidValue("count \(count)") }
-        var points: [WiFiAccessPoint] = []
-        for _ in 0..<count {
-            points.append(WiFiAccessPoint(ssid: try reader.string(maxLength: maxSSIDLength), rssi: try reader.i8(),
-                                          auth: try reader.u8(), bssid: try reader.take(6), channel: try reader.u8()))
-        }
-        try reader.finish()
-        // On failure the counters are zero and the contents are not used.
-        return failed ? .failed : .found(accessPoints: points, total: total)
-    }
-
-    static func connect(_ response: SATProtocolResponse) throws -> Int32 {
-        var reader = try body(of: response).reader
-        let code = try reader.i32()
-        try reader.finish()
-        return code
-    }
-
-    /// No body: 00 is true, 06 is false.
-    static func disconnect(_ response: SATProtocolResponse) throws -> Bool {
-        let (failed, reader) = try body(of: response)
-        try reader.finish()
-        return !failed
-    }
-
-    static func readProfile(_ response: SATProtocolResponse) throws -> (result: ProfileResult, ssid: Data) {
-        var reader = try body(of: response).reader
-        let result = try profileResult(reader.u8())
-        let ssid = try reader.string(maxLength: maxSSIDLength)
-        try reader.finish()
-        return (result, ssid)
-    }
-
-    static func addProfile(_ response: SATProtocolResponse) throws -> (result: AddProfileResult, slot: UInt8?) {
-        var reader = try body(of: response).reader
-        let raw = try reader.u8()
-        guard let result = AddProfileResult(rawValue: raw) else { throw SATDecodeError.invalidValue("add result \(raw)") }
-        let index = try reader.u8()
-        try reader.finish()
-        guard result == .added else { return (result, nil) }
-        guard index <= 3 else { throw SATDecodeError.invalidValue("slot \(index)") }
-        return (result, index)
-    }
-
-    static func removeProfile(_ response: SATProtocolResponse) throws -> ProfileResult {
-        var reader = try body(of: response).reader
-        let result = try profileResult(reader.u8())
-        try reader.finish()
-        return result
-    }
-
-    /// Error Read: `Type`, `State`.
-    static func errorPoint(_ response: SATProtocolResponse) throws -> (type: UInt8, state: UInt8) {
-        try SATErrorCoding.point(response)
-    }
-
-    private static func profileResult(_ raw: UInt8) throws -> ProfileResult {
-        guard let result = ProfileResult(rawValue: raw) else { throw SATDecodeError.invalidValue("profile result \(raw)") }
-        return result
-    }
-}
-
-/// `WiFiControlling` over Bluetooth. Credential checks run before sending.
+/// `WiFiControlling` through the `SATClient` of the current control session. Credential
+/// checks run before sending. Commands are never repeated.
 @MainActor
-final class WiFiBluetoothControl: WiFiControlling {
+final class WiFiSATControl: WiFiControlling {
     private let caller: SATProtocolCaller
 
-    init(client: SATProtocolClient, log: SATProtocolLog? = nil) {
+    /// `client` is asked for every call: after a reconnection it returns the new client,
+    /// and `nil` without a control session.
+    init(client: @escaping @MainActor () -> SATClient?, log: SATProtocolLog? = nil) {
         caller = SATProtocolCaller(client: client, log: log)
     }
 
     func status() async throws -> WiFiStatus {
-        try decode(.status, try await invoke(.status), WiFiProtocolCoding.status)
+        let name = Self.name(.status)
+        let result = try await caller.call(name) { try await $0.commands.invoke(WifiCommands.status) }
+        guard case let .ok(status) = result else { throw SATCallError.unexpectedResult(AccessResult.failed.rawValue) }
+        guard let operation = WiFiOperation(rawValue: status.operation.rawValue) else {
+            throw caller.discard(name, "operation \(status.operation.rawValue)")
+        }
+        return WiFiStatus(ready: status.isReady, operation: operation, associated: status.isAssociated,
+                          ip: status.ip.octets, profile: status.profile, ssid: Data(status.ssid.bytes),
+                          bssid: status.bssid, rssi: status.rssi, rssiValid: status.isRSSIValid,
+                          disconnectReason: status.disconnectReason)
     }
 
     func scan() async throws -> WiFiScanOutcome {
-        try decode(.scan, try await invoke(.scan, deadline: SATProtocolClient.Deadline.scan), WiFiProtocolCoding.scan)
+        let result = try await caller.call(Self.name(.scan)) {
+            try await $0.commands.invoke(WifiCommands.scan, timeout: SATProtocolCaller.Timeout.long)
+        }
+        // On failure the counters are zero and the contents are not used.
+        guard case let .ok(scan) = result else { return .failed }
+        let points = scan.networks.map {
+            WiFiAccessPoint(ssid: Data($0.ssid.bytes), rssi: $0.rssi, auth: $0.security.rawValue,
+                            bssid: $0.bssid, channel: $0.channel)
+        }
+        return .found(accessPoints: points, total: Int(scan.total))
     }
 
     func connect(slot: UInt8) async throws -> Int32 {
-        try decode(.connect, try await invoke(.connect, request: Data([slot])), WiFiProtocolCoding.connect)
+        try await caller.call(Self.name(.connect), detail: "слот \(slot)") {
+            try await $0.commands.invoke(WifiCommands.connect, slot)
+        }.response
     }
 
+    /// 00 is true, 06 is false.
     func disconnect() async throws -> Bool {
-        try decode(.disconnect, try await invoke(.disconnect), WiFiProtocolCoding.disconnect)
+        try await caller.call(Self.name(.disconnect)) { try await $0.commands.invoke(WifiCommands.disconnect) }.isOK
     }
 
     func readProfile(slot: UInt8) async throws -> (result: ProfileResult, ssid: Data) {
-        try decode(.readProfile, try await invoke(.readProfile, request: Data([slot])), WiFiProtocolCoding.readProfile)
+        let name = Self.name(.readProfile)
+        let profile = try await caller.call(name, detail: "слот \(slot)") {
+            try await $0.commands.invoke(WifiCommands.readProfile, slot)
+        }.response
+        guard let result = ProfileResult(rawValue: profile.result.rawValue) else {
+            throw caller.discard(name, "profile result \(profile.result.rawValue)")
+        }
+        return (result, Data(profile.ssid.bytes))
     }
 
     func addProfile(ssid: Data, password: String) async throws -> (result: AddProfileResult, slot: UInt8?) {
-        guard WiFiCredentials.isValid(ssid: ssid, password: password) else { return (.invalidCredentials, nil) }
+        guard WiFiCredentials.isValid(ssid: ssid, password: password),
+              let wireSSID = try? WireString(bytes: Array(ssid)) else { return (.invalidCredentials, nil) }
+        let name = Self.name(.addProfile)
         // Trusted test environment: the journal shows the password text (product decision).
         let detail = "SSID «\(WiFiText.ssid(ssid))», пароль «\(password)»"
-        let response = try await invoke(.addProfile,
-                                        request: WiFiProtocolCoding.addProfileRequest(ssid: ssid, password: password),
-                                        detail: detail)
-        return try decode(.addProfile, response, WiFiProtocolCoding.addProfile)
+        let added = try await caller.call(name, detail: detail) {
+            try await $0.commands.invoke(WifiCommands.addProfile, WifiAddProfile(ssid: wireSSID, password: password))
+        }.response
+        guard let result = AddProfileResult(rawValue: added.result.rawValue) else {
+            throw caller.discard(name, "add result \(added.result.rawValue)")
+        }
+        guard result == .added else { return (result, nil) }
+        guard added.index <= 3 else { throw caller.discard(name, "slot \(added.index)") }
+        return (result, added.index)
     }
 
     func removeProfile(slot: UInt8) async throws -> ProfileResult {
-        try decode(.removeProfile, try await invoke(.removeProfile, request: Data([slot])), WiFiProtocolCoding.removeProfile)
+        let name = Self.name(.removeProfile)
+        let removed = try await caller.call(name, detail: "слот \(slot)") {
+            try await $0.commands.invoke(WifiCommands.removeProfile, slot)
+        }.response
+        guard let result = ProfileResult(rawValue: removed.rawValue) else {
+            throw caller.discard(name, "profile result \(removed.rawValue)")
+        }
+        return result
     }
 
     func readWiFiError(source: UInt8) async throws -> UInt8 {
-        try await caller.readErrorState(group: WiFiProtocolCoding.group, source: source, name: "error.wifi/\(source)")
+        try await caller.readErrorState(ObjectAddress(.wifi, source), name: "error.wifi/\(source)")
     }
 
     func readIPConfig() async throws -> WiFiIPConfig {
-        try decode(.readIPConfig, try await invoke(.readIPConfig), WiFiProtocolCoding.readIPConfig)
+        let name = Self.name(.readIPConfig)
+        let result = try await caller.call(name) { try await $0.commands.invoke(WifiCommands.readIPConfig) }
+        guard case let .ok(config) = result else { throw SATCallError.unexpectedResult(AccessResult.failed.rawValue) }
+        guard let mode = WiFiIPMode(rawValue: config.mode.rawValue) else {
+            throw caller.discard(name, "ip mode \(config.mode.rawValue)")
+        }
+        return WiFiIPConfig(mode: mode, ip: config.ip.octets, netmask: config.netmask.octets,
+                            gateway: config.gateway.octets, dns: config.dns.octets)
     }
 
-    /// Checked before sending; an invalid set is not sent. Deadline 30 s: the
-    /// device may wait for a running connection attempt.
+    /// Checked before sending; an invalid set is not sent. The device may wait for a running
+    /// connection attempt before it answers.
     func setIPConfig(_ config: WiFiIPConfig) async throws -> WiFiIPUpdate {
-        guard WiFiIPValidation.problems(config).isEmpty else { throw WiFiCallError.rejected }
-        let response = try await invoke(.setIPConfig, request: WiFiProtocolCoding.ipConfigRequest(config),
-                                        detail: WiFiText.ipConfig(config),
-                                        deadline: SATProtocolClient.Deadline.ipConfig)
-        return try decode(.setIPConfig, response, WiFiProtocolCoding.setIPConfig)
+        guard WiFiIPValidation.problems(config).isEmpty,
+              let ip = Self.address(config.ip), let netmask = Self.address(config.netmask),
+              let gateway = Self.address(config.gateway), let dns = Self.address(config.dns) else {
+            throw SATCallError.rejected
+        }
+        var request = WifiIPConfig(ip: ip, netmask: netmask, gateway: gateway, dns: dns)
+        if config.mode == .dhcp { request.mode = .dhcp }
+        let name = Self.name(.setIPConfig)
+        let result = try await caller.call(name, detail: WiFiText.ipConfig(config)) {
+            try await $0.commands.invoke(WifiCommands.setIPConfig, request, timeout: SATProtocolCaller.Timeout.long)
+        }
+        let update = result.response
+        guard let outcome = WiFiIPUpdateOutcome(rawValue: update.outcome.rawValue) else {
+            throw caller.discard(name, "ip outcome \(update.outcome.rawValue)")
+        }
+        // deferred and applied come only with 00, rejected and apply_failed only with 06.
+        let failedOutcome = outcome == .rejected || outcome == .applyFailed
+        guard failedOutcome != result.isOK else {
+            throw caller.discard(name, "ip outcome \(update.outcome.rawValue) with result \(result.isOK ? "ok" : "failed")")
+        }
+        return WiFiIPUpdate(outcome: outcome, error: update.error)
     }
 
-    private func invoke(_ command: WiFiCommand, request: Data = Data(), detail: String? = nil,
-                        deadline: Duration = SATProtocolClient.Deadline.standard) async throws -> SATProtocolResponse {
-        try await caller.request(subsystem: SATSubsystem.commands, operation: SATOperation.invoke,
-                                 body: WiFiProtocolCoding.invokeBody(command, request: request),
-                                 name: "wifi.\(command.name)", detail: detail, deadline: deadline)
-    }
+    private static func name(_ command: WiFiCommand) -> String { "wifi.\(command.name)" }
 
-    private func decode<T>(_ command: WiFiCommand, _ response: SATProtocolResponse,
-                           _ decoder: (SATProtocolResponse) throws -> T) throws -> T {
-        try caller.decode("wifi.\(command.name)", response, decoder)
+    private static func address(_ octets: [UInt8]) -> WifiIPAddress? {
+        guard octets.count == 4 else { return nil }
+        return WifiIPAddress(octets[0], octets[1], octets[2], octets[3])
     }
 }
 #endif

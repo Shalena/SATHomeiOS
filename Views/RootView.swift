@@ -18,7 +18,7 @@ struct RootView: View {
                     case .wifiTest(let device):
                         WiFiTestScreen(coordinator: coordinator, device: device)
                     case .protocolLog:
-                        SATProtocolLogScreen(log: coordinator.protocolHub.log)
+                        SATProtocolLogScreen(log: coordinator.sessions.protocolLog)
                     case .timeTest(let device):
                         DeviceTimeTestScreen(coordinator: coordinator, device: device)
                     #endif
@@ -37,7 +37,7 @@ struct RootView: View {
                     case .deviceSettings(let device):
                         DeviceSettingsScreen(coordinator: coordinator, device: device)
                     case .exchange(let device):
-                        DataExchangeScreen(bluetoothManager: coordinator.bluetoothManager, device: device)
+                        DataExchangeScreen(sessions: coordinator.sessions, device: device)
                     }
                 }
         }

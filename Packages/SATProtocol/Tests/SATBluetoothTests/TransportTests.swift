@@ -91,14 +91,38 @@ final class TransportTests: XCTestCase {
 		await expect(next.end, "ok")
 	}
 
+	/// Only the first repetition of a fragment comes without the pause.
+	func testPauseBetweenRepetitions() async {
+		let transport = transport(.init(busyPause: 0.3))
+		let call = Call { try await transport.send(self.long) }
+		for count in [1, 4] {
+			await expect(written.count, count)
+			let start = Date()
+			transport.didWrite(.busy)
+			await expect(written.count, count + 1)
+			XCTAssertLessThan(Date().timeIntervalSince(start), 0.2)
+
+			let second = Date()
+			transport.didWrite(.busy)
+			await expect(written.count, count + 2)
+			XCTAssertGreaterThan(Date().timeIntervalSince(second), 0.25)
+			transport.didWrite(.accepted)
+		}
+		await expect(written.count, 7)
+		transport.didWrite(.accepted)
+		await expect(call.end, "ok")
+	}
+
 	/// The limit belongs to one fragment, not to the message.
 	func testBusyLimitStartsAgain() async {
 		let transport = transport(.init(busyPause: 0.2, busyLimit: 0.3))
 		let call = Call { try await transport.send(self.long) }
-		for count in [1, 3, 5] {
+		for count in [1, 4, 7] {
 			await expect(written.count, count)
 			transport.didWrite(.busy)
 			await expect(written.count, count + 1)
+			transport.didWrite(.busy)
+			await expect(written.count, count + 2)
 			transport.didWrite(.accepted)
 		}
 		await expect(call.end, "ok")
@@ -193,15 +217,17 @@ final class TransportTests: XCTestCase {
 		let call = Call { try await transport.send([1]) }
 		await expect(written.count, 1)
 		transport.didWrite(.busy)
+		await expect(written.count, 2)
+		transport.didWrite(.busy)
 		await pause()
 		let start = Date()
 		call.cancel()
 		await expect(call.end, "cancelled")
 		XCTAssertLessThan(Date().timeIntervalSince(start), 0.2, "At once, not after the pause")
 		let next = Call { try await transport.send([2]) }
-		await expect(written.count, 2)
+		await expect(written.count, 3)
 		try? await Task.sleep(nanoseconds: 350_000_000)
-		XCTAssertEqual(written, [[1, 0x80, 1], [1, 0x80, 2]], "The old repetition must not write")
+		XCTAssertEqual(written, [[1, 0x80, 1], [1, 0x80, 1], [1, 0x80, 2]], "The old repetition must not write")
 		transport.didWrite(.accepted)
 		await expect(next.end, "ok")
 	}
@@ -211,10 +237,12 @@ final class TransportTests: XCTestCase {
 		let call = Call { try await transport.send([1]) }
 		await expect(written.count, 1)
 		transport.didWrite(.busy)
+		await expect(written.count, 2)
+		transport.didWrite(.busy)
 		await pause()
 		transport.close(BLEError.connectionLost(nil))
 		await expect(call.end, "connectionLost")
-		XCTAssertEqual(written.count, 1)
+		XCTAssertEqual(written.count, 2)
 	}
 
 	// ---- Receiving ----

@@ -623,17 +623,21 @@ struct SATDeviceIdentityView: View {
 }
 
 struct SATConnectionCard: View {
-    let bluetoothManager: BluetoothManager
+    let sessions: SATDeviceSessions
     let device: DiscoveredDevice
+    /// A screen that needs this mode shows a connection in the other one as none.
+    var mode: SATConnectionMode?
 
     var body: some View {
-        SATConnectionCardContent(phase: bluetoothManager.phase(on: device.peripheral),
-                                 error: bluetoothManager.connectionErrors[device.id])
+        let phase = sessions.phase(device.id)
+        let isOtherMode = phase == .ready && mode != nil && sessions.mode(device.id) != mode
+        SATConnectionCardContent(phase: isOtherMode ? .disconnected : phase,
+                                 error: sessions.connectionErrors[device.id])
     }
 }
 
 /// Appearance of the connection card for a given phase, separate from
-/// BluetoothManager so every state can be previewed.
+/// SATDeviceSessions so every state can be previewed.
 private struct SATConnectionCardContent: View {
     let phase: SATConnectionPhase
     let error: LocalizedStringResource?
@@ -664,8 +668,8 @@ private struct SATConnectionCardContent: View {
                         .foregroundStyle(SATStyle.information)
                         .frame(width: SATLayout.Size.statusIcon, height: SATLayout.Size.statusIcon)
                         .accessibilityHidden(true)
-                } else if phase == .connecting || phase == .preparing {
-                    SATLoader(isActive: phase == .connecting || phase == .preparing)
+                } else if phase == .connecting {
+                    SATLoader(isActive: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -686,7 +690,6 @@ extension SATConnectionPhase {
         switch self {
         case .disconnected: "Не підключено"
         case .connecting: "Підключення…"
-        case .preparing: "Підготовка обміну…"
         case .ready: "Підключено"
         case .failed: "Не вдалося підключитися"
         }

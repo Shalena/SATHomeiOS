@@ -39,6 +39,7 @@
 | 27 | Device Details / Device Settings iOS | Реалізовано; результати збірки та стан перевірок у звіті | [Звіт](Iteration-27-Device-Details-Settings-iOS.md) |
 | 28 | SATProtocol Integration iOS | Пакет підключено, Debug і Release зібрано. Runtime-міграція очікує рішення про raw-режим | [Звіт](Iteration-28-SATProtocol-Integration-iOS.md) |
 | 29 | RGB Light iOS | Підготовлено Preview, scheduler і типізовані сервіси Wi-Fi/часу. Оновлено локальний SATProtocol із SATProducts; фізична інтеграція очікує адаптера та завершення runtime I28 | [Звіт](Iteration-29-RGB-Light-iOS.md) |
+| 30 | BLECentral iOS | `BluetoothManager` замінено на `BLECentral` і `SATDeviceSessions` (режими `control`/`terminal`); старий стек і власний протокол I26 видалено; бібліотеку оновлено (6 файлів). Debug і Release для iPhone зібрано, попереджень `SATBluetooth` немає; тести скомпільовано, автоматичний прогін пропущено (рішення користувачки); перевірка на iPhone з платою — за користувачкою | [Звіт](Iteration-30-BLECentral-iOS.md) |
 
 2026-12-25 роботи, оформлені як ітерації 24 і 25, за рішенням користувачки об’єднано з ітерацією 23 як частини 2 і 3; файли й артефакти перейменовано (`Iteration-23-Part-N-…`), старі повідомлення комітів не змінювались. Наступна нова ітерація матиме номер 24. Перелік частин ітерації 23 — у [звіті I23](Iteration-23-Spacing-Buttons-iOS.md#частини-ітерації-23).
 

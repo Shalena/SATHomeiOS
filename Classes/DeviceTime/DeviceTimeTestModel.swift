@@ -225,13 +225,13 @@ final class DeviceTimeTestModel {
         case let .manual(value): value
         }
         let prefix = modeChanged ? "Увімкнено ручний режим, але час не встановлено: " : "Час не встановлено: "
-        guard SATTimeCoding.range.contains(seconds) else {
+        guard SATTimeFormat.range.contains(seconds) else {
             timeMessage = prefix + "дата поза межами 1970–2199."
             return
         }
         do {
             if try await control.setUTC(seconds) {
-                timeNote = "Встановлено \(SATTimeCoding.text(seconds))."
+                timeNote = "Встановлено \(SATTimeFormat.text(seconds))."
             } else {
                 timeMessage = prefix + "пристрій відмовив (результат 06)."
             }
@@ -275,7 +275,7 @@ final class DeviceTimeTestModel {
     /// Error_API.md names; ok is shown as "ok".
     static func sntpText(_ state: UInt8?) -> String {
         guard let state else { return "не прочитано" }
-        return SATErrorCoding.stateName(state)
+        return SATErrorStateName.name(state)
     }
 }
 #endif

@@ -28,6 +28,13 @@ struct ScenarioOnboardingService {
         }
         return updated
     }
+
+    /// Local removal only: the device itself is not told to leave the home.
+    func removeDevice(serialNumber: UInt32, from home: SATHome) -> SATHome {
+        var updated = home
+        updated.devices.removeAll { $0.serialNumber == serialNumber }
+        return updated
+    }
 }
 
 extension SATDiscoveryData {

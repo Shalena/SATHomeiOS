@@ -25,7 +25,7 @@ public final class BLETransport: MessageTransport {
 
 	/// In seconds.
 	struct Timing {
-		var busyPause = 0.075
+		var busyPause = 0.075	// Before every repetition of a fragment except the first.
 		var busyLimit = 20.0
 		var writeLimit = 15.0
 	}
@@ -95,7 +95,8 @@ public final class BLETransport: MessageTransport {
 
 	// ---- Sending ----
 
-	/// Repeats the fragment while the device is busy.
+	/// Repeats the fragment while the device is busy. The first time at once: usually the device
+	/// only had no time to free its buffer after the reply before.
 	private func deliver(_ fragment: [UInt8]) async throws {
 		var busyUntil: UInt64?
 		while true {
@@ -110,8 +111,8 @@ public final class BLETransport: MessageTransport {
 				let until = busyUntil ?? now + UInt64(timing.busyLimit * 1e9)
 				guard now < until else { throw BLEError.deviceBusy }
 
+				if busyUntil != nil { try await Task.sleep(nanoseconds: UInt64(timing.busyPause * 1e9)) }
 				busyUntil = until
-				try await Task.sleep(nanoseconds: UInt64(timing.busyPause * 1e9))
 			}
 		}
 	}

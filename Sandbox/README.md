@@ -29,7 +29,8 @@
 Спільний UI-звіт: [Color Book · iOS · ітерація 16](../Sat%20iOS%20Coding%20iterations/Iteration-16-Color-Book-iOS.md).
 Спільний UI-звіт: [Typography Book · iOS · ітерація 17](../Sat%20iOS%20Coding%20iterations/Iteration-17-Typography-iOS.md).
 
-Останній знімок: [Розробка — ітерація 29, RGB Light Preview і спільні налаштування](Snapshots/Розробка-ітерація-29.md).
+Останній знімок: [Розробка — ітерація 30, BLECentral замість BluetoothManager](Snapshots/Розробка-ітерація-30.md).
+Попередній знімок: [Розробка — ітерація 29, RGB Light Preview і спільні налаштування](Snapshots/Розробка-ітерація-29.md).
 Попередній знімок: [Розробка — ітерація 28, локальне підключення SATProtocol](Snapshots/Розробка-ітерація-28.md).
 Попередній знімок: [Розробка — ітерація 27, інформація та налаштування пристрою](Snapshots/Розробка-ітерація-27.md).
 Попередній знімок: [Розробка — ітерація 26, Wi-Fi пристрою](Snapshots/Розробка-ітерація-26.md).

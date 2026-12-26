@@ -741,7 +741,6 @@ final class WiFiTestModel {
     static func text(for reason: SATNotSentReason) -> String {
         switch reason {
         case .busy: "Пристрій зайнятий, запит не прийнято. Спробуйте ще раз."
-        case let .att(code): "Запит не надіслано: помилка Bluetooth ATT \(hex(UInt8(truncatingIfNeeded: code)))."
         case .noConnection: "Запит не надіслано: немає з'єднання з пристроєм."
         }
     }
