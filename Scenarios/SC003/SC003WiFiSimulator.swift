@@ -75,6 +75,8 @@ final class SC003WiFiSimulator: WiFiControlling {
     private var disconnectReason: UInt16 = 0
     private var errors: [UInt8: UInt8] = [:]
     private var dropsNextConnectResponse = false
+    /// One policy for all networks, in memory only; starts as DHCP with zeros.
+    private var ipConfig = WiFiIPConfig.zeroDHCP
 
     init(preset: SC003Preset = .normal,
          now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
@@ -91,6 +93,7 @@ final class SC003WiFiSimulator: WiFiControlling {
         disconnectReason = 0
         errors = [:]
         dropsNextConnectResponse = false
+        ipConfig = .zeroDHCP
         let demo = Data("SAT Demo".utf8)
         switch preset {
         case .normal, .serviceRights, .noNetworks:
@@ -143,8 +146,10 @@ final class SC003WiFiSimulator: WiFiControlling {
         case let .associated(slot, ssid, since, plan, point):
             var hasIP = now() >= since + Timing.ip
             if case .connect(noIP: true, _) = plan { hasIP = false }
+            // A static policy gives its own address at once.
+            let ip = ipConfig.mode == .staticIP ? ipConfig.ip : hasIP ? Self.connectedIP : [0, 0, 0, 0]
             return WiFiStatus(ready: true, operation: .none, associated: true,
-                              ip: hasIP ? Self.connectedIP : [0, 0, 0, 0],
+                              ip: ip,
                               profile: slot, ssid: ssid, bssid: point.bssid,
                               rssi: point.rssi, rssiValid: true, disconnectReason: disconnectReason)
         case let .disconnecting(slot, ssid, _):
@@ -241,6 +246,22 @@ final class SC003WiFiSimulator: WiFiControlling {
     func readWiFiError(source: UInt8) async throws -> UInt8 {
         advance()
         return errors[source] ?? WiFiErrorState.none
+    }
+
+    func readIPConfig() async throws -> WiFiIPConfig {
+        ipConfig
+    }
+
+    /// Connected: applied, otherwise deferred; «Права сервісу»: denied.
+    func setIPConfig(_ config: WiFiIPConfig) async throws -> WiFiIPUpdate {
+        try requireOwner()
+        advance()
+        guard WiFiIPValidation.problems(config).isEmpty else {
+            return WiFiIPUpdate(outcome: .rejected, error: WiFiConnectCode.invalidIndex)
+        }
+        ipConfig = config
+        if case .associated = phase { return WiFiIPUpdate(outcome: .applied, error: 0) }
+        return WiFiIPUpdate(outcome: .deferred, error: 0)
     }
 
     // MARK: - Behaviour (section 3.2, chosen for testing, not from the firmware examples)

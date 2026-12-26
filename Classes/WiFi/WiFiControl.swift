@@ -52,18 +52,107 @@ enum AddProfileResult: UInt8, Equatable {
 }
 
 /// Thrown only when the call itself failed. A refusal by the device is an
-/// ordinary return value.
-enum WiFiCallError: Error, Equatable {
-    /// The command was not executed.
-    case notFound, denied, rejected, bufferTooSmall
-    /// The response was lost; the result is unknown.
-    case outcomeUnknown
-    /// The request did not reach the device; nothing was executed.
-    case notSent(SATNotSentReason)
-    /// Protocol refusal 83, 84 or 85: nothing was executed.
-    case protocolRefused(UInt8)
-    /// A Result the command never returns (03, 40).
-    case unexpectedResult(UInt8)
+/// ordinary return value. Shared with time commands and Settings.
+typealias WiFiCallError = SATCallError
+
+enum WiFiIPMode: UInt8, Equatable {
+    case dhcp = 0, staticIP = 1
+}
+
+/// `WifiIpConfig`: one policy for all networks. In DHCP mode the saved static
+/// fields are kept and sent back unchanged.
+struct WiFiIPConfig: Equatable {
+    var mode: WiFiIPMode
+    var ip: [UInt8]
+    var netmask: [UInt8]
+    var gateway: [UInt8]
+    var dns: [UInt8]
+
+    static let zeroDHCP = WiFiIPConfig(mode: .dhcp, ip: [0, 0, 0, 0], netmask: [0, 0, 0, 0],
+                                       gateway: [0, 0, 0, 0], dns: [0, 0, 0, 0])
+
+    var isZeroDHCP: Bool { self == Self.zeroDHCP }
+}
+
+enum WiFiIPUpdateOutcome: UInt8, Equatable {
+    case rejected = 0, deferred = 1, applied = 2, applyFailed = 3
+}
+
+struct WiFiIPUpdate: Equatable {
+    var outcome: WiFiIPUpdateOutcome
+    /// `esp_err_t`.
+    var error: Int32
+}
+
+/// `valid_ip_config` from WifiManager_API.md; a pure check before sending.
+enum WiFiIPValidation {
+    enum Field: Hashable {
+        case ip, netmask, gateway, dns
+    }
+
+    /// Problems by field; empty when the set may be sent.
+    static func problems(_ config: WiFiIPConfig) -> [Field: String] {
+        if config.isZeroDHCP { return [:] }
+        var problems: [Field: String] = [:]
+        let ip = value(config.ip), dns = value(config.dns), gateway = value(config.gateway)
+        if !(1...223).contains(config.ip[0]) || config.ip[0] == 127 {
+            problems[.ip] = "Перше число адреси має бути від 1 до 223, крім 127."
+        }
+        if !(1...223).contains(config.dns[0]) {
+            problems[.dns] = "Перше число DNS має бути від 1 до 223."
+        }
+        guard let prefix = prefixLength(config.netmask) else {
+            problems[.netmask] = "Маска має бути неперервною, від /1 до /32."
+            if gateway != 0, !isUsableFirstOctet(config.gateway[0]) {
+                problems[.gateway] = "Перше число шлюзу має бути від 1 до 223, крім 127."
+            }
+            return problems
+        }
+        let mask = value(config.netmask)
+        let checksEnds = prefix <= 30
+        func endProblem(_ address: UInt32) -> String? {
+            guard checksEnds else { return nil }
+            if address & ~mask == 0 { return "Це адреса мережі." }
+            if address & ~mask == ~mask { return "Це адреса broadcast." }
+            return nil
+        }
+        if problems[.ip] == nil, let problem = endProblem(ip) { problems[.ip] = problem }
+        if problems[.dns] == nil, dns & mask == ip & mask, let problem = endProblem(dns) {
+            problems[.dns] = "DNS у тій самій підмережі: " + problem.lowercased()
+        }
+        if gateway != 0 {
+            if !isUsableFirstOctet(config.gateway[0]) {
+                problems[.gateway] = "Перше число шлюзу має бути від 1 до 223, крім 127."
+            } else if gateway == ip {
+                problems[.gateway] = "Шлюз не може збігатися з IP-адресою."
+            } else if prefix < 32, gateway & mask != ip & mask {
+                problems[.gateway] = "Шлюз має бути в тій самій підмережі."
+            } else if let problem = endProblem(gateway) {
+                problems[.gateway] = "Шлюз: " + problem.lowercased()
+            }
+        }
+        return problems
+    }
+
+    /// /1…/32 for a contiguous non-zero mask, otherwise nil.
+    static func prefixLength(_ netmask: [UInt8]) -> Int? {
+        let mask = value(netmask)
+        guard mask != 0 else { return nil }
+        let prefix = mask.leadingNonzeroBitCount
+        return mask == UInt32.max << (32 - prefix) ? prefix : nil
+    }
+
+    private static func isUsableFirstOctet(_ octet: UInt8) -> Bool {
+        (1...223).contains(octet) && octet != 127
+    }
+
+    private static func value(_ octets: [UInt8]) -> UInt32 {
+        octets.reduce(0) { $0 << 8 | UInt32($1) }
+    }
+}
+
+private extension UInt32 {
+    var leadingNonzeroBitCount: Int { (~self).leadingZeroBitCount }
 }
 
 /// `connect` return codes.
@@ -77,6 +166,8 @@ enum WiFiConnectCode {
 /// `readWiFiError` sources and states.
 enum WiFiErrorSource {
     static let start: UInt8 = 1
+    static let ipStorage: UInt8 = 3
+    static let ipApply: UInt8 = 4
     static let connect: UInt8 = 5
     static let scan: UInt8 = 6
 }
@@ -93,8 +184,10 @@ enum WiFiErrorState {
         switch state {
         case none: "none"
         case failed: "failed"
+        case 2: "invalid_data"
         case timeout: "timeout"
         case readFailed: "read_failed"
+        case 6: "apply_failed"
         case requestFailed: "request_failed"
         case disconnected: "disconnected"
         default: "\(state)"
@@ -112,6 +205,8 @@ protocol WiFiControlling: AnyObject {
     func addProfile(ssid: Data, password: String) async throws -> (result: AddProfileResult, slot: UInt8?)
     func removeProfile(slot: UInt8) async throws -> ProfileResult
     func readWiFiError(source: UInt8) async throws -> UInt8
+    func readIPConfig() async throws -> WiFiIPConfig
+    func setIPConfig(_ config: WiFiIPConfig) async throws -> WiFiIPUpdate
 }
 
 /// The only credential checks, shared by the screen and the simulator.
@@ -183,6 +278,26 @@ enum WiFiText {
 
     static func ip(_ octets: [UInt8]) -> String {
         octets.map(String.init).joined(separator: ".")
+    }
+
+    /// "192.0.2.40" → four octets; a comma is taken as a dot. nil on anything else.
+    static func parseIP(_ text: String) -> [UInt8]? {
+        let parts = text.trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: ",", with: ".")
+            .split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4 else { return nil }
+        var octets: [UInt8] = []
+        for part in parts {
+            guard (1...3).contains(part.count), part.allSatisfy(\.isASCII), part.allSatisfy(\.isNumber),
+                  let value = UInt8(part) else { return nil }
+            octets.append(value)
+        }
+        return octets
+    }
+
+    static func ipConfig(_ config: WiFiIPConfig) -> String {
+        let mode = config.mode == .dhcp ? "DHCP" : "статична"
+        return "\(mode), IP \(ip(config.ip)), маска \(ip(config.netmask)), шлюз \(ip(config.gateway)), DNS \(ip(config.dns))"
     }
 
     static func hex(_ code: Int32) -> String {

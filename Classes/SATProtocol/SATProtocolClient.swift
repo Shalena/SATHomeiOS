@@ -40,6 +40,8 @@ final class SATProtocolClient {
     enum Deadline {
         static let scan: Duration = .seconds(30)
         static let standard: Duration = .seconds(20)
+        /// set_ip_config may wait for a running Wi-Fi connection attempt.
+        static let ipConfig: Duration = .seconds(30)
     }
 
     private struct Pending {

@@ -79,6 +79,11 @@ final class BluetoothManager: NSObject {
         return known
     }
     func devTransfer(on id: UUID) -> UUID? { satTransfers[id]?.messageID }
+    /// SC-003: the valid object for an identifier. After Bluetooth is turned off
+    /// and on, an older CBPeripheral may no longer work.
+    func devPeripheral(for id: UUID) -> CBPeripheral? {
+        activePeripherals[id] ?? centralManager?.retrievePeripherals(withIdentifiers: [id]).first
+    }
     #endif
 
     override init() {

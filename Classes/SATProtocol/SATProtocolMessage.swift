@@ -15,6 +15,7 @@ enum SATSubsystem {
 enum SATOperation {
     static let listGroups: UInt8 = 0x01
     static let read: UInt8 = 0x05
+    static let readGroup: UInt8 = 0x07
     static let write: UInt8 = 0x08
     static let invoke: UInt8 = 0x0A
     static let responseBit: UInt8 = 0x80

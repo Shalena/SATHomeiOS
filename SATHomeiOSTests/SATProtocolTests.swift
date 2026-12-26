@@ -322,7 +322,7 @@ struct SATProtocolMessageTests {
         #expect(throws: WiFiCallError.notFound) { try WiFiProtocolCoding.body(of: try wifi("07 00 01 00 04 8A 01", id: 1)) }
         #expect(throws: WiFiCallError.rejected) { try WiFiProtocolCoding.body(of: try wifi("07 00 01 00 04 8A 05", id: 1)) }
         #expect(throws: WiFiCallError.unexpectedResult(0x40)) { try WiFiProtocolCoding.body(of: try wifi("07 00 01 00 04 8A 40", id: 1)) }
-        #expect(throws: WiFiCallError.unexpectedResult(0x03)) { try WiFiProtocolCoding.body(of: try wifi("07 00 01 00 04 8A 03", id: 1)) }
+        #expect(throws: WiFiCallError.unsupported) { try WiFiProtocolCoding.body(of: try wifi("07 00 01 00 04 8A 03", id: 1)) }
     }
 
     // MARK: ATT 0x80
@@ -601,6 +601,8 @@ private final class SuspendedScanControl: WiFiControlling {
     func addProfile(ssid: Data, password: String) async throws -> (result: AddProfileResult, slot: UInt8?) { (.added, 0) }
     func removeProfile(slot: UInt8) async throws -> ProfileResult { .ok }
     func readWiFiError(source: UInt8) async throws -> UInt8 { 0 }
+    func readIPConfig() async throws -> WiFiIPConfig { .zeroDHCP }
+    func setIPConfig(_ config: WiFiIPConfig) async throws -> WiFiIPUpdate { WiFiIPUpdate(outcome: .deferred, error: 0) }
 }
 
 @MainActor

@@ -7,6 +7,8 @@ enum Route: Hashable {
     /// SC-003: nil opens the screen from Settings without a device.
     case wifiTest(DiscoveredDevice?)
     case protocolLog
+    /// SC-003 part 2: device time and time settings over Bluetooth.
+    case timeTest(DiscoveredDevice)
     #endif
     case addDevice
     case settings

@@ -80,6 +80,13 @@ struct WiFiSlot: Identifiable, Equatable {
     var id: UInt8 { index }
 }
 
+enum WiFiIPConfigState: Equatable {
+    case unknown
+    case loaded(WiFiIPConfig)
+    /// Not read; the reason. The rest of the screen keeps working.
+    case failed(String)
+}
+
 enum WiFiScanState: Equatable {
     case notStarted
     case found(groups: [WiFiNetworkGroup], shown: Int, total: Int)
@@ -116,6 +123,14 @@ final class WiFiTestModel {
     private(set) var duplicate: WiFiSavedRef?
     /// noFreeSlot: offer choosing a saved network to remove.
     private(set) var offersRemoval = false
+    /// IP policy as read from the device (not the current address, which is `status.ip`).
+    private(set) var ipConfig: WiFiIPConfigState = .unknown
+    /// Error wifi/3 when DHCP with zeros came back: possibly a rollback after damaged data.
+    private(set) var ipStorageState: UInt8?
+    private(set) var ipMessage: String?
+    private(set) var ipNote: String?
+    /// After apply_failed the same set may be saved again.
+    private(set) var ipRetryConfig: WiFiIPConfig?
 
     @ObservationIgnored private let control: any WiFiControlling
     @ObservationIgnored private let timing: Timing
@@ -196,6 +211,9 @@ final class WiFiTestModel {
         lastStatus = nil
         message = nil
         note = nil
+        ipConfig = .unknown
+        ipStorageState = nil
+        ipRetryConfig = nil
         guard isActive else { return }
         await perform { try await reloadAll() }
     }
@@ -220,8 +238,15 @@ final class WiFiTestModel {
     }
 
     /// New network: save, then steps b–d. A saved network is not saved again.
-    func connectNew(ssid: Data, password: String) async {
+    /// `manual`: a typed name of a saved network does not connect at once; the
+    /// new password would be ignored, so the duplicate actions are offered.
+    func connectNew(ssid: Data, password: String, manual: Bool = false) async {
         await perform {
+            if manual, let slot = savedSlot(for: ssid) {
+                message = Self.text(for: .duplicateSSID)
+                duplicate = WiFiSavedRef(slot: slot, ssid: ssid)
+                return
+            }
             if let slot = savedSlot(for: ssid) {
                 _ = try await startAttempt(slot: slot, ssid: ssid, alwaysDisconnect: false)
                 return
@@ -326,6 +351,45 @@ final class WiFiTestModel {
         await perform(readOnly: true) { try await reloadAll() }
     }
 
+    /// set_ip_config once; never repeated. Afterwards the policy and status are re-read.
+    func saveIPConfig(_ config: WiFiIPConfig) async {
+        await perform {
+            guard WiFiIPValidation.problems(config).isEmpty else {
+                ipMessage = "Перевірте IP-налаштування."
+                return
+            }
+            ipRetryConfig = nil
+            let update: WiFiIPUpdate
+            do {
+                update = try await control.setIPConfig(config)
+            } catch WiFiCallError.outcomeUnknown {
+                ipMessage = "Пристрій не підтвердив результат, він невідомий. Запит не повторювався."
+                try? await reloadAll()
+                return
+            } catch {
+                ipMessage = Self.errorText(error)
+                return
+            }
+            let code = WiFiText.hex(update.error)
+            switch update.outcome {
+            case .applied:
+                ipNote = "IP-налаштування застосовано."
+                try await reloadAll()
+            case .deferred:
+                ipNote = "Збережено. Почне діяти під час наступного під'єднання."
+                await reloadIPConfig()
+            case .rejected:
+                ipMessage = "Пристрій відхилив IP-налаштування, діють попередні. (error \(code))"
+            case .applyFailed:
+                let state = try? await control.readWiFiError(source: WiFiErrorSource.ipApply)
+                let point = state.map { "error 4: \(WiFiErrorState.name($0))" } ?? "error 4 не прочитано"
+                ipMessage = "Нові налаштування прийнято, але застосувати не вдалося. (error \(code) · \(point))"
+                ipRetryConfig = config
+                try await reloadAll()
+            }
+        }
+    }
+
     // MARK: - Action plumbing
 
     private func perform(scanning: Bool = false, readOnly: Bool = false, _ body: () async throws -> Void) async {
@@ -337,6 +401,8 @@ final class WiFiTestModel {
         note = nil
         duplicate = nil
         offersRemoval = false
+        ipMessage = nil
+        ipNote = nil
         stopPolling()
         generation += 1
         do {
@@ -354,32 +420,29 @@ final class WiFiTestModel {
     }
 
     private func handle(_ error: Error) async {
+        if case .outcomeUnknown? = error as? WiFiCallError, !actionIsReadOnly {
+            // Never repeated: re-read and continue if an attempt is running.
+            message = "Пристрій не підтвердив результат. Запит не повторювався."
+            try? await reloadAll()
+            return
+        }
+        message = Self.errorText(error)
+    }
+
+    /// Text of a failed call; for a lost response of a read (status, scan),
+    /// which changes nothing on the device.
+    private static func errorText(_ error: Error) -> String? {
         switch error as? WiFiCallError {
-        case .denied:
-            message = "Для цієї дії потрібні права власника."
-        case .outcomeUnknown:
-            if actionIsReadOnly {
-                // Status and scan change nothing on the device.
-                message = "Пристрій не відповів."
-            } else {
-                // Never repeated: re-read and continue if an attempt is running.
-                message = "Пристрій не підтвердив результат. Запит не повторювався."
-                try? await reloadAll()
-            }
-        case let .notSent(reason):
-            message = Self.text(for: reason)
-        case let .protocolRefused(code):
-            message = Self.protocolRefusal(code)
-        case let .unexpectedResult(code):
-            message = "Помилка протоколу: неочікуваний результат \(Self.hex(code))."
-        case .notFound:
-            message = "Пристрій не знає цієї команди (результат 01)."
-        case .rejected:
-            message = "Пристрій відхилив запит (результат 05)."
-        case .bufferTooSmall:
-            message = "Відповідь не вмістилася (результат 04)."
-        case nil:
-            if !(error is CancellationError) { message = "Команду не виконано." }
+        case .denied: "Для цієї дії потрібні права власника."
+        case .outcomeUnknown: "Пристрій не відповів."
+        case let .notSent(reason): text(for: reason)
+        case let .protocolRefused(code): protocolRefusal(code)
+        case let .unexpectedResult(code): "Помилка протоколу: неочікуваний результат \(hex(code))."
+        case .notFound: "Пристрій не знає цієї команди (результат 01)."
+        case .unsupported: "Пристрій не підтримує цю операцію (результат 03)."
+        case .rejected: "Пристрій відхилив запит (результат 05)."
+        case .bufferTooSmall: "Відповідь не вмістилася (результат 04)."
+        case nil: error is CancellationError ? nil : "Команду не виконано."
         }
     }
 
@@ -404,6 +467,27 @@ final class WiFiTestModel {
         try await reloadProfiles()
         guard gen == generation else { return }
         apply(status)
+        await reloadIPConfig()
+    }
+
+    /// Its failure does not stop the rest of the screen.
+    private func reloadIPConfig() async {
+        let gen = generation
+        do {
+            let config = try await control.readIPConfig()
+            var storage: UInt8?
+            if config.isZeroDHCP,
+               let state = try? await control.readWiFiError(source: WiFiErrorSource.ipStorage),
+               state != WiFiErrorState.none {
+                storage = state
+            }
+            guard gen == generation else { return }
+            ipConfig = .loaded(config)
+            ipStorageState = storage
+        } catch {
+            guard gen == generation else { return }
+            ipConfig = .failed(Self.errorText(error) ?? "Команду не виконано.")
+        }
     }
 
     private func reloadProfiles() async throws {

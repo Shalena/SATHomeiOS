@@ -17,12 +17,14 @@ final class SATProtocolHub {
         }
     }
 
-    func client(for peripheral: CBPeripheral) -> SATProtocolClient {
-        let id = peripheral.identifier
+    /// The client keeps only the identifier: every send takes the current
+    /// connected object, which may change after Bluetooth restarts.
+    func client(for id: UUID) -> SATProtocolClient {
         if let client = clients[id] { return client }
         let bluetooth = self.bluetooth
         let client = SATProtocolClient(send: { data in
-            guard let rx = bluetooth.satRX(on: peripheral) else { return false }
+            guard let peripheral = bluetooth.activePeripherals[id],
+                  let rx = bluetooth.satRX(on: peripheral) else { return false }
             return bluetooth.sendSAT(data, to: rx, on: peripheral, isProtocol: true)
         }, log: log)
         client.onBusyChange = { busy in

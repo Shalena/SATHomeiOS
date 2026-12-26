@@ -41,7 +41,21 @@ struct WiFiTestScreen: View {
 
     private static func deviceModel(for device: DiscoveredDevice, coordinator: Coordinator) -> WiFiTestModel {
         let hub = coordinator.protocolHub
-        return WiFiTestModel(control: WiFiBluetoothControl(client: hub.client(for: device.peripheral), log: hub.log))
+        return WiFiTestModel(control: WiFiBluetoothControl(client: hub.client(for: device.id), log: hub.log))
+    }
+
+    /// Opened without a device: pick up one connected later (e.g. via «Знайти
+    /// пристрій SAT»). An already chosen device is never replaced.
+    private func resolveDevice() {
+        guard device == nil, let found = Self.connectedDevice(bluetooth) else { return }
+        device = found
+        deviceModel = Self.deviceModel(for: found, coordinator: coordinator)
+    }
+
+    /// Connects the object currently valid for this identifier; an older one may
+    /// stop working after Bluetooth is turned off and on.
+    static func connect(_ device: DiscoveredDevice, bluetooth: BluetoothManager) {
+        bluetooth.connect(bluetooth.devPeripheral(for: device.id) ?? device.peripheral)
     }
 
     private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
@@ -70,6 +84,8 @@ struct WiFiTestScreen: View {
             }
         }
         .id(mode)
+        .onAppear { resolveDevice() }
+        .onChange(of: bluetooth.connectionPhases) { _, _ in resolveDevice() }
         .modifier(SATNavigationTitle(title: LocalizedStringKey(Self.title)))
         .onChange(of: preset) { _, newPreset in
             simulator.reset(to: newPreset)
@@ -122,20 +138,31 @@ struct WiFiTestScreen: View {
                 .disabled(!simulatorModel.canAct)
                 .accessibilityIdentifier("wifiTestPreset")
             case .device:
-                Button { coordinator.path.append(.protocolLog) } label: {
-                    Text(verbatim: "Журнал обміну")
-                        .satFont(.smallButton)
-                        .foregroundStyle(SATStyle.information)
+                HStack(spacing: SATLayout.Card.padding) {
+                    Button { coordinator.path.append(.protocolLog) } label: {
+                        Text(verbatim: "Журнал обміну")
+                            .satFont(.smallButton)
+                            .foregroundStyle(SATStyle.information)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("openProtocolLog")
+                    if let device {
+                        Button { coordinator.path.append(.timeTest(device)) } label: {
+                            Text(verbatim: "Час пристрою")
+                                .satFont(.smallButton)
+                                .foregroundStyle(SATStyle.information)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("openDeviceTime")
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("openProtocolLog")
             }
         }
     }
 
     private func connectButton(_ device: DiscoveredDevice) -> some View {
         let phase = bluetooth.phase(on: device.peripheral)
-        return Button { bluetooth.connect(device.peripheral) } label: { Text(verbatim: "Підключитися") }
+        return Button { Self.connect(device, bluetooth: bluetooth) } label: { Text(verbatim: "Підключитися") }
             .buttonStyle(SATPrimaryButtonStyle())
             .disabled(phase == .connecting || phase == .preparing)
     }
@@ -203,6 +230,7 @@ private struct WiFiTestPanel<Header: View, BottomExtra: View>: View {
                 header
                 stateCard
                 savedCard
+                WiFiIPCard(model: model, canAct: canAct)
                 foundCard
             }
         }
@@ -669,7 +697,7 @@ private struct WiFiTestPanel<Header: View, BottomExtra: View>: View {
         case .manual:
             let ssid = Data(manualSSID.utf8)
             let password = manualWithoutPassword ? "" : secret
-            Task { await model.connectNew(ssid: ssid, password: password) }
+            Task { await model.connectNew(ssid: ssid, password: password, manual: true) }
         case let .changePassword(slot, _):
             Task { await model.changePassword(slot: slot, password: secret) }
         }
@@ -684,6 +712,166 @@ private struct WiFiTestPanel<Header: View, BottomExtra: View>: View {
         guard let removal else { return "" }
         if case let .saved(ssid) = removal.state { return "Видалити мережу \(WiFiText.ssid(ssid))?" }
         return "Видалити місце \(removal.index + 1)?"
+    }
+}
+
+/// «IP-налаштування»: DHCP or a static address, one policy for all networks.
+/// The current address stays in the state card (`status.ip`). Unsaved input
+/// is kept when the model re-reads the policy.
+private struct WiFiIPCard: View {
+    let model: WiFiTestModel
+    let canAct: Bool
+
+    @State private var mode: WiFiIPMode = .dhcp
+    @State private var fields = Fields()
+    /// The policy the input was filled from.
+    @State private var base: WiFiIPConfig?
+
+    struct Fields: Equatable {
+        var ip = "", netmask = "", gateway = "", dns = ""
+
+        init() {}
+
+        init(_ config: WiFiIPConfig) {
+            ip = WiFiText.ip(config.ip)
+            netmask = WiFiText.ip(config.netmask)
+            gateway = WiFiText.ip(config.gateway)
+            dns = WiFiText.ip(config.dns)
+        }
+    }
+
+    var body: some View {
+        SATCard {
+            Text(verbatim: "IP-налаштування").satFont(.section)
+            Text(verbatim: "Одне налаштування для всіх мереж.")
+                .satFont(.caption)
+                .foregroundStyle(SATStyle.secondary)
+            switch model.ipConfig {
+            case .unknown:
+                detail("Не прочитано")
+            case let .failed(reason):
+                warning("IP-налаштування не прочитано. \(reason)")
+            case .loaded:
+                editor
+            }
+            if let state = model.ipStorageState {
+                warning("Error wifi/3: \(WiFiErrorState.name(state)). Налаштування могли повернутися до DHCP через пошкоджені дані.")
+            }
+            if let message = model.ipMessage { warning(message) }
+            if let note = model.ipNote { detail(note) }
+        }
+        .accessibilityIdentifier("wifiTestIPCard")
+        .onAppear { seed() }
+        .onChange(of: model.ipConfig) { _, _ in seed() }
+    }
+
+    @ViewBuilder private var editor: some View {
+        Picker(selection: $mode) {
+            Text(verbatim: "DHCP").tag(WiFiIPMode.dhcp)
+            Text(verbatim: "Статична адреса").tag(WiFiIPMode.staticIP)
+        } label: {
+            Text(verbatim: "Режим IP")
+        }
+        .pickerStyle(.segmented)
+        .disabled(!canAct)
+        if mode == .staticIP {
+            field("IP-адреса", text: $fields.ip, problem: problems[.ip])
+            field("Маска", text: $fields.netmask, problem: problems[.netmask])
+            field("Шлюз", text: $fields.gateway, problem: problems[.gateway])
+            field("DNS", text: $fields.dns, problem: problems[.dns])
+        } else if draft != nil, !problems.isEmpty {
+            warning("Збережені статичні поля неправильні: " + problems.values.sorted().joined(separator: " "))
+        }
+        Button { save() } label: { Text(verbatim: "Зберегти IP") }
+            .buttonStyle(SATSecondaryButtonStyle())
+            .disabled(!canSave)
+            .accessibilityIdentifier("wifiTestSaveIP")
+    }
+
+    private func field(_ title: String, text: Binding<String>, problem: String?) -> some View {
+        VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
+            DevConsoleField(title: LocalizedStringKey(title)) {
+                TextField(text: text, prompt: nil) { Text(verbatim: title) }
+                    .keyboardType(.numbersAndPunctuation)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+            .disabled(!canAct)
+            if let problem {
+                Text(verbatim: problem)
+                    .satFont(.caption)
+                    .foregroundStyle(SATStyle.warningBody)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func detail(_ text: String) -> some View {
+        Text(verbatim: text)
+            .satFont(.secondary)
+            .foregroundStyle(SATStyle.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func warning(_ text: String) -> some View {
+        Text(verbatim: text)
+            .satFont(.secondary)
+            .foregroundStyle(SATStyle.warningBody)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var loaded: WiFiIPConfig? {
+        if case let .loaded(config) = model.ipConfig { config } else { nil }
+    }
+
+    /// DHCP sends the saved static fields exactly as read; static sends the input.
+    private var draft: WiFiIPConfig? {
+        switch mode {
+        case .dhcp:
+            guard var config = base else { return nil }
+            config.mode = .dhcp
+            return config
+        case .staticIP:
+            guard let ip = WiFiText.parseIP(fields.ip), let netmask = WiFiText.parseIP(fields.netmask),
+                  let gateway = WiFiText.parseIP(fields.gateway), let dns = WiFiText.parseIP(fields.dns) else { return nil }
+            return WiFiIPConfig(mode: .staticIP, ip: ip, netmask: netmask, gateway: gateway, dns: dns)
+        }
+    }
+
+    private var problems: [WiFiIPValidation.Field: String] {
+        guard mode == .staticIP else { return draft.map(WiFiIPValidation.problems) ?? [:] }
+        let format = "Чотири числа від 0 до 255 через крапку."
+        var result: [WiFiIPValidation.Field: String] = [:]
+        if WiFiText.parseIP(fields.ip) == nil { result[.ip] = format }
+        if WiFiText.parseIP(fields.netmask) == nil { result[.netmask] = format }
+        if WiFiText.parseIP(fields.gateway) == nil { result[.gateway] = format }
+        if WiFiText.parseIP(fields.dns) == nil { result[.dns] = format }
+        if result.isEmpty, let draft { result = WiFiIPValidation.problems(draft) }
+        return result
+    }
+
+    /// Changed and valid; after apply_failed the same set may be saved again.
+    private var canSave: Bool {
+        guard canAct, let draft, problems.isEmpty else { return false }
+        return draft != loaded || draft == model.ipRetryConfig
+    }
+
+    private var isEdited: Bool {
+        guard let base else { return false }
+        return mode != base.mode || fields != Fields(base)
+    }
+
+    private func seed() {
+        guard let config = loaded else { return }
+        guard base == nil || !isEdited || draft == config else { return }
+        base = config
+        mode = config.mode
+        fields = Fields(config)
+    }
+
+    private func save() {
+        guard let draft else { return }
+        Task { await model.saveIPConfig(draft) }
     }
 }
 
