@@ -108,10 +108,10 @@ enum SATTypography: String, CaseIterable {
         }
     }
 
-    func uiFont(at size: CGFloat? = nil) -> UIFont {
+    func uiFont(at size: CGFloat? = nil, weightOverride: CGFloat? = nil) -> UIFont {
         // The bundled files are variable fonts whose default weights are 200/100.
         // Set wght explicitly; do not rely on synthetic bold or the default instance.
-        var axes: [NSNumber: NSNumber] = [NSNumber(value: 0x77676874): NSNumber(value: Double(weight))]
+        var axes: [NSNumber: NSNumber] = [NSNumber(value: 0x77676874): NSNumber(value: Double(weightOverride ?? weight))]
         if isHeading {
             axes[NSNumber(value: 0x77647468)] = 100 // wdth
             axes[NSNumber(value: 0x6F70737A)] = 12  // opsz
@@ -312,6 +312,14 @@ enum SATLayout {
 
     enum DeviceDetails {
         static let topInset: CGFloat = 4
+        static let artworkSize: CGFloat = 42
+        static let dividerHeight: CGFloat = 35
+        static let horizontalPadding: CGFloat = 11
+        static let settingsGlyph: CGFloat = 24
+    }
+
+    enum DeviceSettings {
+        static let dividerOpacity = 0.58
     }
 
     enum DataExchange {
@@ -388,23 +396,25 @@ enum SATLayout {
 
 private struct SATFontModifier: ViewModifier {
     let typography: SATTypography
+    let weightOverride: CGFloat?
     @ScaledMetric private var pointSize: CGFloat
 
-    init(_ typography: SATTypography) {
+    init(_ typography: SATTypography, weightOverride: CGFloat?) {
         self.typography = typography
+        self.weightOverride = weightOverride
         _pointSize = ScaledMetric(wrappedValue: typography.pointSize, relativeTo: typography.textStyle)
     }
 
     func body(content: Content) -> some View {
-        let font = typography.uiFont(at: pointSize)
+        let font = typography.uiFont(at: pointSize, weightOverride: weightOverride)
         content.font(Font(font))
             .lineSpacing(max(0, pointSize * typography.lineHeightMultiple - font.lineHeight))
     }
 }
 
 extension View {
-    func satFont(_ typography: SATTypography) -> some View {
-        modifier(SATFontModifier(typography))
+    func satFont(_ typography: SATTypography, weightOverride: CGFloat? = nil) -> some View {
+        modifier(SATFontModifier(typography, weightOverride: weightOverride))
     }
 }
 
@@ -636,7 +646,7 @@ private struct SATConnectionCardContent: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: SATLayout.Card.contentSpacing) {
             HStack(spacing: SATLayout.Card.itemSpacing) {
-                Text(title)
+                Text(phase.statusTitle)
                     .satFont(.status)
                     .fixedSize(horizontal: false, vertical: true)
                 if phase == .ready {
@@ -664,9 +674,11 @@ private struct SATConnectionCardContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(SATLayout.Card.padding)
     }
+}
 
-    private var title: LocalizedStringKey {
-        switch phase {
+extension SATConnectionPhase {
+    var statusTitle: LocalizedStringKey {
+        switch self {
         case .disconnected: "Не підключено"
         case .connecting: "Підключення…"
         case .preparing: "Підготовка обміну…"

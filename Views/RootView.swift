@@ -34,6 +34,8 @@ struct RootView: View {
                         SATAboutScreen()
                     case .deviceDetails(let device):
                         DeviceDetailsScreen(coordinator: coordinator, device: device)
+                    case .deviceSettings(let device):
+                        DeviceSettingsScreen(coordinator: coordinator, device: device)
                     case .exchange(let device):
                         DataExchangeScreen(bluetoothManager: coordinator.bluetoothManager, device: device)
                     }

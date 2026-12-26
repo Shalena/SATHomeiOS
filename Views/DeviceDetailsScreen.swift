@@ -3,6 +3,142 @@ import SwiftUI
 struct DeviceDetailsScreen: View {
     let coordinator: Coordinator
     let device: DiscoveredDevice
+    @State private var didStartConnection = false
+
+    private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
+    private var product: SATProductRegistry.Presentation? {
+        SATProductRegistry().presentation(for: device.metadata?.productID)
+    }
+
+    var body: some View {
+        VStack(spacing: SATLayout.DeviceCard.spacing) {
+            DeviceDetailsCard(
+                name: device.name,
+                product: product,
+                phase: bluetooth.phase(on: device.peripheral)
+            ) {
+                coordinator.path.append(.deviceSettings(device))
+            }
+
+            DeviceControlView {
+                EmptyView()
+            }
+        }
+        .padding(.horizontal, SATLayout.Screen.horizontalInset)
+        .padding(.top, SATLayout.DeviceDetails.topInset)
+        .frame(maxWidth: SATLayout.Screen.maxContentWidth)
+        .frame(maxWidth: .infinity)
+        .background(SATScreenBackground())
+        .modifier(SATNavigationTitle(title: "Інформація про пристрій", transparentUntilScrolled: true))
+        .task {
+            guard !didStartConnection else { return }
+            didStartConnection = true
+            if bluetooth.phase(on: device.peripheral) == .disconnected {
+                bluetooth.connect(device.peripheral)
+            }
+        }
+    }
+}
+
+/// Hosts the controls supplied by a device presentation below its identity card.
+struct DeviceControlView<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+            content
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct DeviceDetailsCard: View {
+    let name: String?
+    let product: SATProductRegistry.Presentation?
+    let phase: SATConnectionPhase
+    let openSettings: () -> Void
+
+    var body: some View {
+        HStack(spacing: SATLayout.DeviceCard.spacing) {
+            if let product {
+                Image(product.artwork.rawValue)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: SATLayout.DeviceDetails.artworkSize, height: SATLayout.DeviceDetails.artworkSize)
+                    .accessibilityHidden(true)
+            } else {
+                SATProductPlaceholder(width: SATLayout.DeviceDetails.artworkSize,
+                                      height: SATLayout.DeviceDetails.artworkSize)
+            }
+
+            Rectangle()
+                .fill(SATStyle.border)
+                .frame(width: SATLayout.Size.hairline, height: SATLayout.DeviceDetails.dividerHeight)
+                .accessibilityHidden(true)
+
+            Group {
+                if let name, !name.isEmpty {
+                    Text(verbatim: name)
+                } else {
+                    Text(product?.name ?? "Пристрій SAT")
+                }
+            }
+            .satFont(.device)
+            .foregroundStyle(SATStyle.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            statusIcon
+
+            Button(action: openSettings) {
+                Image("SATSettingsVector")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: SATLayout.DeviceDetails.settingsGlyph, height: SATLayout.DeviceDetails.settingsGlyph)
+                    .foregroundStyle(SATStyle.ink)
+                    .frame(width: SATLayout.Size.minTapTarget, height: SATLayout.Size.minTapTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Налаштування")
+        }
+        .padding(.horizontal, SATLayout.DeviceDetails.horizontalPadding)
+        .padding(.vertical, SATLayout.Settings.rowVerticalPadding)
+        .satCardSurface()
+    }
+
+    private var statusIcon: some View {
+        Group {
+            switch phase {
+            case .ready:
+                SATStyle.icon("SATBluetooth")
+                    .resizable()
+                    .frame(width: SATLayout.Size.bluetoothGlyph.width, height: SATLayout.Size.bluetoothGlyph.height)
+                    .foregroundStyle(SATStyle.information)
+            case .connecting, .preparing:
+                SATLoader(isActive: true)
+            case .disconnected:
+                Image(systemName: "link.slash")
+                    .foregroundStyle(SATStyle.unavailable)
+            case .failed:
+                Image(systemName: "exclamationmark.circle")
+                    .foregroundStyle(SATStyle.warningTitle)
+            }
+        }
+        .frame(width: SATLayout.Size.statusIcon, height: SATLayout.Size.statusIcon)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(phase.statusTitle))
+        .accessibilityValue(Text("Bluetooth"))
+    }
+}
+
+struct DeviceSettingsScreen: View {
+    let coordinator: Coordinator
+    let device: DiscoveredDevice
     @State private var showHomeForm = false
 
     private var bluetooth: BluetoothManager { coordinator.bluetoothManager }
@@ -11,32 +147,15 @@ struct DeviceDetailsScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
-                SATDeviceIdentityView(
-                    serialNumber: device.metadata?.serialNumber,
-                    productID: device.metadata?.productID
-                )
-                SATConnectionCard(bluetoothManager: bluetooth, device: device)
+            VStack(spacing: SATLayout.Screen.cardSpacing) {
+                informationCard
 
-                if isSaved, let home = coordinator.home {
-                    SATCard {
-                        Text("Дім")
-                            .satFont(.caption)
-                            .foregroundStyle(SATStyle.secondary)
-                        Text(home.name)
-                            .satFont(.section)
-                    }
-                } else {
-                    SATCard {
-                        Text("Додавання до дому")
-                            .satFont(.section)
-                        Text(addingDescription)
-                            .satFont(.body)
-                            .foregroundStyle(SATStyle.secondary)
-                    }
+                if phase == .ready {
+                    actionsCard
+                } else if phase == .disconnected || phase == .failed {
+                    Button("Підключитися") { bluetooth.connect(device.peripheral) }
+                        .buttonStyle(SATPrimaryButtonStyle())
                 }
-
-
             }
             .padding(.horizontal, SATLayout.Screen.horizontalInset)
             .padding(.top, SATLayout.DeviceDetails.topInset)
@@ -45,50 +164,112 @@ struct DeviceDetailsScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background(SATScreenBackground())
-        .modifier(SATNavigationTitle(title: "Інформація про пристрій", transparentUntilScrolled: true))
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: SATLayout.Panel.spacing) {
-                if phase == .failed || phase == .disconnected {
-                    Button("Підключитися") { bluetooth.connect(device.peripheral) }
-                        .buttonStyle(SATPrimaryButtonStyle())
-                }
-
-                if phase == .ready {
-                    if isSaved {
-                        Button("Обмін даними") {
-                            coordinator.path.append(.exchange(device))
-                        }
-                        .buttonStyle(SATPrimaryButtonStyle())
-                    } else {
-                        Button("Додати до дому") { showHomeForm = true }
-                            .buttonStyle(SATPrimaryButtonStyle())
-                            .disabled(device.metadata?.isOpenForAdding != true)
-                    }
-                    #if DEBUG
-                    Button {
-                        coordinator.path.append(.wifiTest(device))
-                    } label: {
-                        Text(verbatim: "Wi-Fi (тест)")
-                    }
-                    .buttonStyle(SATSecondaryButtonStyle())
-                    .accessibilityIdentifier("openWiFiTest")
-                    #endif
-                    Button("Від’єднатися", role: .destructive) {
-                        bluetooth.disconnect(device.peripheral)
-                    }
-                    .buttonStyle(SATSecondaryButtonStyle(foreground: SATStyle.accent))
-                }
-            }
-            .padding(.horizontal, SATLayout.Screen.horizontalInset)
-            .padding(.vertical, SATLayout.Panel.verticalInset)
-            .background(SATPanelBackground())
-        }
-        .task {
-            if phase == .disconnected { bluetooth.connect(device.peripheral) }
-        }
+        .modifier(SATNavigationTitle(title: "Налаштування", transparentUntilScrolled: true))
         .sheet(isPresented: $showHomeForm) {
             CreateHomeSheet(coordinator: coordinator, device: device)
         }
+    }
+
+    private var informationCard: some View {
+        VStack(spacing: 0) {
+            let serial = device.metadata?.serialNumber.formatted(.number.grouping(.never))
+            infoRow("Серійний номер", value: Text(verbatim: serial ?? "—"))
+            divider
+            infoRow("Статус", value: Text(phase.statusTitle), isStatus: true)
+            if let error = bluetooth.connectionErrors[device.id] {
+                Text(error)
+                    .satFont(.caption)
+                    .foregroundStyle(phase == .failed ? SATStyle.warningTitle : SATStyle.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, SATLayout.Header.horizontalPadding)
+                    .padding(.bottom, SATLayout.Settings.rowVerticalPadding)
+            }
+            divider
+            if isSaved, let home = coordinator.home {
+                infoRow("Дім", value: Text(verbatim: home.name))
+            } else {
+                infoRow("Дім", value: Text(addingDescription))
+            }
+        }
+        .satCardSurface()
+    }
+
+    private var actionsCard: some View {
+        VStack(spacing: 0) {
+            if isSaved {
+                actionRow("Обмін даними", navigates: true) {
+                    coordinator.path.append(.exchange(device))
+                }
+            } else {
+                actionRow("Додати до дому", navigates: true) { showHomeForm = true }
+                    .disabled(device.metadata?.isOpenForAdding != true)
+            }
+            #if DEBUG
+            divider
+            actionRow("Wi-Fi (тест)", navigates: true) {
+                coordinator.path.append(.wifiTest(device))
+            }
+            .accessibilityIdentifier("openWiFiTest")
+            #endif
+            divider
+            actionRow("Від’єднатися", role: .destructive) {
+                bluetooth.disconnect(device.peripheral)
+            }
+        }
+        .satCardSurface()
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(SATStyle.border.opacity(SATLayout.DeviceSettings.dividerOpacity))
+            .frame(height: SATLayout.Size.hairline)
+            .padding(.horizontal, SATLayout.Header.horizontalPadding)
+            .accessibilityHidden(true)
+    }
+
+    private func infoRow(_ label: LocalizedStringKey, value: Text, isStatus: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: SATLayout.Card.contentSpacing) {
+            Text(label)
+                .satFont(.body)
+                .foregroundStyle(SATStyle.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            value
+                .satFont(isStatus && phase == .ready ? .status : .body,
+                         weightOverride: SATTypography.button.weight)
+                .foregroundStyle(isStatus && phase == .ready ? SATStyle.connectedText : SATStyle.ink)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .modifier(DeviceSettingsRowLayout())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func actionRow(
+        _ title: LocalizedStringKey,
+        navigates: Bool = false,
+        role: ButtonRole? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(role: role, action: action) {
+            HStack(spacing: SATLayout.Card.contentSpacing) {
+                Text(title)
+                    .satFont(.button)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if navigates {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: SATLayout.DiscoveryRow.chevron, weight: .semibold))
+                        .foregroundStyle(SATStyle.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .foregroundStyle(role == .destructive ? SATStyle.accent : SATStyle.ink)
+            .modifier(DeviceSettingsRowLayout())
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(DeviceSettingsActionAvailability())
     }
 
     private var addingDescription: LocalizedStringKey {
@@ -104,6 +285,23 @@ struct DeviceDetailsScreen: View {
         return metadata.flags & 0x01 != 0
             ? "Пристрій уже належить дому."
             : "Відкрийте вікно додавання на пристрої та повторіть пошук."
+    }
+}
+
+private struct DeviceSettingsRowLayout: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, SATLayout.Header.horizontalPadding)
+            .padding(.vertical, SATLayout.Settings.rowVerticalPadding)
+            .frame(minHeight: SATLayout.Size.minTapTarget)
+    }
+}
+
+private struct DeviceSettingsActionAvailability: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content.opacity(isEnabled ? 1 : 0.5)
     }
 }
 
