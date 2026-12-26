@@ -318,6 +318,11 @@ enum SATLayout {
         static let settingsGlyph: CGFloat = 24
     }
 
+    enum RGBLight {
+        static let wheel: CGFloat = 232
+        static let marker: CGFloat = 24
+    }
+
     enum DeviceSettings {
         static let dividerOpacity = 0.58
     }

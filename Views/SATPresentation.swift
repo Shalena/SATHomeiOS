@@ -1,4 +1,5 @@
 import SwiftUI
+import SATProducts
 
 private struct SATCardSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
@@ -167,7 +168,7 @@ struct SATLayoutControl: View {
 }
 
 /// The registry requires explicit, approved full ProductID mappings.
-/// Production intentionally starts empty: 0x0405 is not a thermostat mapping.
+/// Product mappings use only IDs supplied by Embedded.
 struct SATProductRegistry {
     enum Artwork: String, CaseIterable {
         case thermostat = "SATProductThermostat"
@@ -175,14 +176,21 @@ struct SATProductRegistry {
         case wattmeter = "SATProductWattmeter"
     }
 
+    enum Controls {
+        case rgbLight
+    }
+
     struct Presentation {
         let name: LocalizedStringKey
-        let artwork: Artwork
+        let artwork: Artwork?
         let unit: String?
+        var controls: Controls? = nil
     }
 
     let approvedProducts: [UInt16: Presentation]
-    init(approvedProducts: [UInt16: Presentation] = [:]) { self.approvedProducts = approvedProducts }
+    init(approvedProducts: [UInt16: Presentation] = [
+        RGBLight.productID: Presentation(name: "RGB Light", artwork: nil, unit: nil, controls: .rgbLight)
+    ]) { self.approvedProducts = approvedProducts }
     func presentation(for productID: UInt16?) -> Presentation? {
         guard let productID else { return nil }
         return approvedProducts[productID]

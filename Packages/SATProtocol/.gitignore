@@ -1,0 +1,5 @@
+.build/
+.swiftpm/
+Package.resolved
+# SwiftPM writes it beside Package.swift on Windows.
+/Info.plist

@@ -1,0 +1,87 @@
+{
+  "subsystem": "Commands",
+  "scope": "firmware-objects",
+  "cases": [
+    {"id":"commands-for-service","request":{"operation":"list_ids","client":2,"group":1,"capacity":9},"response":{"total":3,"ids":[1,5,8]}},
+    {"id":"commands-for-owner","request":{"operation":"list_ids","client":3,"group":1,"capacity":9},"response":{"total":9,"ids":[1,2,3,4,5,6,7,8,9]}},
+    {"id":"idle","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0}}},
+    {"id":"booting","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":false,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0}}},
+    {"id":"connecting","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":1,"associated":false,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0}}},
+    {"id":"associated-awaiting-ip","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":true,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+    {"id":"connected","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":true,"ip":"192.0.2.70","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+    {"id":"wifi-stop","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":false,"operation":2,"associated":false,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":4}}},
+    {"id":"wifi-restart","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":false,"operation":2,"associated":false,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":4}}},
+    {"id":"scan-denied-for-service","request":{"operation":"invoke","client":2,"group":1,"id":2},"response":{"result":"denied"}},
+    {"id":"status-denied-for-guest","request":{"operation":"invoke","client":1,"group":1,"id":1},"response":{"result":"denied"}},
+    {"id":"scan-capped","request":{"operation":"invoke","client":3,"group":1,"id":2},"response":{"result":"ok","payload":{"count":16,"total":19,"results":[{"ssid":"SAT Demo","rssi":-48,"auth":0,"bssid":[2,0,0,0,0,16],"channel":1},{"ssid":"SAT Example 1","rssi":-50,"auth":3,"bssid":[2,0,0,0,0,17],"channel":6},{"ssid":"SAT Example 2","rssi":-52,"auth":3,"bssid":[2,0,0,0,0,18],"channel":11},{"ssid":"SAT Example 3","rssi":-54,"auth":3,"bssid":[2,0,0,0,0,19],"channel":1},{"ssid":"SAT Example 4","rssi":-56,"auth":3,"bssid":[2,0,0,0,0,20],"channel":6},{"ssid":"SAT Example 5","rssi":-58,"auth":3,"bssid":[2,0,0,0,0,21],"channel":11},{"ssid":"SAT Example 6","rssi":-60,"auth":3,"bssid":[2,0,0,0,0,22],"channel":1},{"ssid":"SAT Example 7","rssi":-62,"auth":3,"bssid":[2,0,0,0,0,23],"channel":6},{"ssid":"SAT Example 8","rssi":-64,"auth":3,"bssid":[2,0,0,0,0,24],"channel":11},{"ssid":"SAT Example 9","rssi":-66,"auth":3,"bssid":[2,0,0,0,0,25],"channel":1},{"ssid":"SAT Example 10","rssi":-68,"auth":3,"bssid":[2,0,0,0,0,26],"channel":6},{"ssid":"SAT Example 11","rssi":-70,"auth":3,"bssid":[2,0,0,0,0,27],"channel":11},{"ssid":"SAT Example 12","rssi":-72,"auth":3,"bssid":[2,0,0,0,0,28],"channel":1},{"ssid":"SAT Example 13","rssi":-74,"auth":3,"bssid":[2,0,0,0,0,29],"channel":6},{"ssid":"SAT Example 14","rssi":-76,"auth":3,"bssid":[2,0,0,0,0,30],"channel":11},{"ssid":"","rssi":-78,"auth":3,"bssid":[2,0,0,0,0,31],"channel":1}]}}},
+    {"id":"scan-empty","request":{"operation":"invoke","client":3,"group":1,"id":2},"response":{"result":"ok","payload":{"count":0,"total":0,"results":[]}}},
+    {"id":"scan-during-connect","request":{"operation":"invoke","client":3,"group":1,"id":2},"response":{"result":"failed","payload":{"count":0,"total":0,"results":[]}},"given":{"status":"connecting"}},
+    {"id":"connect-bad-index","request":{"operation":"invoke","client":3,"group":1,"id":3,"args":4},"response":{"result":"failed","payload":258},"given":{"status":"idle"}},
+    {"id":"connect-empty","request":{"operation":"invoke","client":3,"group":1,"id":3,"args":1},"response":{"result":"failed","payload":261},"given":{"status":"idle","slots":{"1":"empty"}}},
+    {"id":"connect-damaged-or-not-idle","request":{"operation":"invoke","client":3,"group":1,"id":3,"args":0},"response":{"result":"failed","payload":259},"given":{"status":"idle","slots":{"0":"damaged"}}},
+    {"id":"connect-bad-access-shape","request":{"operation":"invoke","client":3,"group":1,"id":3},"response":{"result":"rejected"}},
+    {"id":"disconnect-in-idle","request":{"operation":"invoke","client":3,"group":1,"id":4},"response":{"result":"ok"},"given":{"status":"idle"}},
+    {"id":"disconnect-unavailable","request":{"operation":"invoke","client":3,"group":1,"id":4},"response":{"result":"failed"},"given":{"status":"unavailable"}},
+    {"id":"read-profile","request":{"operation":"invoke","client":2,"group":1,"id":5,"args":0},"response":{"result":"ok","payload":{"result":0,"ssid":"SAT Demo"}},"given":{"slots":{"0":{"ssid":"SAT Demo"}}}},
+    {"id":"read-profile-bad-index","request":{"operation":"invoke","client":2,"group":1,"id":5,"args":4},"response":{"result":"failed","payload":{"result":1,"ssid":""}}},
+    {"id":"read-profile-empty","request":{"operation":"invoke","client":2,"group":1,"id":5,"args":1},"response":{"result":"failed","payload":{"result":2,"ssid":""}},"given":{"slots":{"1":"empty"}}},
+    {"id":"read-profile-damaged","request":{"operation":"invoke","client":2,"group":1,"id":5,"args":2},"response":{"result":"failed","payload":{"result":3,"ssid":""}},"given":{"slots":{"2":"damaged"}}},
+    {"id":"add-invalid-credentials","request":{"operation":"invoke","client":3,"group":1,"id":6,"args":{"ssid":"SAT Demo","password":"abc"}},"response":{"result":"failed","payload":{"result":1,"index":0}}},
+    {"id":"add-duplicate","request":{"operation":"invoke","client":3,"group":1,"id":6,"args":{"ssid":"SAT Demo","password":""}},"response":{"result":"failed","payload":{"result":2,"index":0}},"given":{"slots":{"0":{"ssid":"SAT Demo"}}}},
+    {"id":"add-all-slots-used","request":{"operation":"invoke","client":3,"group":1,"id":6,"args":{"ssid":"SAT Extra","password":""}},"response":{"result":"failed","payload":{"result":3,"index":0}},"given":{"slots":{"0":{"ssid":"SAT Example 1"},"1":{"ssid":"SAT Example 2"},"2":{"ssid":"SAT Example 3"},"3":{"ssid":"SAT Example 4"}}}},
+    {"id":"remove-bad-index","request":{"operation":"invoke","client":3,"group":1,"id":7,"args":4},"response":{"result":"failed","payload":1}},
+    {"id":"remove-empty-slot","request":{"operation":"invoke","client":3,"group":1,"id":7,"args":1},"response":{"result":"ok","payload":0},"given":{"slots":{"1":"empty"}}},
+    {"id":"read-dhcp","request":{"operation":"invoke","client":2,"group":1,"id":8},"response":{"result":"ok","payload":{"mode":0,"ip":"0.0.0.0","netmask":"0.0.0.0","gateway":"0.0.0.0","dns":"0.0.0.0"}}},
+    {"id":"read-static","request":{"operation":"invoke","client":2,"group":1,"id":8},"response":{"result":"ok","payload":{"mode":1,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}}},
+    {"id":"read-dhcp-with-saved-static","request":{"operation":"invoke","client":2,"group":1,"id":8},"response":{"result":"ok","payload":{"mode":0,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}}},
+    {"id":"set-ip-rejected","request":{"operation":"invoke","client":3,"group":1,"id":9,"args":{"mode":1,"ip":"192.0.2.40","netmask":"255.0.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}},"response":{"result":"failed","payload":{"outcome":0,"error":258}}},
+    {"id":"set-ip-deferred-offline","request":{"operation":"invoke","client":3,"group":1,"id":9,"args":{"mode":1,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}},"response":{"result":"ok","payload":{"outcome":1,"error":0}},"given":{"status":"idle"}},
+    {"id":"set-ip-applied-associated","request":{"operation":"invoke","client":3,"group":1,"id":9,"args":{"mode":1,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}},"response":{"result":"ok","payload":{"outcome":2,"error":0}},"given":{"status":"connected"}},
+    {"id":"set-ip-application-failed","request":{"operation":"invoke","client":3,"group":1,"id":9,"args":{"mode":0,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}},"response":{"result":"failed","payload":{"outcome":3,"error":20483}},"given":{"status":"connected","platform":"dhcpcStartFailed"}}
+  ],
+  "scenarios": [
+    {
+      "id": "wifi-lifecycle",
+      "initial": {"status":{"ready":true,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0},"profiles":[null,null,null,null],"ip_config":{"mode":0,"ip":"0.0.0.0","netmask":"0.0.0.0","gateway":"0.0.0.0","dns":"0.0.0.0"}},
+      "steps": [
+        {"id":"read-initial-status","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0}}},
+        {"id":"scan","request":{"operation":"invoke","client":3,"group":1,"id":2},"response":{"result":"ok","payload":{"count":1,"total":1,"results":[{"ssid":"SAT Demo","rssi":-48,"auth":0,"bssid":[2,0,0,0,0,16],"channel":1}]}}},
+        {"id":"add","request":{"operation":"invoke","client":3,"group":1,"id":6,"args":{"ssid":"SAT Demo","password":""}},"response":{"result":"ok","payload":{"result":0,"index":0}}},
+        {"id":"read-new-profile","request":{"operation":"invoke","client":2,"group":1,"id":5,"args":0},"response":{"result":"ok","payload":{"result":0,"ssid":"SAT Demo"}}},
+        {"id":"accept-connect","request":{"operation":"invoke","client":3,"group":1,"id":3,"args":0},"response":{"result":"ok","payload":0}},
+        {"id":"wait-for-link","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":1,"associated":false,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0}}},
+        {"id":"association","event":{"kind":"wifiStateChanged","status":{"ready":true,"operation":0,"associated":true,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+        {"id":"await-dhcp","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":true,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+        {"id":"dhcp-lease","event":{"kind":"wifiStateChanged","status":{"ready":true,"operation":0,"associated":true,"ip":"192.0.2.70","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+        {"id":"read-live-status","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":true,"ip":"192.0.2.70","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+        {"id":"access-point-lost","event":{"kind":"wifiStateChanged","status":{"ready":false,"operation":2,"associated":false,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":4}}},
+        {"id":"read-transition","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":false,"operation":2,"associated":false,"ip":"0.0.0.0","profile":0,"ssid":"SAT Demo","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":4}}},
+        {"id":"start-confirmed","event":{"kind":"wifiStateChanged","status":{"ready":true,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":4}}},
+        {"id":"read-ready-without-automatic-reconnect","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":4}}},
+        {"id":"remove-profile","request":{"operation":"invoke","client":3,"group":1,"id":7,"args":0},"response":{"result":"ok","payload":0}},
+        {"id":"read-cleared-slot","request":{"operation":"invoke","client":2,"group":1,"id":5,"args":0},"response":{"result":"failed","payload":{"result":2,"ssid":""}}}
+      ]
+    },
+    {
+      "id": "ble-drop-after-device-accepted-command",
+      "initial": {"status":{"ready":true,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0},"profiles":[{"ssid":"SAT Demo"},null,null,null],"ip_config":{"mode":0,"ip":"0.0.0.0","netmask":"0.0.0.0","gateway":"0.0.0.0","dns":"0.0.0.0"}},
+      "steps": [
+        {"id":"connect-answer-lost","request":{"operation":"invoke","client":3,"group":1,"id":3,"args":0},"event":{"kind":"interactionLost","deviceAccepted":true}},
+        {"id":"associated-while-link-was-down","event":{"kind":"wifiStateChanged","status":{"ready":true,"operation":0,"associated":true,"ip":"192.0.2.70","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+        {"id":"gatt-channel-reestablished","event":{"kind":"interactionRestored"}},
+        {"id":"refresh-before-retrying","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":true,"ip":"192.0.2.70","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0}}},
+        {"id":"disconnect","request":{"operation":"invoke","client":3,"group":1,"id":4},"response":{"result":"ok"}},
+        {"id":"verify-disconnected","request":{"operation":"invoke","client":2,"group":1,"id":1},"response":{"result":"ok","payload":{"ready":true,"operation":0,"associated":false,"ip":"0.0.0.0","profile":-1,"ssid":"","bssid":[0,0,0,0,0,0],"rssi":0,"rssi_valid":false,"disconnect_reason":0}}}
+      ]
+    },
+    {
+      "id": "ip-policy-after-failed-apply",
+      "initial": {"status":{"ready":true,"operation":0,"associated":true,"ip":"192.0.2.40","profile":0,"ssid":"SAT Demo","bssid":[2,0,0,0,0,16],"rssi":-48,"rssi_valid":true,"disconnect_reason":0},"profiles":[{"ssid":"SAT Demo"},null,null,null],"ip_config":{"mode":1,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}},
+      "steps": [
+        {"id":"set-dhcp","request":{"operation":"invoke","client":3,"group":1,"id":9,"args":{"mode":0,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}},"response":{"result":"failed","payload":{"outcome":3,"error":20483}}},
+        {"id":"read-accepted-policy","request":{"operation":"invoke","client":2,"group":1,"id":8},"response":{"result":"ok","payload":{"mode":0,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}}},
+        {"id":"retry-apply","request":{"operation":"invoke","client":3,"group":1,"id":9,"args":{"mode":0,"ip":"192.0.2.40","netmask":"255.255.255.0","gateway":"192.0.2.1","dns":"192.0.2.53"}},"response":{"result":"ok","payload":{"outcome":2,"error":0}}}
+      ]
+    }
+  ]
+}

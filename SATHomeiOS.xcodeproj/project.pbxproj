@@ -7,6 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		29A0000000000000000000204 /* DeviceSystemSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A0000000000000000000104 /* DeviceSystemSettings.swift */; };
+		29A0000000000000000000203 /* RGBLightControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A0000000000000000000103 /* RGBLightControlView.swift */; };
+		29A0000000000000000000202 /* DeviceSystemServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A0000000000000000000102 /* DeviceSystemServices.swift */; };
+		29A0000000000000000000201 /* RGBLightModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A0000000000000000000101 /* RGBLightModel.swift */; };
+		29A0000000000000000000205 /* RGBLightSATControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A0000000000000000000105 /* RGBLightSATControl.swift */; };
+		28A0000000000000000000201 /* SATProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = 28A0000000000000000000101 /* SATProtocol */; };
+		28A0000000000000000000202 /* SATCatalog in Frameworks */ = {isa = PBXBuildFile; productRef = 28A0000000000000000000102 /* SATCatalog */; };
+		28A0000000000000000000203 /* SATBluetooth in Frameworks */ = {isa = PBXBuildFile; productRef = 28A0000000000000000000103 /* SATBluetooth */; };
+		28A0000000000000000000204 /* SATProducts in Frameworks */ = {isa = PBXBuildFile; productRef = 28A0000000000000000000104 /* SATProducts */; };
 		8108DEF830D5BE4700ADE9E0 /* SATComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DEF730D5BE4700ADE9E0 /* SATComponents.swift */; };
 		8108DEFA30D5BE4800ADE9E0 /* AddDeviceScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DEF930D5BE4800ADE9E0 /* AddDeviceScreen.swift */; };
 		8108DEFC30D5BE8B00ADE9E0 /* DataExchangeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8108DEFB30D5BE8B00ADE9E0 /* DataExchangeScreen.swift */; };
@@ -72,6 +81,11 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		29A0000000000000000000104 /* DeviceSystemSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceSystemSettings.swift; path = Views/DeviceSystemSettings.swift; sourceTree = SOURCE_ROOT; };
+		29A0000000000000000000103 /* RGBLightControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RGBLightControlView.swift; path = Views/RGBLightControlView.swift; sourceTree = SOURCE_ROOT; };
+		29A0000000000000000000102 /* DeviceSystemServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeviceSystemServices.swift; path = Classes/RGBLight/DeviceSystemServices.swift; sourceTree = SOURCE_ROOT; };
+		29A0000000000000000000101 /* RGBLightModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RGBLightModel.swift; path = Classes/RGBLight/RGBLightModel.swift; sourceTree = SOURCE_ROOT; };
+		29A0000000000000000000105 /* RGBLightSATControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RGBLightSATControl.swift; path = Classes/RGBLight/RGBLightSATControl.swift; sourceTree = SOURCE_ROOT; };
 		8108DEF730D5BE4700ADE9E0 /* SATComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SATComponents.swift; sourceTree = "<group>"; };
 		8108DEF930D5BE4800ADE9E0 /* AddDeviceScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceScreen.swift; sourceTree = "<group>"; };
 		8108DEFB30D5BE8B00ADE9E0 /* DataExchangeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataExchangeScreen.swift; sourceTree = "<group>"; };
@@ -170,6 +184,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				28A0000000000000000000201 /* SATProtocol in Frameworks */,
+				28A0000000000000000000202 /* SATCatalog in Frameworks */,
+				28A0000000000000000000203 /* SATBluetooth in Frameworks */,
+				28A0000000000000000000204 /* SATProducts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,6 +327,11 @@
 			children = (
 				81FCA98C307E707D0067BBE6 /* Services.swift */,
 				81FCA95E307530BA0067BBE6 /* DeviceDetailsScreen.swift */,
+				29A0000000000000000000104 /* DeviceSystemSettings.swift */,
+				29A0000000000000000000103 /* RGBLightControlView.swift */,
+				29A0000000000000000000102 /* DeviceSystemServices.swift */,
+				29A0000000000000000000101 /* RGBLightModel.swift */,
+				29A0000000000000000000105 /* RGBLightSATControl.swift */,
 				81FCA95F307530BA0067BBE6 /* HomeView.swift */,
 				81FCA960307530BA0067BBE6 /* RootView.swift */,
 				8108DEF730D5BE4700ADE9E0 /* SATComponents.swift */,
@@ -365,6 +388,10 @@
 			);
 			name = SATHomeiOS;
 			packageProductDependencies = (
+				28A0000000000000000000101 /* SATProtocol */,
+				28A0000000000000000000102 /* SATCatalog */,
+				28A0000000000000000000103 /* SATBluetooth */,
+				28A0000000000000000000104 /* SATProducts */,
 			);
 			productName = SATHomeiOS;
 			productReference = 8194B91F30738940002DCE88 /* SATHomeiOS.app */;
@@ -421,6 +448,9 @@
 /* Begin PBXProject section */
 		8194B91730738940002DCE88 /* Project object */ = {
 			isa = PBXProject;
+			packageReferences = (
+				28A000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SATProtocol" */,
+			);
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1620;
@@ -501,6 +531,11 @@
 				811AD8A630DF048700BA1152 /* BluetoothManager+Delegates.swift in Sources */,
 				811AD8C730DF213D00BA1152 /* SATProtocolLogScreen.swift in Sources */,
 				81FCA969307530BA0067BBE6 /* DeviceDetailsScreen.swift in Sources */,
+				29A0000000000000000000204 /* DeviceSystemSettings.swift in Sources */,
+				29A0000000000000000000203 /* RGBLightControlView.swift in Sources */,
+				29A0000000000000000000202 /* DeviceSystemServices.swift in Sources */,
+				29A0000000000000000000201 /* RGBLightModel.swift in Sources */,
+				29A0000000000000000000205 /* RGBLightSATControl.swift in Sources */,
 				811AD8BA30DF183B00BA1152 /* WiFiTestScreen.swift in Sources */,
 				811AD8A230DF048100BA1152 /* SATTransport.swift in Sources */,
 				81FCA96A307530BA0067BBE6 /* HomeView.swift in Sources */,
@@ -860,6 +895,36 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		28A000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SATProtocol" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SATProtocol;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		28A0000000000000000000101 /* SATProtocol */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 28A000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SATProtocol" */;
+			productName = SATProtocol;
+		};
+		28A0000000000000000000102 /* SATCatalog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 28A000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SATProtocol" */;
+			productName = SATCatalog;
+		};
+		28A0000000000000000000103 /* SATBluetooth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 28A000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SATProtocol" */;
+			productName = SATBluetooth;
+		};
+		28A0000000000000000000104 /* SATProducts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 28A000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SATProtocol" */;
+			productName = SATProducts;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8194B91730738940002DCE88 /* Project object */;
 }

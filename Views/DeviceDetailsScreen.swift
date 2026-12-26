@@ -21,7 +21,12 @@ struct DeviceDetailsScreen: View {
             }
 
             DeviceControlView {
-                EmptyView()
+                switch product?.controls {
+                case .rgbLight:
+                    RGBLightControlView(model: RGBLightViewModel())
+                case nil:
+                    EmptyView()
+                }
             }
         }
         .padding(.horizontal, SATLayout.Screen.horizontalInset)
@@ -55,7 +60,7 @@ struct DeviceControlView<Content: View>: View {
     }
 }
 
-private struct DeviceDetailsCard: View {
+struct DeviceDetailsCard: View {
     let name: String?
     let product: SATProductRegistry.Presentation?
     let phase: SATConnectionPhase
@@ -63,8 +68,8 @@ private struct DeviceDetailsCard: View {
 
     var body: some View {
         HStack(spacing: SATLayout.DeviceCard.spacing) {
-            if let product {
-                Image(product.artwork.rawValue)
+            if let artwork = product?.artwork {
+                Image(artwork.rawValue)
                     .resizable()
                     .scaledToFit()
                     .frame(width: SATLayout.DeviceDetails.artworkSize, height: SATLayout.DeviceDetails.artworkSize)
