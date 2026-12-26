@@ -37,6 +37,8 @@ final class SATDeviceSessions {
     private(set) var connectionErrors: [UUID: LocalizedStringResource] = [:]
     /// The last attempt failed with `unknownDevice`: this phone no longer knows the identifier.
     private(set) var unknownDeviceIDs = Set<UUID>()
+    /// The connection was lost and is being made again by the same identifier.
+    private(set) var reconnectingIDs = Set<UUID>()
 
     /// Called for every advertisement, e.g. to refresh the name of a saved device.
     @ObservationIgnored var onDeviceSeen: ((DiscoveredDevice) -> Void)?
@@ -66,6 +68,8 @@ final class SATDeviceSessions {
     @ObservationIgnored private var scanRequested = false
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var scanTimer: Task<Void, Never>?
+    /// Connections the user wants: a lost one is made again until `disconnect`.
+    @ObservationIgnored private var wanted: [UUID: SATConnectionMode] = [:]
 
     #if DEBUG
     @ObservationIgnored var devEventHandler: ((DevBLEEvent) -> Void)?
@@ -185,6 +189,7 @@ final class SATDeviceSessions {
             return
         }
         stopScan()
+        wanted[id] = mode
         nextAttempt += 1
         let attempt = Attempt(number: nextAttempt, mode: mode)
         attempts[id] = attempt
@@ -199,7 +204,14 @@ final class SATDeviceSessions {
             await previous?.value
             guard let self, self.attempts[id]?.number == attempt.number else { return }
             do {
-                let transport = try await self.central.connect(id, timeout: Self.connectTimeout)
+                let transport: BLETransport
+                do {
+                    transport = try await self.central.connect(id, timeout: Self.connectTimeout)
+                } catch BLEError.connectionFailed {
+                    // Once more by itself: the phone sometimes fails the first connection.
+                    guard self.attempts[id]?.number == attempt.number else { return }
+                    transport = try await self.central.connect(id, timeout: Self.connectTimeout)
+                }
                 guard self.attempts[id]?.number == attempt.number else {
                     transport.disconnect() // A stale result changes nothing.
                     return
@@ -216,6 +228,8 @@ final class SATDeviceSessions {
 
     /// Ends the session or the attempt. There is no automatic reconnection.
     func disconnect(_ id: UUID) {
+        wanted[id] = nil
+        reconnectingIDs.remove(id)
         attempts[id] = nil
         connectionTasks[id]?.cancel()
         close(id)
@@ -245,7 +259,20 @@ final class SATDeviceSessions {
             #endif
             sessions[id] = Session(transport: transport, mode: mode, client: nil, terminal: terminal)
         }
+        reconnectingIDs.remove(id)
         setPhase(.ready, for: id)
+    }
+
+    /// The same identifier again, after a lost connection or a failed reconnection.
+    private func reconnect(_ id: UUID, after delay: Duration = .zero) {
+        guard let mode = wanted[id], sessions[id] == nil else { return }
+        reconnectingIDs.insert(id)
+        setPhase(.connecting, for: id)
+        Task { [weak self] in
+            if delay > .zero { try? await Task.sleep(for: delay) }
+            guard let self, self.wanted[id] == mode, self.sessions[id] == nil, self.attempts[id] == nil else { return }
+            self.connect(id, mode: mode)
+        }
     }
 
     /// Closes the open session without waiting for `onDisconnect`: it no longer matches.
@@ -271,9 +298,25 @@ final class SATDeviceSessions {
         #if DEBUG
         if error != nil { devEventHandler?(.error(id, "BLE connection lost")) }
         #endif
+        // Lost, not ended by the app: the same identifier again, then the screens read anew.
+        if error != nil { reconnect(id) }
     }
 
     private func failed(_ id: UUID, _ error: any Error) {
+        defer {
+            // While reconnecting, the device may still be off: try again until it answers.
+            // Without Bluetooth `stateChanged` goes on; an unknown or foreign device stops it.
+            if reconnectingIDs.contains(id) {
+                switch error as? BLEError {
+                case .connectionTimeout, .connectionFailed, .connectionLost:
+                    reconnect(id, after: .seconds(1))
+                case .bluetoothUnavailable:
+                    break
+                default:
+                    reconnectingIDs.remove(id)
+                }
+            }
+        }
         guard let error = error as? BLEError else {
             // CancellationError: `disconnect` or a newer attempt has set the state.
             if !(error is CancellationError) { fail(id, "Could not connect. Check the device and try again.") }
@@ -326,6 +369,7 @@ final class SATDeviceSessions {
         }
         if bluetoothAvailable {
             beginScanIfPossible()
+            for id in wanted.keys where sessions[id] == nil && attempts[id] == nil { reconnect(id) }
         } else {
             endScan()
         }

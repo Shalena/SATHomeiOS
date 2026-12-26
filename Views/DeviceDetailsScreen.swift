@@ -1,13 +1,23 @@
 import SwiftUI
+import SATProducts
+import SATProtocol
 
 struct DeviceDetailsScreen: View {
     let coordinator: Coordinator
     let device: DiscoveredDevice
+    /// Found by reading `RGBLightSettings` when the advertisement had no SAT Data yet.
+    @State private var detectedProductID: UInt16?
     @State private var didStartConnection = false
 
     private var sessions: SATDeviceSessions { coordinator.sessions }
+    private var phase: SATConnectionPhase { sessions.phase(device.id) }
+    private var productID: UInt16? {
+        device.metadata?.productID
+            ?? sessions.discoveredDevices.first { $0.id == device.id }?.metadata?.productID
+            ?? detectedProductID
+    }
     private var product: SATProductRegistry.Presentation? {
-        SATProductRegistry().presentation(for: device.metadata?.productID)
+        SATProductRegistry().presentation(for: productID)
     }
 
     var body: some View {
@@ -15,10 +25,12 @@ struct DeviceDetailsScreen: View {
             DeviceDetailsCard(
                 name: device.name,
                 product: product,
-                phase: sessions.phase(device.id)
+                phase: phase
             ) {
                 coordinator.path.append(.deviceSettings(device))
             }
+
+            connectionStatus
 
             DeviceControlView {
                 switch product?.controls {
@@ -35,6 +47,13 @@ struct DeviceDetailsScreen: View {
                 }
             }
         }
+        // Product unknown at connecting: a successful read of the light means RGB Light.
+        .task(id: sessions.client(for: device.id).map(ObjectIdentifier.init)) {
+            guard productID == nil, let client = sessions.client(for: device.id) else { return }
+            if (try? await client.settings.read(RGBLightSettings.isOn)) != nil {
+                detectedProductID = RGBLight.productID
+            }
+        }
         .padding(.horizontal, SATLayout.Screen.horizontalInset)
         .padding(.top, SATLayout.DeviceDetails.topInset)
         .frame(maxWidth: SATLayout.Screen.maxContentWidth)
@@ -42,11 +61,11 @@ struct DeviceDetailsScreen: View {
         .background(SATScreenBackground())
         .modifier(SATNavigationTitle(title: "Інформація про пристрій", transparentUntilScrolled: true))
         .task {
+            // Normally connecting has started at the tap (`showSecondView`). Only the first
+            // appearance: after «Від'єднатися» in the settings the screen does not reconnect.
             guard !didStartConnection else { return }
             didStartConnection = true
-            if sessions.phase(device.id) == .disconnected {
-                sessions.connect(device.id, mode: .control)
-            }
+            if phase == .disconnected { sessions.connect(device.id, mode: .control) }
         }
         .alert("Знайдіть пристрій поблизу", isPresented: Binding(
             get: { sessions.unknownDeviceIDs.contains(device.id) },
@@ -56,6 +75,30 @@ struct DeviceDetailsScreen: View {
             Button("Скасувати", role: .cancel) {}
         } message: {
             Text("Увімкніть Bluetooth і повторіть пошук цього SAT-пристрою.")
+        }
+    }
+}
+
+extension DeviceDetailsScreen {
+    /// Connecting, a lost connection and a failure are shown on the screen itself.
+    @ViewBuilder fileprivate var connectionStatus: some View {
+        switch phase {
+        case .connecting:
+            Text(sessions.reconnectingIDs.contains(device.id) ? "Зв’язок втрачено. Перепідключення…" : "Підключення…")
+                .satFont(.status)
+                .foregroundStyle(SATStyle.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .failed, .disconnected:
+            VStack(alignment: .leading, spacing: SATLayout.Card.contentSpacing) {
+                if let error = sessions.connectionErrors[device.id] {
+                    Text(error).satFont(.status).foregroundStyle(SATStyle.warningTitle)
+                }
+                Button("Повторити") { sessions.connect(device.id, mode: .control) }
+                    .buttonStyle(SATPrimaryButtonStyle())
+                    .disabled(!sessions.bluetoothAvailable)
+            }
+        case .ready:
+            EmptyView()
         }
     }
 }
@@ -175,7 +218,9 @@ struct DeviceSettingsScreen: View {
                 if phase == .ready {
                     actionsCard
                 } else if phase == .disconnected || phase == .failed {
-                    Button("Підключитися") { sessions.connect(device.id, mode: .control) }
+                    Button("Підключитися") {
+                        sessions.connect(device.id, mode: .control)
+                    }
                         .buttonStyle(SATPrimaryButtonStyle())
                 }
 

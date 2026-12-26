@@ -60,7 +60,14 @@ struct DiscoveredDevice: Identifiable, Hashable {
         rssi = device.rssi
     }
 
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+    /// Compares every field, not only `id`: SwiftUI skips redrawing a row whose value is
+    /// equal, and SAT Data from the Scan Response often comes after the first advertisement.
+    /// Equal values still have equal `id`, so hashing by `id` stays correct.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.metadata == rhs.metadata
+            && lhs.serviceData == rhs.serviceData && lhs.isConnectable == rhs.isConnectable
+            && lhs.rssi == rhs.rssi
+    }
 
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }

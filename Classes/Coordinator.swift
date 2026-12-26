@@ -142,8 +142,11 @@ final class Coordinator {
         return home?.devices.contains(where: { $0.serialNumber == serial }) == true
     }
 
+    /// Stops the search, starts connecting at once and opens the device screen. Only the
+    /// identifier is needed: the serial number and the product may come later or never.
     func showSecondView(device: DiscoveredDevice) {
         sessions.stopScan()
+        if sessions.phase(device.id) != .ready { sessions.connect(device.id, mode: .control) }
         path.append(.deviceDetails(device))
     }
 }

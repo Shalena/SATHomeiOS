@@ -123,6 +123,8 @@ private struct DiscoveredSATRow: View {
     let hasConflict: Bool
     let select: () -> Void
 
+    /// Opens at once, also before SAT Data: connecting needs only the identifier, and the
+    /// device screen finds the product by reading it.
     private var availableAction: Bool { device.isConnectable && !hasConflict }
     private var readyForAdding: Bool {
         availableAction && device.metadata?.isValid == true && device.metadata?.isOpenForAdding == true
@@ -138,7 +140,7 @@ private struct DiscoveredSATRow: View {
             )
         }
         .buttonStyle(.plain)
-        .disabled(!device.isConnectable || hasConflict)
+        .disabled(!availableAction)
     }
 
     private var discoveryStatus: LocalizedStringKey {

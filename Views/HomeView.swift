@@ -18,7 +18,7 @@ struct HomeView: View {
                 } else if let home = coordinator.home {
                     SATSavedDevicesSection(home: home, sessions: coordinator.sessions, isGrid: $isGrid) { saved in
                         // Opens at once; an unknown identifier is reported on the device screen.
-                        coordinator.path.append(.deviceDetails(coordinator.device(for: saved)))
+                        coordinator.showSecondView(device: coordinator.device(for: saved))
                     }
                 } else {
                     SATEmptyHome()
