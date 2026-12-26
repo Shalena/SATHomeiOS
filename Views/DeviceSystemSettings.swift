@@ -103,7 +103,7 @@ struct DeviceClockSettings: View {
     let clock: DeviceClockService
     @State private var mode: TimeMode?
     @State private var reading: DeviceClockReading?
-    @State private var selectedDate = Date(timeIntervalSince1970: 0)
+    @State private var selectedDate = Date()
     @State private var server = ""
     @State private var interval = ""
     @State private var busy = false
@@ -121,14 +121,20 @@ struct DeviceClockSettings: View {
                     }
                     Button(mode == .manual ? "Use automatic time" : "Use manual time") {
                         let requested: TimeMode = mode == .manual ? .automatic : .manual
-                        run { try await clock.setMode(requested) }
+                        run {
+                            try await clock.setMode(requested)
+                            if requested == .manual {
+                                reading = try? await clock.readClock()
+                                selectedDate = reading?.date ?? Date()
+                            }
+                        }
                     }
                     .disabled(mode == nil)
                     if mode == .manual {
                         DatePicker("Date and time", selection: $selectedDate,
-                                   in: Date(timeIntervalSince1970: 0)...Date(timeIntervalSince1970: 7_258_118_399))
-                        Button("Set device time") { run { _ = try await clock.setTime(selectedDate) } }
-                        Button("Set time from iPhone") { run { _ = try await clock.setTime(Date()) } }
+                                   in: DeviceClockService.dateRange)
+                        Button("Set device time") { run { reading = try await clock.setTime(selectedDate) } }
+                        Button("Set time from iPhone") { run { reading = try await clock.setTime(Date()) } }
                     }
                 }
                 SATCard {
@@ -150,13 +156,17 @@ struct DeviceClockSettings: View {
         .disabled(busy)
         .background(SATScreenBackground())
         .modifier(SATNavigationTitle(title: "Time settings"))
-        .task { await refresh() }
+        .task {
+            await refresh(initializeDate: true)
+        }
         .onDisappear { operation?.cancel() }
     }
 
-    private func refresh() async {
-        mode = try? await clock.mode()
+    private func refresh(initializeDate: Bool = false) async {
+        let actualMode = try? await clock.mode()
         reading = try? await clock.readClock()
+        if initializeDate { selectedDate = reading?.date ?? Date() }
+        mode = actualMode
         if let actual = try? await clock.ntp() {
             server = actual.server
             interval = String(actual.interval)
@@ -245,21 +255,7 @@ struct DeviceWiFiSettings: View {
                                 Text(verbatim: profile.ssid.description)
                                 Button("Підключитися") {
                                     run {
-                                        let result = try await wifi.connect(slot)
-                                        guard result.isOK else { throw DeviceSystemError.refused }
-                                        let deadline = ContinuousClock.now.advanced(by: .seconds(30))
-                                        repeat {
-                                            let current = try await wifi.status()
-                                            status = current
-                                            if current.operation != .connecting {
-                                                guard current.isAssociated, Int(current.profile) == Int(slot) else {
-                                                    throw DeviceSystemError.refused
-                                                }
-                                                return
-                                            }
-                                            try await Task.sleep(for: .seconds(1))
-                                        } while ContinuousClock.now < deadline
-                                        throw DeviceSystemError.valueNotConfirmed
+                                        try await wifi.connect(slot, ssid: profile.ssid) { status = $0 }
                                     }
                                 }
                                 Button("Remove Wi-Fi profile", role: .destructive) {

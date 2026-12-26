@@ -1,6 +1,15 @@
 #if DEBUG
 import SwiftUI
 
+enum DebugStrings {
+    static let console = "Консоль розробника"
+    static let wifiTest = "Wi-Fi (тест)"
+    static let deviceTime = "Час (тест)"
+    static let protocolLog = "Журнал обміну"
+    static let enterToken = "Введіть токен"
+    static let wifiUnavailable = "Wi-Fi недоступна"
+}
+
 struct DevConsoleScreen: View {
     @Bindable var model: DevConsoleModel
     @State private var selectedTab = DevConsoleTab.connection
@@ -10,12 +19,12 @@ struct DevConsoleScreen: View {
         SATSettingsPage(topSpacing: SATLayout.DevConsole.pageTopInset) {
             VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
                 headerLayout {
-                    Text("Керування зі стенда через LAN")
+                    Text(verbatim: "Керування зі стенда через LAN")
                         .satFont(.body)
                         .foregroundStyle(SATStyle.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: SATLayout.DevConsole.headerSpacing) }
-                    Text("DEBUG")
+                    Text(verbatim: "DEBUG")
                         .satFont(.status)
                         .foregroundStyle(SATStyle.ink)
                         .padding(.horizontal, SATLayout.DevConsole.badgePadding.width)
@@ -32,7 +41,7 @@ struct DevConsoleScreen: View {
             }
         }
         .scrollDismissesKeyboard(.immediately)
-        .modifier(SATNavigationTitle(title: "Dev console"))
+        .modifier(SATNavigationTitle(verbatimTitle: DebugStrings.console))
         .task { model.refreshAddress() }
     }
 
@@ -45,7 +54,7 @@ struct DevConsoleScreen: View {
     private var status: some View {
         VStack(alignment: .leading, spacing: SATLayout.DevConsole.statusSpacing) {
             Label {
-                Text(model.stateTitle)
+                Text(verbatim: model.stateTitle)
                     .satFont(.button)
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
@@ -58,12 +67,12 @@ struct DevConsoleScreen: View {
             .accessibilityIdentifier("devConsoleStatus")
             .foregroundStyle(model.state == .connected ? SATStyle.information : model.networkError != nil ? SATStyle.warningTitle : SATStyle.ink)
             if let peer = model.peerAddress {
-                Text("Комп’ютер: \(peer)")
+                Text(verbatim: "Комп’ютер: \(peer)")
                     .font(.subheadline.monospaced())
                     .textSelection(.enabled)
             }
             if let error = model.networkError {
-                Text(error).satFont(.caption).foregroundStyle(SATStyle.warningBody)
+                Text(verbatim: error).satFont(.caption).foregroundStyle(SATStyle.warningBody)
             }
         }
         .padding(.horizontal, SATLayout.DevConsole.statusPadding.width)
@@ -87,7 +96,7 @@ private struct DevConsoleStatusLabelStyle: LabelStyle {
 private enum DevConsoleTab: CaseIterable, Hashable {
     case connection, journal
 
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .connection: "Підключення"
         case .journal: "Події сеансу"
@@ -117,7 +126,7 @@ private struct DevConsoleTabBar: View {
             ForEach(DevConsoleTab.allCases, id: \.self) { tab in
                 let isSelected = selection == tab
                 Button { selection = tab } label: {
-                    Text(tab.title)
+                    Text(verbatim: tab.title)
                         .satFont(.smallButton)
                         .foregroundStyle(SATStyle.ink)
                         .multilineTextAlignment(.center)
@@ -137,7 +146,7 @@ private struct DevConsoleTabBar: View {
         .padding(SATLayout.DevConsole.tabTrackPadding)
         .background(SATStyle.control, in: RoundedRectangle(cornerRadius: SATLayout.Radius.segmentedTrack))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Розділ консолі")
+        .accessibilityLabel(Text(verbatim: "Розділ консолі"))
     }
 }
 
@@ -150,14 +159,18 @@ private struct DevConsoleConnectionForm: View {
         VStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
             addressCard
             DevConsoleField(title: "Порт") {
-                TextField("8765", text: $model.portText, prompt: Text("8765").foregroundStyle(SATStyle.secondary))
+                TextField(text: $model.portText, prompt: Text(verbatim: "8765").foregroundStyle(SATStyle.secondary)) {
+                    Text(verbatim: "Порт")
+                }
                     .focused($focusedField, equals: .port)
                     .keyboardType(.numberPad)
                     .accessibilityIdentifier("devConsolePort")
                     .disabled(model.enabled)
             }
             DevConsoleField(title: "Токен сеансу") {
-                SecureField("Введіть токен", text: $model.token, prompt: Text("Введіть токен").foregroundStyle(SATStyle.secondary))
+                SecureField(text: $model.token, prompt: Text(verbatim: DebugStrings.enterToken).foregroundStyle(SATStyle.secondary)) {
+                    Text(verbatim: DebugStrings.enterToken)
+                }
                     .focused($focusedField, equals: .token)
                     .submitLabel(.done)
                     .onSubmit { focusedField = nil }
@@ -169,20 +182,20 @@ private struct DevConsoleConnectionForm: View {
                     .disabled(model.enabled)
             }
             Toggle(isOn: $model.keepAwake) {
-                Text("Не гасити екран, поки DEV Console увімкнена")
+                Text(verbatim: "Не гасити екран, поки DEV Console увімкнена")
                     .satFont(.body)
                     .foregroundStyle(SATStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .tint(SATStyle.information)
             if let error = model.validationError {
-                Text(error).foregroundStyle(SATStyle.accent).satFont(.caption)
+                Text(verbatim: error).foregroundStyle(SATStyle.accent).satFont(.caption)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text("ПК підключається до IP і порту цього iPhone. Залишайте застосунок відкритим; можна переходити між його екранами.")
+                Text(verbatim: "ПК підключається до IP і порту цього iPhone. Залишайте застосунок відкритим; можна переходити між його екранами.")
                 // Empty line between the two paragraphs.
                 Text(verbatim: " ").accessibilityHidden(true)
-                Text("Використовуйте лише довірену локальну мережу. TCP-трафік не зашифрований.")
+                Text(verbatim: "Використовуйте лише довірену локальну мережу. TCP-трафік не зашифрований.")
             }
             .satFont(.secondary)
             .foregroundStyle(SATStyle.secondary)
@@ -191,7 +204,7 @@ private struct DevConsoleConnectionForm: View {
                 focusedField = nil
                 if model.enabled { model.disable() } else { model.enable() }
             } label: {
-                Text(model.enabled ? "Вимкнути DEV Console" : "Увімкнути DEV Console")
+                Text(verbatim: model.enabled ? "Вимкнути DEV Console" : "Увімкнути DEV Console")
                     .satFont(.button)
                     .foregroundStyle(SATStyle.fixedWhite)
                     .multilineTextAlignment(.center)
@@ -208,7 +221,7 @@ private struct DevConsoleConnectionForm: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Готово") { focusedField = nil }
+                Button { focusedField = nil } label: { Text(verbatim: "Готово") }
             }
         }
     }
@@ -217,11 +230,11 @@ private struct DevConsoleConnectionForm: View {
         // Label box at the top; the address row (minimum tap height) is
         // centred 58 pt from the top of the card (Figma).
         VStack(alignment: .leading, spacing: SATLayout.DevConsole.addressSpacing) {
-            Text("IP iPhone")
+            Text(verbatim: "IP iPhone")
                 .satFont(.secondary)
                 .foregroundStyle(SATStyle.secondary)
             HStack(spacing: SATLayout.DevConsole.addressRowSpacing) {
-                Text(model.address ?? String(localized: "Wi-Fi недоступна"))
+                Text(verbatim: model.address ?? DebugStrings.wifiUnavailable)
                     .satFont(.metricGrid)
                     .foregroundStyle(SATStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -238,7 +251,7 @@ private struct DevConsoleConnectionForm: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Копіювати")
+                    .accessibilityLabel(Text(verbatim: "Копіювати"))
                 }
             }
             .frame(minHeight: SATLayout.Size.minTapTarget)
@@ -251,12 +264,12 @@ private struct DevConsoleConnectionForm: View {
 
 /// Label above a Surface field of minimum tap height with a hairline Divider border.
 struct DevConsoleField<Field: View>: View {
-    let title: LocalizedStringKey
+    let title: String
     @ViewBuilder let field: Field
 
     var body: some View {
         VStack(alignment: .leading, spacing: SATLayout.DevConsole.fieldLabelSpacing) {
-            Text(title)
+            Text(verbatim: title)
                 .satFont(.secondary)
                 .foregroundStyle(SATStyle.ink)
             field
@@ -277,7 +290,7 @@ private struct DevConsoleJournal: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: SATLayout.Screen.cardSpacing) {
             if entries.isEmpty {
-                Text("Події з’являться після ввімкнення консолі.")
+                Text(verbatim: "Події з’являться після ввімкнення консолі.")
                     .foregroundStyle(SATStyle.secondary)
             }
             ForEach(entries.reversed()) { entry in
@@ -285,12 +298,12 @@ private struct DevConsoleJournal: View {
                     Text(entry.date, style: .time)
                         .font(.caption2)
                         .foregroundStyle(SATStyle.secondary)
-                    Text(entry.text).font(.footnote.monospaced())
+                    Text(verbatim: entry.text).font(.footnote.monospaced())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Divider().overlay(SATStyle.border)
             }
-            Text("Останні 200 подій. Повний JSONL-журнал зберігається на комп’ютері.")
+            Text(verbatim: "Останні 200 подій. Повний JSONL-журнал зберігається на комп’ютері.")
                 .satFont(.caption)
                 .foregroundStyle(SATStyle.secondary)
         }

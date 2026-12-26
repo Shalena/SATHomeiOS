@@ -11,7 +11,6 @@ struct SATProtocolLogScreen: View {
     let log: SATProtocolLog
     @State private var confirmsClear = false
 
-    private static let title = "Журнал обміну"
 
     var body: some View {
         SATSettingsPage(topSpacing: SATLayout.Settings.pageTopInset) {
@@ -47,7 +46,7 @@ struct SATProtocolLogScreen: View {
                 }
             }
         }
-        .modifier(SATNavigationTitle(title: LocalizedStringKey(Self.title)))
+        .modifier(SATNavigationTitle(verbatimTitle: DebugStrings.protocolLog))
         .confirmationDialog(Text(verbatim: "Очистити журнал?"), isPresented: $confirmsClear, titleVisibility: .visible) {
             Button(role: .destructive) { log.clear() } label: { Text(verbatim: "Очистити") }
             Button(role: .cancel) {} label: { Text(verbatim: "Скасувати") }

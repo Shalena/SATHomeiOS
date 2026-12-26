@@ -9,9 +9,10 @@ struct DeviceTimeTestScreen: View {
     let coordinator: Coordinator
     let device: DiscoveredDevice
     @State private var model: DeviceTimeTestModel
-    @State private var manualDate = Date()
+    @State private var editedManualDate: Date?
+    @State private var phoneDateAtEntry = Date()
 
-    private static let title = "Час (тест)"
+    private static let manualDateRange = SATTimeFormat.dateRange
     private static let utc = TimeZone(identifier: "UTC") ?? .gmt
 
     init(coordinator: Coordinator, device: DiscoveredDevice) {
@@ -49,12 +50,16 @@ struct DeviceTimeTestScreen: View {
             }
         }
         .onAppear {
+            phoneDateAtEntry = Date()
+            editedManualDate = nil
             if isReady { Task { await model.activate() } }
         }
         .onDisappear { model.deactivate() }
         .onChange(of: isReady) { _, ready in
             // A new connection re-reads everything.
             if ready {
+                phoneDateAtEntry = Date()
+                editedManualDate = nil
                 Task { await model.activate() }
             } else {
                 model.deactivate()
@@ -71,7 +76,7 @@ struct DeviceTimeTestScreen: View {
         } message: {
             Text(verbatim: "Час із мережі не оновлюватиметься, доки не повернете автоматичний.")
         }
-        .modifier(SATNavigationTitle(title: LocalizedStringKey(Self.title)))
+        .modifier(SATNavigationTitle(verbatimTitle: DebugStrings.deviceTime))
     }
 
     // MARK: - Time
@@ -102,7 +107,11 @@ struct DeviceTimeTestScreen: View {
                 smallButton("Оновити") { Task { await model.refresh() } }
                 smallButton("Встановити час iPhone") { Task { await model.setTime(.phoneTime) } }
             }
-            DatePicker(selection: $manualDate, displayedComponents: [.date, .hourAndMinute]) {
+            DatePicker(
+                selection: Binding(get: { manualDate }, set: { editedManualDate = $0 }),
+                in: Self.manualDateRange,
+                displayedComponents: [.date, .hourAndMinute]
+            ) {
                 Text(verbatim: "Дата й час, UTC").satFont(.secondary)
             }
             .environment(\.timeZone, Self.utc)
@@ -115,6 +124,14 @@ struct DeviceTimeTestScreen: View {
             if let note = model.timeNote { detail(note) }
         }
         .accessibilityIdentifier("deviceTimeCard")
+    }
+
+    private var manualDate: Date {
+        if let editedManualDate { return editedManualDate }
+        if case let .set(seconds, _) = model.time, SATTimeFormat.range.contains(seconds) {
+            return Date(timeIntervalSince1970: TimeInterval(seconds))
+        }
+        return phoneDateAtEntry
     }
 
     private static func localText(_ seconds: Int64) -> String {
@@ -230,7 +247,7 @@ private struct DeviceTimeSettingRow: View {
             .pickerStyle(.segmented)
             .disabled(!canAct)
         } else {
-            DevConsoleField(title: LocalizedStringKey(setting.title)) {
+            DevConsoleField(title: setting.title) {
                 TextField(text: $draft, prompt: nil) { Text(verbatim: setting.title) }
                     .keyboardType(setting.type == .string ? .URL : .numberPad)
                     .textInputAutocapitalization(.never)

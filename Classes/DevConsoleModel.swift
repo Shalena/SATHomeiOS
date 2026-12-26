@@ -22,7 +22,7 @@ final class DevConsoleModel {
     private(set) var address: String?
     private(set) var peerAddress: String?
     private(set) var journal: [DevJournalEntry] = []
-    private(set) var validationError: LocalizedStringResource?
+    private(set) var validationError: String?
 
     @ObservationIgnored private let console = DevConsole()
     @ObservationIgnored private let server = DevLANServer()
@@ -48,7 +48,7 @@ final class DevConsoleModel {
         server.peerReady = { [weak self] address in self?.beginSession(peer: address) }
     }
 
-    var stateTitle: LocalizedStringResource {
+    var stateTitle: String {
         switch state {
         case .off: "Консоль вимкнена"
         case .starting: "Запуск сервера…"
@@ -80,7 +80,7 @@ final class DevConsoleModel {
         journal = []
         enabled = true
         applyIdlePolicy()
-        record("DEV Console enabled")
+        record("Консоль розробника ввімкнена")
         server.start(port: port)
     }
 
@@ -88,7 +88,7 @@ final class DevConsoleModel {
         server.stop()
         enabled = false
         applyIdlePolicy()
-        record("DEV Console disabled")
+        record("Консоль розробника вимкнена")
     }
 
     func setForeground(_ foreground: Bool) { server.setForeground(foreground) }
@@ -96,7 +96,7 @@ final class DevConsoleModel {
     private func beginSession(peer: String) {
         journal = []
         peerAddress = peer
-        record("TCP connected: \(peer)")
+        record("TCP-з’єднання встановлено: \(peer)")
         let session = DevSession(token: token, console: console, output: { [weak self] value in
             self?.server.send(value)
             self?.recordOutput(value)
@@ -104,9 +104,9 @@ final class DevConsoleModel {
         self.session = session
         session.didAuthenticate = { [weak self] in
             self?.server.authenticated()
-            self?.record("Session authenticated · protocol 1")
+            self?.record("Сеанс авторизовано · протокол 1")
         }
-        session.commandAccepted = { [weak self] command in self?.record("Request: \(command)") }
+        session.commandAccepted = { [weak self] command in self?.record("Запит: \(command)") }
         session.hello()
     }
 
@@ -116,10 +116,10 @@ final class DevConsoleModel {
         if value["type"] == .string("event"), let name = value["name"].string {
             let size = value["data"]["size"]
             let suffix: String
-            if case .number(let count) = size { suffix = " · \(Int(count)) bytes" } else { suffix = "" }
+            if case .number(let count) = size { suffix = " · \(Int(count)) байтів" } else { suffix = "" }
             record("#\(session?.sequence ?? 0) \(name)\(suffix)")
         } else if value["ok"] == .bool(false) {
-            record("Rejected: \(value["error"]["code"].string ?? "error")")
+            record("Відхилено: \(value["error"]["code"].string ?? "error")")
         }
     }
 

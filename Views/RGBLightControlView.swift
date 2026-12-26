@@ -34,8 +34,6 @@ struct RGBLightControlView: View {
 
 private struct RGBLightSessionView: View {
     @State private var model: RGBLightViewModel
-    private var clock: DeviceClockService?
-    private var wifi: DeviceWiFiService?
 
     init(model: RGBLightViewModel) {
         _model = State(initialValue: model)
@@ -47,8 +45,6 @@ private struct RGBLightSessionView: View {
             rate: rate,
             supportsSaving: true
         ))
-        clock = DeviceClockService(client: client)
-        wifi = DeviceWiFiService(client: client)
     }
 
     var body: some View {
@@ -61,9 +57,20 @@ private struct RGBLightSessionView: View {
                             .disabled(!model.canEdit)
                     }
 
-                    Text(statusTitle)
-                        .satFont(.status)
-                        .foregroundStyle(SATStyle.secondary)
+                    if model.operationFailed {
+                        HStack {
+                            Text("Could not apply changes")
+                                .satFont(.status)
+                                .foregroundStyle(SATStyle.warningTitle)
+                            Spacer()
+                            Button("Закрити", action: model.dismissOperationError)
+                                .satFont(.button)
+                        }
+                    } else {
+                        Text(statusTitle)
+                            .satFont(.status)
+                            .foregroundStyle(SATStyle.secondary)
+                    }
                     if let confirmed = model.confirmed, confirmed != model.desired {
                         LabeledContent("Confirmed brightness") {
                             Text(confirmed.brightness, format: .percent.precision(.fractionLength(0)))
@@ -77,10 +84,12 @@ private struct RGBLightSessionView: View {
                         Text(saveTitle(result)).satFont(.status)
                     }
                 }
-                DeviceSystemSummary(clock: clock, wifi: wifi)
             }
+            .padding(.horizontal, SATLayout.Screen.horizontalInset)
             .padding(.bottom, SATLayout.Screen.bottomInset)
         }
+        // Keep clipping at the scroll viewport, with room for shadows beside the card.
+        .padding(.horizontal, -SATLayout.Screen.horizontalInset)
         // Starts with a device read on every appearance (including return from a pushed screen),
         // then re-reads while idle. The task is cancelled when the view goes away.
         .task { await model.monitor() }
@@ -145,7 +154,7 @@ private struct RGBLightSessionView: View {
         case .idle: "Device state"
         case .pending: "Applying changes…"
         case .stale: "Last known state"
-        case .failed: "Could not apply changes"
+        case .failed: "No device data"
         }
     }
 

@@ -15,7 +15,6 @@ struct WiFiTestScreen: View {
     @State private var device: DiscoveredDevice?
     @State private var deviceModel: WiFiTestModel?
 
-    private static let title = "Wi-Fi (тест)"
 
     enum Mode: Hashable {
         case device, simulator
@@ -94,7 +93,7 @@ struct WiFiTestScreen: View {
         .id(mode)
         .onAppear { resolveDevice() }
         .onChange(of: bluetooth.phases) { _, _ in resolveDevice() }
-        .modifier(SATNavigationTitle(title: LocalizedStringKey(Self.title)))
+        .modifier(SATNavigationTitle(verbatimTitle: DebugStrings.wifiTest))
         .onChange(of: preset) { _, newPreset in
             simulator.reset(to: newPreset)
             Task { await simulatorModel.restart() }
@@ -552,7 +551,7 @@ private struct WiFiTestPanel<Header: View, BottomExtra: View>: View {
     /// A plain, always visible text field (decision for the test screen).
     private var passwordField: some View {
         VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
-            DevConsoleField(title: LocalizedStringKey(Self.passwordTitle)) {
+            DevConsoleField(title: Self.passwordTitle) {
                 TextField(text: $password, prompt: nil) { Text(verbatim: Self.passwordTitle) }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -566,7 +565,7 @@ private struct WiFiTestPanel<Header: View, BottomExtra: View>: View {
 
     private var manualFields: some View {
         VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
-            DevConsoleField(title: LocalizedStringKey(Self.nameTitle)) {
+            DevConsoleField(title: Self.nameTitle) {
                 TextField(text: $manualSSID, prompt: nil) { Text(verbatim: Self.nameTitle) }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -798,7 +797,7 @@ private struct WiFiIPCard: View {
 
     private func field(_ title: String, text: Binding<String>, problem: String?) -> some View {
         VStack(alignment: .leading, spacing: SATLayout.Spacing.textLines) {
-            DevConsoleField(title: LocalizedStringKey(title)) {
+            DevConsoleField(title: title) {
                 TextField(text: text, prompt: nil) { Text(verbatim: title) }
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)

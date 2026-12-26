@@ -109,7 +109,7 @@ final class DevLANServer {
         monitor = nil
         refreshTask?.cancel()
         refreshTask = nil
-        cancelListener(reason: "Console disabled")
+        cancelListener(reason: "Консоль вимкнено")
         port = nil
         stateChanged?(.off)
     }
@@ -119,7 +119,7 @@ final class DevLANServer {
         guard enabled else { return }
         if active { refresh() }
         else {
-            cancelListener(reason: "App moved to background")
+            cancelListener(reason: "Застосунок перейшов у фоновий режим")
             stateChanged?(.suspended)
         }
     }
@@ -129,12 +129,12 @@ final class DevLANServer {
         addressChanged?(address)
         guard enabled, foreground else { return }
         guard wifiAvailable, let address, let port else {
-            cancelListener(reason: "Wi-Fi unavailable")
+            cancelListener(reason: "Wi-Fi недоступна")
             stateChanged?(.error("Wi-Fi недоступна"))
             return
         }
         if listener != nil, boundAddress == address { return }
-        cancelListener(reason: "Wi-Fi address changed")
+        cancelListener(reason: "IP-адреса Wi-Fi змінилася")
         do {
             let tcpOptions = NWProtocolTCP.Options()
             tcpOptions.noDelay = true
@@ -156,10 +156,10 @@ final class DevLANServer {
                         self.stateChanged?(self.connection == nil ? .waiting : .authenticating)
                     case .waiting(let error):
                         self.listenerReady = false
-                        self.closePeer(reason: "Listener unavailable")
+                        self.closePeer(reason: "Сервер недоступний")
                         self.stateChanged?(.error("Очікування мережі: \(error.localizedDescription)"))
                     case .failed(let error):
-                        self.cancelListener(reason: "Listener failed")
+                        self.cancelListener(reason: "Помилка сервера")
                         self.stateChanged?(.error("Не вдалося запустити сервер: \(error.localizedDescription)"))
                     case .cancelled:
                         self.listenerReady = false
@@ -193,13 +193,13 @@ final class DevLANServer {
                     self.authTask = Task { [weak self, weak peer] in
                         do { try await Task.sleep(for: .seconds(10)) } catch { return }
                         guard let self, let peer, self.connection === peer else { return }
-                        self.closePeer(reason: "Authentication timed out")
+                        self.closePeer(reason: "Час очікування авторизації вичерпано")
                     }
                     self.receive(peer)
                 case .failed, .cancelled:
-                    self.closePeer(reason: "Control connection closed")
+                    self.closePeer(reason: "Керуюче з’єднання закрито")
                 case .waiting:
-                    self.closePeer(reason: "Control connection unavailable")
+                    self.closePeer(reason: "Керуюче з’єднання недоступне")
                 default: break
                 }
             }
@@ -220,7 +220,7 @@ final class DevLANServer {
                 guard let self, let peer, self.connection === peer else { return }
                 if let data, !data.isEmpty { self.bytesReceived?(data) }
                 guard self.connection === peer else { return }
-                if complete || error != nil { self.closePeer(reason: "Control connection closed") }
+                if complete || error != nil { self.closePeer(reason: "Керуюче з’єднання закрито") }
                 else if !self.closeWhenDrained { self.receive(peer) }
             }
         }
@@ -233,20 +233,20 @@ final class DevLANServer {
             flush()
         } catch {
             // No silent loss of terminal events: end this session and show a diagnostic.
-            closePeer(reason: "Output queue exceeded its limit")
+            closePeer(reason: "Перевищено розмір черги надсилання")
         }
     }
 
     private func flush() {
         guard !sending, let peer = connection, let data = outbox.messages.first else {
-            if closeWhenDrained && !sending { closePeer(reason: "Authentication or protocol rejected") }
+            if closeWhenDrained && !sending { closePeer(reason: "Відхилено авторизацію або протокол") }
             return
         }
         sending = true
         sendTask = Task { [weak self, weak peer] in
             do { try await Task.sleep(for: .seconds(10)) } catch { return }
             guard let self, let peer, self.connection === peer else { return }
-            self.closePeer(reason: "Output delivery timed out")
+            self.closePeer(reason: "Час очікування надсилання вичерпано")
         }
         peer.send(content: data, completion: .contentProcessed { [weak self, weak peer] error in
             MainActor.assumeIsolated {
@@ -254,7 +254,7 @@ final class DevLANServer {
                 self.sendTask?.cancel()
                 self.sendTask = nil
                 self.sending = false
-                if error != nil { self.closePeer(reason: "Output delivery failed"); return }
+                if error != nil { self.closePeer(reason: "Не вдалося надіслати дані"); return }
                 self.outbox.removeFirst()
                 self.flush()
             }

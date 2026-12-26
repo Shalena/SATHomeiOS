@@ -30,13 +30,101 @@ struct DeviceWiFiService {
         try await client.commands.invoke(WifiCommands.removeProfile, slot)
     }
 
-    func connect(_ slot: UInt8) async throws -> CommandResult<Int32> {
-        try await client.commands.invoke(WifiCommands.connect, slot)
+    @MainActor
+    func connect(_ slot: UInt8, ssid: WireString, onStatus: (WifiStatus) -> Void) async throws {
+        let clock = ContinuousClock()
+        let settleDeadline = clock.now.advanced(by: .seconds(5))
+        let preparation = try await prepareWiFiConnection(
+            status: {
+                let current = try await status()
+                onStatus(current)
+                return WiFiConnectionPhase(
+                    ready: current.isReady,
+                    associated: current.isAssociated,
+                    connecting: current.operation == .connecting,
+                    idleOperation: current.operation == .none,
+                    matchesProfile: Int(current.profile) == Int(slot) && current.ssid == ssid
+                )
+            },
+            disconnect: { try await disconnect(); return true },
+            deadlineReached: { clock.now >= settleDeadline },
+            waitForStatus: { try await Task.sleep(for: .seconds(1)) }
+        )
+        switch preparation {
+        case .alreadyConnected: return
+        case .disconnectRefused: throw DeviceSystemError.refused
+        case .timedOut: throw DeviceSystemError.valueNotConfirmed
+        case .attemptInProgress: break
+        case .readyToConnect:
+            try Task.checkCancellation()
+            let result = try await client.commands.invoke(WifiCommands.connect, slot)
+            guard result.isOK, result.response == 0 else { throw DeviceSystemError.refused }
+        }
+
+        let deadline = clock.now.advanced(by: .seconds(30))
+        repeat {
+            let current = try await status()
+            onStatus(current)
+            if current.isAssociated, Int(current.profile) == Int(slot), current.ssid == ssid {
+                if current.ip != WifiIPAddress() { return }
+            } else if current.isReady, current.operation == .none {
+                throw DeviceSystemError.refused
+            }
+            try await Task.sleep(for: .seconds(1))
+        } while clock.now < deadline
+
+        // Association and DHCP are reported independently by the observed status.
+        guard let current = try? await status() else { throw DeviceSystemError.valueNotConfirmed }
+        onStatus(current)
+        guard current.isAssociated, Int(current.profile) == Int(slot), current.ssid == ssid else {
+            throw DeviceSystemError.valueNotConfirmed
+        }
     }
 
     func disconnect() async throws {
         let result = try await client.commands.invoke(WifiCommands.disconnect)
         guard result.isOK else { throw DeviceSystemError.refused }
+    }
+}
+
+struct WiFiConnectionPhase {
+    let ready: Bool
+    let associated: Bool
+    let connecting: Bool
+    let idleOperation: Bool
+    let matchesProfile: Bool
+}
+
+enum WiFiConnectionPreparation {
+    case alreadyConnected, attemptInProgress, readyToConnect, disconnectRefused, timedOut
+}
+
+/// Both settings routes require an idle STA before sending a new connect.
+@MainActor
+func prepareWiFiConnection(
+    status: () async throws -> WiFiConnectionPhase,
+    disconnect: () async throws -> Bool,
+    alwaysDisconnect: Bool = false,
+    deadlineReached: () -> Bool,
+    waitForStatus: () async throws -> Void
+) async throws -> WiFiConnectionPreparation {
+    var disconnected = false
+    while true {
+        let phase = try await status()
+        try Task.checkCancellation()
+        if phase.ready, phase.idleOperation, !phase.associated { return .readyToConnect }
+        if !disconnected, phase.matchesProfile, !alwaysDisconnect {
+            if phase.associated { return .alreadyConnected }
+            if phase.connecting { return .attemptInProgress }
+        }
+        let canStopCurrentAttempt = (phase.associated && phase.idleOperation) || phase.connecting
+        if !disconnected, canStopCurrentAttempt, alwaysDisconnect || !phase.matchesProfile {
+            guard try await disconnect() else { return .disconnectRefused }
+            disconnected = true
+            continue
+        }
+        if deadlineReached() { return .timedOut }
+        try await waitForStatus()
     }
 }
 
@@ -52,6 +140,13 @@ struct DeviceClockReading: Equatable {
 }
 
 struct DeviceClockService {
+    static let timestampRange: ClosedRange<Int64> = 0...7_258_118_399
+    static let dateRange: ClosedRange<Date> = {
+        let start = Date(timeIntervalSince1970: Double(timestampRange.lowerBound))
+        let end = Date(timeIntervalSince1970: Double(timestampRange.upperBound))
+        return start...end
+    }()
+
     let client: SATClient
 
     func readClock() async throws -> DeviceClockReading {
@@ -68,7 +163,7 @@ struct DeviceClockService {
             throw DeviceSystemError.invalidDeviceTime
         }
         guard isValid else { return DeviceClockReading(date: nil) }
-        guard let utc = try records.get(TimeParameters.utc) else {
+        guard let utc = try records.get(TimeParameters.utc), Self.timestampRange.contains(utc) else {
             throw DeviceSystemError.invalidDeviceTime
         }
         return DeviceClockReading(
@@ -84,6 +179,7 @@ struct DeviceClockService {
     private func readLegacyClock() async throws -> DeviceClockReading {
         switch try await client.commands.invoke(TimeCommands.readUTC) {
         case .ok(let seconds):
+            guard Self.timestampRange.contains(seconds) else { throw DeviceSystemError.invalidDeviceTime }
             return DeviceClockReading(date: Date(timeIntervalSince1970: TimeInterval(seconds)))
         case .failed(0):
             return DeviceClockReading(date: nil)
@@ -104,11 +200,14 @@ struct DeviceClockService {
     func setTime(_ date: Date) async throws -> DeviceClockReading {
         guard try await mode() == .manual else { throw DeviceSystemError.requiresManualTime }
         let timestamp = date.timeIntervalSince1970.rounded(.down)
-        guard (0...7_258_118_399).contains(timestamp) else { throw DeviceSystemError.invalidDeviceTime }
+        guard Self.dateRange.contains(date) else {
+            throw DeviceSystemError.invalidDeviceTime
+        }
         let result = try await client.commands.invoke(TimeCommands.setUTC, Int64(timestamp))
         guard result.isOK else { throw DeviceSystemError.refused }
-        _ = try await readLegacyClock()
-        return try await readClock()
+        let actual = try await readClock()
+        guard actual.date != nil else { throw DeviceSystemError.valueNotConfirmed }
+        return actual
     }
 
     func ntp() async throws -> (server: String, interval: UInt32) {

@@ -34,8 +34,12 @@ struct RootView: View {
                         SATAboutScreen()
                     case .deviceDetails(let device):
                         DeviceDetailsScreen(coordinator: coordinator, device: device)
-                    case .deviceSettings(let device):
-                        DeviceSettingsScreen(coordinator: coordinator, device: device)
+                    case .deviceSettings(let device, let showsDeviceServices):
+                        DeviceSettingsScreen(
+                            coordinator: coordinator,
+                            device: device,
+                            showsDeviceServices: showsDeviceServices
+                        )
                     case .exchange(let device):
                         DataExchangeScreen(sessions: coordinator.sessions, device: device)
                     }

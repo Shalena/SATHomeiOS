@@ -188,8 +188,9 @@ final class DeviceTimeTestModel {
     private func readTime() async throws {
         let utc = try await control.readUTC()
         switch utc {
-        case let .set(seconds): time = .set(seconds: seconds, phoneAtResponse: now())
-        case .notSet: time = .notSet
+        case let .set(seconds) where SATTimeFormat.range.contains(seconds):
+            time = .set(seconds: seconds, phoneAtResponse: now())
+        case .set, .notSet: time = .notSet
         }
     }
 
@@ -229,10 +230,10 @@ final class DeviceTimeTestModel {
             timeMessage = prefix + "дата поза межами 1970–2199."
             return
         }
+        var accepted = false
         do {
-            if try await control.setUTC(seconds) {
-                timeNote = "Встановлено \(SATTimeFormat.text(seconds))."
-            } else {
+            accepted = try await control.setUTC(seconds)
+            if !accepted {
                 timeMessage = prefix + "пристрій відмовив (результат 06)."
             }
         } catch SATCallError.outcomeUnknown {
@@ -242,6 +243,12 @@ final class DeviceTimeTestModel {
             timeMessage = prefix + Self.text(error)
         }
         await readTimeShowingErrors()
+        guard accepted, timeMessage == nil else { return }
+        if case let .set(actualSeconds, _) = time {
+            timeNote = "Встановлено \(SATTimeFormat.text(actualSeconds))."
+        } else {
+            timeMessage = "Пристрій не підтвердив встановлення часу."
+        }
     }
 
     // MARK: - Texts

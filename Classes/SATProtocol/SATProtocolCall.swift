@@ -140,7 +140,8 @@ enum SATSettingValue: Equatable {
 /// whole seconds UTC; no time zone in the device.
 enum SATTimeFormat {
     /// 1970-01-01 … 2199-12-31 23:59:59.
-    static let range: ClosedRange<Int64> = 0...7_258_118_399
+    static let range = DeviceClockService.timestampRange
+    static let dateRange = DeviceClockService.dateRange
 
     static func text(_ seconds: Int64) -> String {
         let formatter = DateFormatter()

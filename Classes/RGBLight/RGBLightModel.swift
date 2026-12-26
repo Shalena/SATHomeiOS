@@ -43,6 +43,7 @@ final class RGBLightViewModel {
     private(set) var desired: RGBLightSelection?
     private(set) var confirmed: RGBLightSelection?
     private(set) var status: Status
+    private(set) var operationFailed = false
     private(set) var isSaving = false
     private(set) var saveResult: RGBLightPersistenceResult?
     private(set) var submittedCount = 0
@@ -54,6 +55,7 @@ final class RGBLightViewModel {
 
     private let controller: (any RGBLightControlling)?
     private let interval: Duration
+    private let colorInterval = Duration.seconds(1.0 / 15)
     private let supportsSaving: Bool
     @ObservationIgnored private var dirty: RGBLightFields = []
     @ObservationIgnored private var worker: Task<Void, Never>?
@@ -63,6 +65,7 @@ final class RGBLightViewModel {
     @ObservationIgnored private var needsReadBack = false
     @ObservationIgnored private var saveRequested = false
     @ObservationIgnored private var lastSend: ContinuousClock.Instant?
+    @ObservationIgnored private var lastColorSend: ContinuousClock.Instant?
     @ObservationIgnored private var lastColorResponse: ContinuousClock.Instant?
 
     /// Starts empty: controls appear only after the first successful read from the device.
@@ -147,6 +150,10 @@ final class RGBLightViewModel {
         startWorker()
     }
 
+    func dismissOperationError() {
+        operationFailed = false
+    }
+
     func invalidate() {
         active = false
         worker?.cancel()
@@ -191,10 +198,21 @@ final class RGBLightViewModel {
                     }
                     try Task.checkCancellation()
                     guard active, let desired else { return }
-                    let fields = dirty
-                    dirty = []
+                    var fields = dirty
                     let started = clock.now
+                    if fields.contains(.color), let lastColorSend {
+                        let nextColorSend = lastColorSend.advanced(by: colorInterval)
+                        if started < nextColorSend {
+                            fields.remove(.color)
+                            if fields.isEmpty {
+                                try await clock.sleep(until: nextColorSend)
+                                continue
+                            }
+                        }
+                    }
+                    dirty.subtract(fields)
                     lastSend = started
+                    if fields.contains(.color) { lastColorSend = started }
                     sentCount += 1
                     try await controller.apply(desired, fields: fields)
                     let response = clock.now
@@ -218,6 +236,7 @@ final class RGBLightViewModel {
                     confirmed = actual
                     confirmedCount += 1
                     needsReadBack = false
+                    operationFailed = false
                 }
             } while active && !dirty.isEmpty
 
@@ -234,6 +253,7 @@ final class RGBLightViewModel {
                 try Task.checkCancellation()
                 guard active else { return }
                 saveResult = result
+                if result == .accepted { operationFailed = false }
             }
             if active { status = needsReadBack ? .pending : .idle }
         } catch {
@@ -241,6 +261,8 @@ final class RGBLightViewModel {
             if isSaving {
                 let canHaveWritten = (error as? SATError)?.isOutcomeUnknown ?? true
                 saveResult = saveWriteStarted && canHaveWritten ? .unknown : .rejected
+            } else {
+                operationFailed = true
             }
             dirty = []
             needsReadBack = false
@@ -250,7 +272,8 @@ final class RGBLightViewModel {
             guard active else { return }
             if let actual {
                 confirmed = actual
-                status = .failed
+                desired = actual
+                status = .idle
             } else {
                 status = .stale
             }

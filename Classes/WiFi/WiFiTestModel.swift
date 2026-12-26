@@ -546,18 +546,44 @@ final class WiFiTestModel {
     /// Steps b–d. Returns false when the attempt did not start.
     private func startAttempt(slot: UInt8, ssid: Data, alwaysDisconnect: Bool) async throws -> Bool {
         let gen = generation
-        let status = try await control.status()
+        let start = now()
+        let preparation = try await prepareWiFiConnection(
+            status: {
+                let status = try await control.status()
+                guard gen == generation else { throw CancellationError() }
+                lastStatus = status
+                return WiFiConnectionPhase(
+                    ready: status.ready,
+                    associated: status.associated,
+                    connecting: status.operation == .connecting,
+                    idleOperation: status.operation == .none,
+                    matchesProfile: Int(status.profile) == Int(slot) && status.ssid == ssid
+                )
+            },
+            disconnect: {
+                display = .disconnecting
+                return try await control.disconnect()
+            },
+            alwaysDisconnect: alwaysDisconnect,
+            deadlineReached: { now() - start >= timing.settleDeadline },
+            waitForStatus: { try await sleep(timing.poll) }
+        )
         guard gen == generation else { return false }
-        lastStatus = status
-        if status.associated {
-            if alwaysDisconnect || status.ssid != ssid {
-                guard try await disconnectAndSettle() else { return false }
-            } else {
-                // Already on this network.
-                apply(status)
-                return true
-            }
+        switch preparation {
+        case .alreadyConnected, .attemptInProgress:
+            if let lastStatus { apply(lastStatus) }
+            return true
+        case .disconnectRefused:
+            return try await handleDisconnectRefused(allowSettling: false)
+        case .timedOut:
+            if let lastStatus { display = Self.display(for: lastStatus) }
+            message = "Wi-Fi не готовий до нового підключення. Перевірте стан."
+            return false
+        case .readyToConnect:
+            break
         }
+        guard let status = lastStatus else { return false }
+        try Task.checkCancellation()
         let code = try await control.connect(slot: slot)
         guard gen == generation else { return false }
         switch code {
@@ -601,10 +627,10 @@ final class WiFiTestModel {
         }
     }
 
-    private func handleDisconnectRefused() async throws -> Bool {
+    private func handleDisconnectRefused(allowSettling: Bool = true) async throws -> Bool {
         let status = try await control.status()
         lastStatus = status
-        if status.operation == .disconnecting { return try await waitUntilIdle() }
+        if allowSettling, status.operation == .disconnecting { return try await waitUntilIdle() }
         let state = try await control.readWiFiError(source: WiFiErrorSource.start)
         display = Self.display(for: status)
         message = "Не вдалося від'єднатися від Wi-Fi. (error 1: \(WiFiErrorState.name(state)))"

@@ -16,7 +16,7 @@ enum Route: Hashable {
     case language
     case about
     case deviceDetails(DiscoveredDevice)
-    case deviceSettings(DiscoveredDevice)
+    case deviceSettings(DiscoveredDevice, showsDeviceServices: Bool)
     case exchange(DiscoveredDevice)
 }
 

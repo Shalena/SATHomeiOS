@@ -719,11 +719,22 @@ private struct SATConnectionCardStates: View {
 }
 
 struct SATNavigationTitle: ViewModifier {
-    let title: LocalizedStringKey
+    let title: Text
     /// When true, the header stays transparent until the content scrolls
     /// beneath it, so the top shadow of the first card is not clipped at rest.
     var transparentUntilScrolled = false
     @State private var isScrolled = false
+
+    init(title: LocalizedStringKey, transparentUntilScrolled: Bool = false) {
+        self.title = Text(title)
+        self.transparentUntilScrolled = transparentUntilScrolled
+    }
+
+    #if DEBUG
+    init(verbatimTitle: String) {
+        title = Text(verbatim: verbatimTitle)
+    }
+    #endif
 
     func body(content: Content) -> some View {
         content
@@ -749,7 +760,7 @@ struct SATNavigationTitle: ViewModifier {
 /// Shared app chrome; the underlying NavigationStack still owns the route
 /// and interactive pop gesture. No UIKit appearance or gesture delegates.
 private struct SATNavigationHeader: View {
-    let title: LocalizedStringKey
+    let title: Text
     var isTransparent = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -760,7 +771,7 @@ private struct SATNavigationHeader: View {
             // iPhones; accessibility sizes may wrap so the text stays legible.
             // The side insets clear the back button on both sides, keeping
             // the title centred.
-            Text(title)
+            title
                 .satFont(.navigation)
                 .foregroundStyle(SATStyle.ink)
                 .multilineTextAlignment(.center)

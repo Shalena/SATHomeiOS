@@ -27,7 +27,7 @@ struct DeviceDetailsScreen: View {
                 product: product,
                 phase: phase
             ) {
-                coordinator.path.append(.deviceSettings(device))
+                coordinator.path.append(.deviceSettings(device, showsDeviceServices: product?.controls == .rgbLight))
             }
 
             connectionStatus
@@ -202,6 +202,7 @@ struct DeviceDetailsCard: View {
 struct DeviceSettingsScreen: View {
     let coordinator: Coordinator
     let device: DiscoveredDevice
+    let showsDeviceServices: Bool
     @State private var showHomeForm = false
     @State private var confirmRemoval = false
     @State private var showRemovalError = false
@@ -222,6 +223,15 @@ struct DeviceSettingsScreen: View {
                         sessions.connect(device.id, mode: .control)
                     }
                         .buttonStyle(SATPrimaryButtonStyle())
+                }
+
+                if showsDeviceServices {
+                    let client = sessions.client(for: device.id)
+                    DeviceSystemSummary(
+                        clock: client.map { DeviceClockService(client: $0) },
+                        wifi: client.map { DeviceWiFiService(client: $0) }
+                    )
+                    .id(client.map(ObjectIdentifier.init))
                 }
 
                 if isSaved {
@@ -281,7 +291,7 @@ struct DeviceSettingsScreen: View {
             if isSaved, let home = coordinator.home {
                 infoRow("Дім", value: Text(verbatim: home.name))
             } else {
-                infoRow("Дім", value: Text(addingDescription))
+                infoRow("Дім", value: Text(verbatim: "—"))
             }
         }
         .satCardSurface()
@@ -365,20 +375,6 @@ struct DeviceSettingsScreen: View {
         .modifier(DeviceSettingsActionAvailability())
     }
 
-    private var addingDescription: LocalizedStringKey {
-        guard let metadata = device.metadata else {
-            return "Поверніться до пошуку та дочекайтеся інформації про пристрій."
-        }
-        guard metadata.isValid else { return "Не вдалося прочитати коректні дані пристрою." }
-        if metadata.isOpenForAdding {
-            return coordinator.home == nil
-                ? "Створіть дім і додайте цей пристрій."
-                : "Додайте пристрій до вашого дому."
-        }
-        return metadata.flags & 0x01 != 0
-            ? "Пристрій уже належить дому."
-            : "Відкрийте вікно додавання на пристрої та повторіть пошук."
-    }
 }
 
 private struct DeviceSettingsRowLayout: ViewModifier {

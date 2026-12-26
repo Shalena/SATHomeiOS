@@ -25,9 +25,6 @@ enum SATAppearanceMode: String, CaseIterable, Identifiable {
 
 struct SATSettingsScreen: View {
     let coordinator: Coordinator
-    #if DEBUG
-    private static let wifiTestTitle = "Wi-Fi (тест)"
-    #endif
 
     var body: some View {
         SATSettingsPage(topSpacing: SATLayout.Settings.pageTopInset) {
@@ -47,13 +44,12 @@ struct SATSettingsScreen: View {
                 }
                 #if DEBUG
                 SATSettingsRowDivider()
-                SATSettingsRow(title: "Консоль розробника", symbol: "terminal") {
+                SATSettingsRow(verbatimTitle: DebugStrings.console, symbol: "terminal") {
                     coordinator.path.append(.devConsole)
                 }
                 .accessibilityIdentifier("openDevConsole")
                 SATSettingsRowDivider()
-                // Test string: kept out of the translation catalog.
-                SATSettingsRow(title: LocalizedStringKey(Self.wifiTestTitle), symbol: "wifi") {
+                SATSettingsRow(verbatimTitle: DebugStrings.wifiTest, symbol: "wifi") {
                     coordinator.path.append(.wifiTest(nil))
                 }
                 .accessibilityIdentifier("openWiFiTest")
@@ -202,9 +198,23 @@ struct SATSettingsPage<Content: View>: View {
 }
 
 private struct SATSettingsRow: View {
-    let title: LocalizedStringKey
+    let title: Text
     let symbol: String
     let action: () -> Void
+
+    init(title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) {
+        self.title = Text(title)
+        self.symbol = symbol
+        self.action = action
+    }
+
+    #if DEBUG
+    init(verbatimTitle: String, symbol: String, action: @escaping () -> Void) {
+        title = Text(verbatim: verbatimTitle)
+        self.symbol = symbol
+        self.action = action
+    }
+    #endif
 
     var body: some View {
         Button(action: action) {
@@ -215,7 +225,7 @@ private struct SATSettingsRow: View {
                     .padding(.leading, SATLayout.Settings.rowIconLeading)
                     .padding(.trailing, SATLayout.Settings.rowIconTrailing)
                     .accessibilityHidden(true)
-                Text(title)
+                title
                     .satFont(.body)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: SATLayout.Settings.rowMinTrailing)
