@@ -19,7 +19,7 @@ struct RGBLightFields: OptionSet {
 }
 
 enum RGBLightUpdateRate: Int, CaseIterable {
-    case hz10 = 10, hz20 = 20, hz30 = 30, hz60 = 60
+    case hz10 = 10, hz20 = 20, hz25 = 25, hz30 = 30, hz60 = 60
 }
 
 enum RGBLightPersistenceResult: Equatable {
@@ -66,7 +66,7 @@ final class RGBLightViewModel {
     /// Starts empty: controls appear only after the first successful read from the device.
     init(
         controller: (any RGBLightControlling)? = nil,
-        rate: RGBLightUpdateRate = .hz10,
+        rate: RGBLightUpdateRate = .hz25,
         supportsSaving: Bool = false
     ) {
         self.controller = controller

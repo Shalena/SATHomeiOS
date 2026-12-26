@@ -12,10 +12,10 @@ struct RGBLightControlView: View {
     init(model: RGBLightViewModel) {
         self.model = model
         sessionClient = nil
-        rate = .hz10
+        rate = .hz25
     }
 
-    init(sessionClient: SATClient, rate: RGBLightUpdateRate = .hz10) {
+    init(sessionClient: SATClient, rate: RGBLightUpdateRate = .hz25) {
         self.sessionClient = sessionClient
         self.rate = rate
         model = nil
@@ -108,7 +108,13 @@ private struct RGBLightSessionView: View {
                     LabeledContent("Brightness") {
                         Text(selection.brightness, format: .percent.precision(.fractionLength(0)))
                     }
-                    Slider(value: Binding(get: { selection.brightness }, set: { model.setBrightness($0) }), in: 0...1) {
+                    // Offset the logarithmic curve so the slider includes zero brightness.
+                    let brightnessScale = 99.0
+                    let sliderValue = Binding(
+                        get: { log1p(selection.brightness * brightnessScale) / log1p(brightnessScale) },
+                        set: { model.setBrightness(expm1($0 * log1p(brightnessScale)) / brightnessScale) }
+                    )
+                    Slider(value: sliderValue, in: 0...1) {
                         Text("Brightness")
                     } onEditingChanged: {
                         model.setEditing(.brightness, $0)
