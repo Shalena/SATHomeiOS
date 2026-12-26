@@ -92,38 +92,50 @@ private struct RGBLightSessionView: View {
                 .tint(SATStyle.information)
                 .satFont(.body)
 
+            HStack {
+                Circle()
+                    .fill(Color(hue: selection.hue, saturation: selection.saturation, brightness: 1))
+                    .frame(width: SATLayout.Size.minTapTarget, height: SATLayout.Size.minTapTarget)
+                    .overlay(Circle().strokeBorder(SATStyle.border))
+                    .accessibilityHidden(true)
+                LabeledContent("Last measured color rate") {
+                    if let rate = model.lastMeasuredColorRate {
+                        Text(
+                            Measurement(value: rate, unit: UnitFrequency.hertz),
+                            format: .measurement(width: .abbreviated, numberFormatStyle: .number.precision(.fractionLength(1)))
+                        )
+                    } else {
+                        Text(verbatim: "—")
+                    }
+                }
+                .satFont(.body)
+            }
+
             RGBLightColorWheel(hue: selection.hue, saturation: selection.saturation,
                                onChange: { model.setColor(hue: $0, saturation: $1) },
                                onEditingChanged: { model.setEditing(.color, $0) })
                 .frame(maxWidth: SATLayout.RGBLight.wheel)
                 .frame(maxWidth: .infinity)
 
-            HStack {
-                Circle()
-                    .fill(Color(hue: selection.hue, saturation: selection.saturation, brightness: selection.colorValue * selection.brightness))
-                    .frame(width: SATLayout.Size.minTapTarget, height: SATLayout.Size.minTapTarget)
-                    .overlay(Circle().strokeBorder(SATStyle.border))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading) {
-                    LabeledContent("Brightness") {
-                        Text(selection.brightness, format: .percent.precision(.fractionLength(0)))
-                    }
-                    // Offset the logarithmic curve so the slider includes zero brightness.
-                    let brightnessScale = 99.0
-                    let sliderValue = Binding(
-                        get: { log1p(selection.brightness * brightnessScale) / log1p(brightnessScale) },
-                        set: { model.setBrightness(expm1($0 * log1p(brightnessScale)) / brightnessScale) }
-                    )
-                    Slider(value: sliderValue, in: 0...1) {
-                        Text("Brightness")
-                    } onEditingChanged: {
-                        model.setEditing(.brightness, $0)
-                    }
-                    .tint(SATStyle.information)
-                    .accessibilityValue(Text(selection.brightness, format: .percent.precision(.fractionLength(0))))
+            VStack(alignment: .leading) {
+                LabeledContent("Brightness") {
+                    Text(selection.brightness, format: .percent.precision(.fractionLength(0)))
                 }
-                .satFont(.body)
+                // Offset the logarithmic curve so the slider includes zero brightness.
+                let brightnessScale = 99.0
+                let sliderValue = Binding(
+                    get: { log1p(selection.brightness * brightnessScale) / log1p(brightnessScale) },
+                    set: { model.setBrightness(expm1($0 * log1p(brightnessScale)) / brightnessScale) }
+                )
+                Slider(value: sliderValue, in: 0...1) {
+                    Text("Brightness")
+                } onEditingChanged: {
+                    model.setEditing(.brightness, $0)
+                }
+                .tint(SATStyle.information)
+                .accessibilityValue(Text(selection.brightness, format: .percent.precision(.fractionLength(0))))
             }
+            .satFont(.body)
         }
     }
 

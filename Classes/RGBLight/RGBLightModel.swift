@@ -50,6 +50,7 @@ final class RGBLightViewModel {
     private(set) var confirmedCount = 0
     private(set) var coalescedCount = 0
     private(set) var lastConfirmationLatency: Duration?
+    private(set) var lastMeasuredColorRate: Double?
 
     private let controller: (any RGBLightControlling)?
     private let interval: Duration
@@ -62,6 +63,7 @@ final class RGBLightViewModel {
     @ObservationIgnored private var needsReadBack = false
     @ObservationIgnored private var saveRequested = false
     @ObservationIgnored private var lastSend: ContinuousClock.Instant?
+    @ObservationIgnored private var lastColorResponse: ContinuousClock.Instant?
 
     /// Starts empty: controls appear only after the first successful read from the device.
     init(
@@ -195,7 +197,18 @@ final class RGBLightViewModel {
                     lastSend = started
                     sentCount += 1
                     try await controller.apply(desired, fields: fields)
-                    lastConfirmationLatency = started.duration(to: clock.now)
+                    let response = clock.now
+                    lastConfirmationLatency = started.duration(to: response)
+                    if fields.contains(.color) {
+                        if let lastColorResponse {
+                            let elapsed = lastColorResponse.duration(to: response)
+                            // A pause between adjustments is not part of the measured rate.
+                            if elapsed > .zero, elapsed <= .seconds(1) {
+                                lastMeasuredColorRate = Duration.seconds(1) / elapsed
+                            }
+                        }
+                        lastColorResponse = response
+                    }
                     needsReadBack = true
                 }
                 if active, needsReadBack, editingFields.isEmpty, !saveRequested {
