@@ -1,0 +1,46 @@
+{
+  "subsystem": "Parameters",
+  "scope": "firmware-objects",
+  "cases": [
+    {
+      "id": "empty-catalog",
+      "request": {
+        "operation": "list_groups",
+        "client": 3,
+        "capacity": 8
+      },
+      "response": {
+        "total": 0,
+        "groups": []
+      }
+    },
+    {
+      "id": "empty-group",
+      "request": {
+        "operation": "read_group",
+        "client": 3,
+        "group": 3,
+        "first_id": 0,
+        "capacity": 8
+      },
+      "response": {
+        "complete": true,
+        "items": []
+      }
+    },
+    {
+      "id": "absent-value",
+      "request": {
+        "operation": "read",
+        "client": 3,
+        "group": 3,
+        "id": 1,
+        "capacity": 8
+      },
+      "response": {
+        "result": "not_found",
+        "size": 0
+      }
+    }
+  ]
+}

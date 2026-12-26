@@ -1,0 +1,220 @@
+{
+  "subsystem": "Error",
+  "scope": "firmware-objects",
+  "cases": [
+    {
+      "id": "release-groups",
+      "request": {
+        "operation": "list_groups",
+        "client": 0,
+        "capacity": 4
+      },
+      "response": {
+        "total": 4,
+        "groups": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "wifi-point-ids",
+      "request": {
+        "operation": "list_ids",
+        "client": 0,
+        "group": 1,
+        "capacity": 6
+      },
+      "response": {
+        "total": 6,
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "id": "open-read-inactive",
+      "request": {
+        "operation": "read",
+        "client": 0,
+        "group": 1,
+        "source": 5
+      },
+      "response": {
+        "result": "ok",
+        "info": {
+          "group": 1,
+          "source": 5,
+          "type": 4,
+          "state": 0
+        }
+      }
+    },
+    {
+      "id": "rtc-point-not-in-esp32",
+      "request": {
+        "operation": "read",
+        "client": 0,
+        "group": 3,
+        "source": 3
+      },
+      "response": {
+        "result": "not_found"
+      }
+    },
+    {
+      "id": "mixed-group-read",
+      "request": {
+        "operation": "read_many",
+        "client": 0,
+        "items": [
+          {
+            "group": 1,
+            "source": 5
+          },
+          {
+            "group": 2,
+            "source": 2
+          },
+          {
+            "group": 3,
+            "source": 3
+          }
+        ]
+      },
+      "response": {
+        "succeeded": 2,
+        "items": [
+          {
+            "result": "ok",
+            "info": {
+              "group": 1,
+              "source": 5,
+              "type": 4,
+              "state": 0
+            }
+          },
+          {
+            "result": "ok",
+            "info": {
+              "group": 2,
+              "source": 2,
+              "type": 2,
+              "state": 3
+            }
+          },
+          {
+            "result": "not_found",
+            "info": {
+              "group": 3,
+              "source": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "wifi-group-suffix",
+      "request": {
+        "operation": "read_group",
+        "client": 0,
+        "group": 1,
+        "first_id": 4
+      },
+      "response": {
+        "complete": true,
+        "items": [
+          {
+            "result": "ok",
+            "info": {
+              "group": 1,
+              "source": 4,
+              "type": 3,
+              "state": 0
+            }
+          },
+          {
+            "result": "ok",
+            "info": {
+              "group": 1,
+              "source": 5,
+              "type": 4,
+              "state": 4
+            }
+          },
+          {
+            "result": "ok",
+            "info": {
+              "group": 1,
+              "source": 6,
+              "type": 5,
+              "state": 0
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "diagnostic-recovery",
+      "steps": [
+        {
+          "id": "active-timeout",
+          "request": {
+            "operation": "read",
+            "client": 0,
+            "group": 1,
+            "source": 5
+          },
+          "response": {
+            "result": "ok",
+            "info": {
+              "group": 1,
+              "source": 5,
+              "type": 4,
+              "state": 4
+            }
+          }
+        },
+        {
+          "id": "confirmed-association",
+          "event": {
+            "kind": "diagnosticChanged",
+            "info": {
+              "group": 1,
+              "source": 5,
+              "type": 4,
+              "state": 0
+            }
+          }
+        },
+        {
+          "id": "cleared",
+          "request": {
+            "operation": "read",
+            "client": 0,
+            "group": 1,
+            "source": 5
+          },
+          "response": {
+            "result": "ok",
+            "info": {
+              "group": 1,
+              "source": 5,
+              "type": 4,
+              "state": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

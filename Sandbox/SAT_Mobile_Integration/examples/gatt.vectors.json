@@ -1,0 +1,151 @@
+{
+  "scope": "gatt-and-discovery-vectors",
+  "advertising": [
+    {
+      "id": "dev-test-counter-01",
+      "emittedBy": "bt adv start",
+      "advHex": "02 01 06 05 FF FF FF 41 01",
+      "scanResponseHex": "09 09 53 41 54 20 54 65 73 74 05 FF FF FF 52 01",
+      "localName": "SAT Test"
+    },
+    {
+      "id": "discovery-v1-spec-example",
+      "emittedBy": "manual-dev-injection-only",
+      "advHex": "02 01 06 11 07 12 3E 30 94 82 97 09 A3 4E 4E 0D A7 B8 B7 B0 AE 08 09 53 41 54 68 65 61 74",
+      "scanResponseHex": "1E 21 12 3E 30 94 82 97 09 A3 4E 4E 0D A7 B8 B7 B0 AE 01 05 04 EA 04 00 00 02 00 00 01 00 00",
+      "localName": "SATheat",
+      "satData": {
+        "formatVersion": 1,
+        "productId": 1029,
+        "serialNumber": 1258,
+        "deviceFlags": 2,
+        "homeHint": 0,
+        "protocolVersion": 1,
+        "reserved": [
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "rx": [
+    {
+      "id": "one-fragment",
+      "channel": "open",
+      "fragments": [
+        {
+          "hex": "05 80 48 65 6C 6C 6F",
+          "att": 0
+        }
+      ],
+      "messageHex": "48 65 6C 6C 6F"
+    },
+    {
+      "id": "two-fragments",
+      "channel": "open",
+      "fragments": [
+        {
+          "hex": "05 80 48 65 6C",
+          "att": 0
+        },
+        {
+          "hex": "03 00 6C 6F",
+          "att": 0
+        }
+      ],
+      "messageHex": "48 65 6C 6C 6F"
+    },
+    {
+      "id": "start-replaces-partial",
+      "channel": "open",
+      "fragments": [
+        {
+          "hex": "05 80 48 65 6C",
+          "att": 0
+        },
+        {
+          "hex": "01 80 41",
+          "att": 0
+        }
+      ],
+      "messageHex": "41"
+    },
+    {
+      "id": "wrong-offset-resets",
+      "channel": "open",
+      "fragments": [
+        {
+          "hex": "05 80 48 65 6C",
+          "att": 0
+        },
+        {
+          "hex": "04 00 6C 6F",
+          "att": 129
+        },
+        {
+          "hex": "03 00 6C 6F",
+          "att": 129
+        }
+      ]
+    },
+    {
+      "id": "zero-length",
+      "channel": "open",
+      "fragments": [
+        {
+          "hex": "00 80 41",
+          "att": 130
+        }
+      ]
+    },
+    {
+      "id": "too-large-length",
+      "channel": "open",
+      "fragments": [
+        {
+          "hex": "01 84 41",
+          "att": 130
+        }
+      ]
+    },
+    {
+      "id": "missing-subscription",
+      "channel": "unsubscribed",
+      "fragments": [
+        {
+          "hex": "01 80 41",
+          "att": 253
+        }
+      ]
+    },
+    {
+      "id": "rx-held-by-consumer",
+      "channel": "rx-held",
+      "fragments": [
+        {
+          "hex": "01 80 41",
+          "att": 128
+        }
+      ]
+    }
+  ],
+  "tx": [
+    {
+      "id": "single-indication",
+      "mtu": 23,
+      "messageHex": "48 65 6C 6C 6F",
+      "indications": [
+        "05 80 48 65 6C 6C 6F"
+      ]
+    },
+    {
+      "id": "mtu23-two-indications",
+      "mtu": 23,
+      "messageHex": "00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13",
+      "indications": [
+        "14 80 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11",
+        "12 00 12 13"
+      ]
+    }
+  ]
+}

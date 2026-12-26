@@ -1,0 +1,495 @@
+{
+  "subsystem": "Settings",
+  "scope": "firmware-objects",
+  "defaultValues": {
+    "group": 3,
+    "values": {
+      "1": 1,
+      "2": 0,
+      "3": 3,
+      "4": 2,
+      "5": 4,
+      "6": 5,
+      "7": 1,
+      "8": "",
+      "9": 12
+    }
+  },
+  "cases": [
+    {
+      "id": "groups-count-only",
+      "request": {
+        "operation": "list_groups",
+        "client": 2,
+        "capacity": 0
+      },
+      "response": {
+        "total": 1,
+        "groups": []
+      }
+    },
+    {
+      "id": "no-settings-for-guest",
+      "request": {
+        "operation": "list_groups",
+        "client": 1,
+        "capacity": 8
+      },
+      "response": {
+        "total": 0,
+        "groups": []
+      }
+    },
+    {
+      "id": "list-time-ids",
+      "request": {
+        "operation": "list_ids",
+        "client": 3,
+        "group": 3,
+        "capacity": 5
+      },
+      "response": {
+        "total": 9,
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "internal-wifi-setting-denied",
+      "request": {
+        "operation": "describe",
+        "client": 3,
+        "group": 1,
+        "id": 1
+      },
+      "response": {
+        "result": "denied"
+      }
+    },
+    {
+      "id": "read-interval",
+      "request": {
+        "operation": "read",
+        "client": 2,
+        "group": 3,
+        "id": 9,
+        "capacity": 4
+      },
+      "response": {
+        "result": "ok",
+        "size": 4,
+        "value": 12
+      }
+    },
+    {
+      "id": "read-interval-size",
+      "request": {
+        "operation": "read",
+        "client": 2,
+        "group": 3,
+        "id": 9,
+        "capacity": 0
+      },
+      "response": {
+        "result": "buffer_too_small",
+        "size": 4
+      }
+    },
+    {
+      "id": "describe-interval",
+      "request": {
+        "operation": "describe",
+        "client": 2,
+        "group": 3,
+        "id": 9,
+        "includeDescription": true
+      },
+      "response": {
+        "result": "ok",
+        "info": {
+          "type": 7,
+          "kind": 1,
+          "value_size": 4,
+          "readable": true,
+          "writable": true,
+          "has_description": true,
+          "persistent": true
+        },
+        "description": {
+          "default_value": 12,
+          "min": 1,
+          "max": 24,
+          "step": 1,
+          "unit": 5
+        }
+      }
+    },
+    {
+      "id": "describe-mode",
+      "request": {
+        "operation": "describe",
+        "client": 2,
+        "group": 3,
+        "id": 1,
+        "includeDescription": true
+      },
+      "response": {
+        "result": "ok",
+        "info": {
+          "type": 3,
+          "kind": 2,
+          "value_size": 1,
+          "readable": true,
+          "writable": true,
+          "has_description": true,
+          "persistent": true
+        },
+        "description": {
+          "default_value": 1,
+          "values": [
+            0,
+            1
+          ],
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "describe-server",
+      "request": {
+        "operation": "describe",
+        "client": 2,
+        "group": 3,
+        "id": 8,
+        "includeDescription": true
+      },
+      "response": {
+        "result": "ok",
+        "info": {
+          "type": 12,
+          "kind": 0,
+          "value_size": 254,
+          "readable": true,
+          "writable": true,
+          "has_description": false,
+          "persistent": true
+        }
+      }
+    },
+    {
+      "id": "read-empty-server",
+      "request": {
+        "operation": "read",
+        "client": 2,
+        "group": 3,
+        "id": 8,
+        "capacity": 1
+      },
+      "response": {
+        "result": "ok",
+        "size": 1,
+        "value": ""
+      }
+    },
+    {
+      "id": "invalid-interval",
+      "request": {
+        "operation": "write",
+        "client": 2,
+        "group": 3,
+        "id": 9,
+        "value": 25,
+        "size": 4
+      },
+      "response": {
+        "result": "rejected"
+      }
+    },
+    {
+      "id": "time-write-denied",
+      "request": {
+        "operation": "write",
+        "client": 1,
+        "group": 3,
+        "id": 9,
+        "value": 6,
+        "size": 4
+      },
+      "response": {
+        "result": "denied"
+      }
+    },
+    {
+      "id": "time-read-missing",
+      "request": {
+        "operation": "read",
+        "client": 2,
+        "group": 3,
+        "id": 200,
+        "capacity": 4
+      },
+      "response": {
+        "result": "not_found",
+        "size": 0
+      }
+    },
+    {
+      "id": "read-many-mixed",
+      "request": {
+        "operation": "read_many",
+        "client": 2,
+        "items": [
+          {
+            "group": 3,
+            "id": 8,
+            "capacity": 1
+          },
+          {
+            "group": 1,
+            "id": 1,
+            "capacity": 33
+          },
+          {
+            "group": 3,
+            "id": 9,
+            "capacity": 2
+          }
+        ]
+      },
+      "response": {
+        "succeeded": 1,
+        "items": [
+          {
+            "group": 3,
+            "id": 8,
+            "result": "ok",
+            "size": 1,
+            "value": ""
+          },
+          {
+            "group": 1,
+            "id": 1,
+            "result": "denied",
+            "size": 0
+          },
+          {
+            "group": 3,
+            "id": 9,
+            "result": "buffer_too_small",
+            "size": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "describe-group-suffix",
+      "request": {
+        "operation": "describe_group",
+        "client": 2,
+        "group": 3,
+        "first_id": 8,
+        "includeDescription": true
+      },
+      "response": {
+        "complete": true,
+        "items": [
+          {
+            "group": 3,
+            "id": 8,
+            "info": {
+              "type": 12,
+              "kind": 0,
+              "value_size": 254,
+              "readable": true,
+              "writable": true,
+              "has_description": false,
+              "persistent": true
+            }
+          },
+          {
+            "group": 3,
+            "id": 9,
+            "info": {
+              "type": 7,
+              "kind": 1,
+              "value_size": 4,
+              "readable": true,
+              "writable": true,
+              "has_description": true,
+              "persistent": true
+            },
+            "description": {
+              "default_value": 12,
+              "min": 1,
+              "max": 24,
+              "step": 1,
+              "unit": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "read-group-stopped-before-first-item",
+      "request": {
+        "operation": "read_group",
+        "client": 2,
+        "group": 3,
+        "first_id": 8,
+        "capacity": 4,
+        "visitorAcceptLimit": 0
+      },
+      "response": {
+        "complete": false,
+        "resume_id": 8,
+        "items": []
+      }
+    },
+    {
+      "id": "read-group-suffix",
+      "request": {
+        "operation": "read_group",
+        "client": 2,
+        "group": 3,
+        "first_id": 8,
+        "capacity": 2
+      },
+      "response": {
+        "complete": true,
+        "items": [
+          {
+            "group": 3,
+            "id": 8,
+            "result": "ok",
+            "size": 1,
+            "value": ""
+          },
+          {
+            "group": 3,
+            "id": 9,
+            "result": "buffer_too_small",
+            "size": 4
+          }
+        ]
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "write-then-read",
+      "steps": [
+        {
+          "id": "write-many",
+          "request": {
+            "operation": "write_many",
+            "client": 2,
+            "items": [
+              {
+                "group": 3,
+                "id": 8,
+                "value": "ntp.example.test",
+                "size": 17
+              },
+              {
+                "group": 3,
+                "id": 9,
+                "value": 0,
+                "size": 4
+              },
+              {
+                "group": 3,
+                "id": 1,
+                "value": 0,
+                "size": 1
+              }
+            ]
+          },
+          "response": {
+            "succeeded": 2,
+            "items": [
+              {
+                "group": 3,
+                "id": 8,
+                "result": "ok"
+              },
+              {
+                "group": 3,
+                "id": 9,
+                "result": "rejected"
+              },
+              {
+                "group": 3,
+                "id": 1,
+                "result": "ok"
+              }
+            ]
+          }
+        },
+        {
+          "id": "read-server-too-small",
+          "request": {
+            "operation": "read",
+            "client": 2,
+            "group": 3,
+            "id": 8,
+            "capacity": 16
+          },
+          "response": {
+            "result": "buffer_too_small",
+            "size": 17
+          }
+        },
+        {
+          "id": "read-written-server",
+          "request": {
+            "operation": "read",
+            "client": 2,
+            "group": 3,
+            "id": 8,
+            "capacity": 17
+          },
+          "response": {
+            "result": "ok",
+            "size": 17,
+            "value": "ntp.example.test"
+          }
+        },
+        {
+          "id": "read-unchanged-interval",
+          "request": {
+            "operation": "read",
+            "client": 2,
+            "group": 3,
+            "id": 9,
+            "capacity": 4
+          },
+          "response": {
+            "result": "ok",
+            "size": 4,
+            "value": 12
+          }
+        },
+        {
+          "id": "read-new-mode",
+          "request": {
+            "operation": "read",
+            "client": 2,
+            "group": 3,
+            "id": 1,
+            "capacity": 1
+          },
+          "response": {
+            "result": "ok",
+            "size": 1,
+            "value": 0
+          }
+        }
+      ]
+    }
+  ]
+}

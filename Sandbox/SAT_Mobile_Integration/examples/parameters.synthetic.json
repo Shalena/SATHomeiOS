@@ -1,0 +1,225 @@
+{
+  "subsystem": "Parameters",
+  "scope": "synthetic-only",
+  "objects": [
+    {
+      "id": 1,
+      "name": "Температура стенда",
+      "type": 10,
+      "unit": 1,
+      "minClient": 2,
+      "value": 23.5
+    },
+    {
+      "id": 2,
+      "name": "Реле стенда",
+      "type": 1,
+      "unit": 0,
+      "minClient": 0,
+      "value": true
+    },
+    {
+      "id": 3,
+      "name": "Наработка стенда",
+      "type": 7,
+      "unit": 3,
+      "minClient": 2,
+      "value": 12345
+    },
+    {
+      "id": 4,
+      "name": "Метка стенда",
+      "type": 12,
+      "unit": 0,
+      "minClient": 2,
+      "value": "Сад"
+    }
+  ],
+  "group": 42,
+  "cases": [
+    {
+      "id": "guest-visible-ids",
+      "request": {
+        "operation": "list_ids",
+        "client": 1,
+        "group": 42,
+        "capacity": 8
+      },
+      "response": {
+        "total": 1,
+        "ids": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "temperature-denied",
+      "request": {
+        "operation": "read",
+        "client": 1,
+        "group": 42,
+        "id": 1,
+        "capacity": 4
+      },
+      "response": {
+        "result": "denied",
+        "size": 0
+      }
+    },
+    {
+      "id": "read-many",
+      "request": {
+        "operation": "read_many",
+        "client": 2,
+        "items": [
+          {
+            "group": 42,
+            "id": 1,
+            "capacity": 4
+          },
+          {
+            "group": 42,
+            "id": 2,
+            "capacity": 1
+          },
+          {
+            "group": 42,
+            "id": 3,
+            "capacity": 4
+          }
+        ]
+      },
+      "response": {
+        "succeeded": 3,
+        "items": [
+          {
+            "group": 42,
+            "id": 1,
+            "result": "ok",
+            "size": 4,
+            "value": 23.5
+          },
+          {
+            "group": 42,
+            "id": 2,
+            "result": "ok",
+            "size": 1,
+            "value": true
+          },
+          {
+            "group": 42,
+            "id": 3,
+            "result": "ok",
+            "size": 4,
+            "value": 12345
+          }
+        ]
+      }
+    },
+    {
+      "id": "read-group",
+      "request": {
+        "operation": "read_group",
+        "client": 2,
+        "group": 42,
+        "first_id": 3,
+        "capacity": 4
+      },
+      "response": {
+        "complete": true,
+        "items": [
+          {
+            "group": 42,
+            "id": 3,
+            "result": "ok",
+            "size": 4,
+            "value": 12345
+          },
+          {
+            "group": 42,
+            "id": 4,
+            "result": "buffer_too_small",
+            "size": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "read-utf8",
+      "request": {
+        "operation": "read",
+        "client": 2,
+        "group": 42,
+        "id": 4,
+        "capacity": 7
+      },
+      "response": {
+        "result": "ok",
+        "size": 7,
+        "value": "Сад"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "string-grows-between-calls",
+      "steps": [
+        {
+          "id": "describe-label",
+          "request": {
+            "operation": "describe",
+            "client": 2,
+            "group": 42,
+            "id": 4
+          },
+          "response": {
+            "result": "ok",
+            "info": {
+              "type": 12,
+              "unit": 0,
+              "value_size": 7
+            }
+          }
+        },
+        {
+          "id": "label-changed",
+          "event": {
+            "kind": "parameterChanged",
+            "group": 42,
+            "id": 4,
+            "value": "Новый сад"
+          }
+        },
+        {
+          "id": "read-with-old-capacity",
+          "request": {
+            "operation": "read",
+            "client": 2,
+            "group": 42,
+            "id": 4,
+            "capacity": 7
+          },
+          "response": {
+            "result": "buffer_too_small",
+            "size": 18
+          }
+        },
+        {
+          "id": "read-with-new-capacity",
+          "request": {
+            "operation": "read",
+            "client": 2,
+            "group": 42,
+            "id": 4,
+            "capacity": 18
+          },
+          "response": {
+            "result": "ok",
+            "size": 18,
+            "value": "Новый сад"
+          }
+        }
+      ]
+    }
+  ]
+}
